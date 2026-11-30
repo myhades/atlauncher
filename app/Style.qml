@@ -18,6 +18,7 @@ QtObject {
         'system': 0x10035F,      // gear
         'apps': 0x1001F7,        // square.grid.2x2
         'shelf': 0x1003B2,       // tv
+        'menu-system': 0x10035F, // gear
         'menu-edit': 0x1003B2,   // tv
         'look': 0x100003,        // circle.lefthalf.filled
         'tv': 0x100306,          // slider.horizontal.3

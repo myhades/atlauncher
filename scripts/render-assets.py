@@ -42,6 +42,7 @@ for f, n in [('apps', 'layout-grid'), ('shelf', 'tv'), ('look', 'contrast'), ('t
              ('system', 'settings'), ('move', 'move'), ('restart', 'rotate-cw'), ('info', 'info')]:
     glyph(n, APP / 'glyphs' / f'{f}.png', 420, dark, 0.72, 1.6)
 for f, n, c in [('menu-quit', 'circle-x', '#ffffff'), ('menu-quit-focus', 'circle-x', '#1c1c1e'),
+                ('menu-system', 'settings', '#ffffff'), ('menu-system-focus', 'settings', '#1c1c1e'),
                 ('menu-edit', 'tv', '#ffffff'), ('menu-edit-focus', 'tv', '#1c1c1e'),
                 ('menu-delete', 'circle-minus', red), ('menu-delete-focus', 'circle-minus', red)]:
     glyph(n, APP / 'glyphs' / f'{f}.png', 96, c, 0.86, 2)

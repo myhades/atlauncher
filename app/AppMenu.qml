@@ -88,8 +88,8 @@ Item {
                     Glyph {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 40
-                        name: rowItem.info.glyph === 'system' ? 'system' : 'menu-' + rowItem.info.glyph
-                        focusVariant: rowItem.focused && rowItem.info.glyph !== 'system'
+                        name: 'menu-' + rowItem.info.glyph
+                        focusVariant: rowItem.focused
                         color: rowItem.info.red ? '#ff453a' : rowItem.focused ? '#1c1c1e' : 'white'
                     }
                     Text {
