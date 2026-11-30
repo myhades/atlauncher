@@ -913,9 +913,9 @@ Item {
         call('luna://com.webos.applicationManager/running', {}, function (r) {
             var running = ((r && r.running) || []).some(function (a) { return a.id === app.id; });
             var rows = [];
-            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
             if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
             rows.push({ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' });
+            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
             showMenu('actions', '', rows);
         });
