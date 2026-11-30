@@ -8,5 +8,6 @@
   "icon": "icon.png",
   "largeIcon": "icon-large.png",
   "noSplashOnLaunch": true,
-  "handlesRelaunch": true
+  "handlesRelaunch": true,
+  "appCategory": ["home"]
 }
