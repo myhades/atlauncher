@@ -527,12 +527,21 @@ Item {
         apps = list;
         appModel.move(selected, index, 1);
         selected = index;
+        shelfApp = index;
+        if (revealTimer.running) revealTimer.index = index;
         finishEditing();
         render();
     }
     function startEditing() {
         if (!Cat.movable(apps[selected])) { bumpTile(selected, 'up'); return; }
         editing = true;
+        shelfTimer.stop();
+        if (shelfApp !== selected) {
+            shelfApp = selected;
+            page = 0; card = 0;
+            armReveal();
+            render(true);
+        }
         var t = tileAt(selected); if (t) t.land();
     }
     function finishEditing() {
@@ -555,6 +564,8 @@ Item {
         apps = list;
         appModel.move(selected, to, 1);
         selected = to;
+        shelfApp = to;
+        if (revealTimer.running) revealTimer.index = to;
         setMode(row(selected) > 0 ? 'grid' : 'home');
         render();
         saveOrder();
