@@ -33,22 +33,15 @@ var KNOWN = [
     // airplay.service/showAirplayPage brings up its AirPlay page.
     { id: 'airplay', name: 'AirPlay', shelf: 'art/airplay.png', builtin: true,
       open: 'luna://airplay.service/showAirplayPage' },
-    { id: 'com.webos.app.hdmi1', name: 'HDMI 1', builtin: true },
-    { id: 'com.webos.app.hdmi2', name: 'HDMI 2', builtin: true },
-    { id: 'com.webos.app.hdmi3', name: 'HDMI 3', builtin: true },
-    { id: 'com.webos.app.hdmi4', name: 'HDMI 4', builtin: true },
     { id: 'org.webosbrew.hbchannel', name: 'Homebrew' },
     // Built into ATLauncher, not a webOS app: opens the Settings screen.
     // With SF Pro installed its tile is drawn with the SF Symbol `glyph` (gear) instead of the picture.
     { id: SETTINGS_ID, name: 'Settings', tile: 'icons/atlauncher.settings.png', glyph: 'system', shelf: ['#6e6e73', '#1c1c1e'], builtin: true }
 ];
 
-// The permanent bottom row (in this order).
-var FIXED_IDS = ['com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4'];
 var RENAMED = { 'com.webos.app.tinybrowser': 'com.webos.app.browser' };
 
-function isFixed(app) { return !!app && FIXED_IDS.indexOf(app.id) >= 0; }
-function movable(app) { return !!app && !app.gap && !isFixed(app); }
+function movable(app) { return !!app && !app.gap; }
 // Streaming apps matched by their name (their webOS ids vary by country), for TMDB shows: name pattern -> provider.
 var BY_TITLE = [
     { match: /^(jio ?hotstar|disney\+? ?hotstar|hotstar)$/i, tmdb: 2336, style: 'row' },
@@ -93,9 +86,11 @@ function withArt(base, info, opts) {
 }
 
 /* Known apps that are installed, then other installed apps (new installs at the end), in the saved arrangement; the
-   last movable row is padded with gaps so the permanent row starts at the left. store: { order, seen, hidden }. */
+   visible inputs share the app grid. store: { order, seen, hidden }. */
 function arrange(installed, store, ownIds, opts) {
-    var byId = {}, pool = [];
+    opts = opts || {};
+    var byId = {}, pool = [], sources = opts.sources || [], sourcePrefs = opts.sourcePrefs || {};
+    var sourceIds = sources.map(function (d) { return d.id; });
     KNOWN.forEach(function (a) {
         if (!a.builtin && installed && !installed[a.id]) return;
         var info = installed && installed[a.id];
@@ -110,19 +105,24 @@ function arrange(installed, store, ownIds, opts) {
         store.seen = store.seen || {};
         Object.keys(installed).forEach(function (id) {
             var info = installed[id];
-            if (info.systemApp || !info.visible || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
+            if (sourceIds.indexOf(id) >= 0 || info.systemApp || !info.visible || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
             if (!store.seen[id]) store.seen[id] = 'shown';
             pool.push(withArt(byTitle(id, info.title), info, opts));
         });
     }
+    sources.forEach(function (source) {
+        var pref = sourcePrefs[source.id] || {};
+        if (pref.mode === 'Off' || (pref.mode !== 'On' && !source.connected)) return;
+        pool.push(withArt({ id: source.id, name: pref.name || source.label, builtin: true, input: true },
+                          installed && installed[source.id], opts));
+    });
     pool.forEach(function (a) { byId[a.id] = a; });
     var order = (store.order || []).map(function (id) { return RENAMED[id] || id; }).filter(function (id) { return byId[id]; });
     var all = order.map(function (id) { return byId[id]; }).concat(pool.filter(function (a) { return order.indexOf(a.id) < 0; }));
-    var candidates = all.filter(function (a) { return !isFixed(a); });
-    var others = candidates.filter(function (a) { return !isHidden(a.id, store); });
-    var fixed = FIXED_IDS.filter(function (id) { return byId[id]; }).map(function (id) { return byId[id]; });
-    for (var g = 0; others.length % COLS; g++) others.push({ id: '__gap' + g, name: '', gap: true, shelf: ['#000', '#000'] });
-    return { apps: others.concat(fixed), candidates: candidates };
+    return {
+        candidates: all.filter(function (a) { return !a.input; }),
+        apps: all.filter(function (a) { return a.input || !isHidden(a.id, store); })
+    };
 }
 
 function isHidden(id, store) {

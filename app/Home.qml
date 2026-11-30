@@ -411,6 +411,32 @@ Item {
     }
 
     // ---- App list ----
+    property var sources: []
+    function readSources() {
+        if (!onTv) return;
+        call('luna://com.webos.service.eim/getAllInputStatus', {}, function (r) {
+            if (!r || !r.returnValue || !Array.isArray(r.devices)) return;
+            var next = [];
+            r.devices.forEach(function (d) {
+                if (d.appId) next.push({ id: d.appId, label: d.label || d.id, port: d.id, connected: d.connected === true });
+            });
+            if (JSON.stringify(next) === JSON.stringify(sources)) return;
+            sources = next;
+            Store.set('inputInventory', next);
+            updateApps();
+            if (settings.open) refreshSettings();
+        });
+    }
+    Timer { interval: 3000; repeat: true; running: home.onTv; onTriggered: home.readSources() }
+    function sourcePref(id) { return (prefs.sources || {})[id] || {}; }
+    function changeSource(id, key, value) {
+        var next = JSON.parse(JSON.stringify(prefs.sources || {}));
+        if (!next[id]) next[id] = {};
+        next[id][key] = value;
+        setPref('sources', next);
+        updateApps();
+        refreshSettings();
+    }
     function storeState() {
         return { order: Store.get('order', null), seen: Store.get('seen', null), hidden: Store.get('hidden', []) };
     }
@@ -427,7 +453,8 @@ Item {
         var focusId = apps[selected] && apps[selected].id, shelfId = apps[shelfApp] && apps[shelfApp].id;
         var st = storeState();
         var hadSeen = !!st.seen;
-        var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [] });
+        var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
+            sources: sources, sourcePrefs: prefs.sources });
         if (installed && (st.seen || hadSeen)) Store.set('seen', st.seen);
         apps = r.apps;
         candidates = r.candidates;
@@ -435,7 +462,15 @@ Item {
         apps.forEach(function (a) { byId[a.id] = a; });
         appById = byId;
         var saved = Store.get('order', []) || [];
-        if (installed && apps.some(function (a) { return Cat.movable(a) && saved.indexOf(a.id) < 0; })) saveOrder();
+        if (installed) {
+            var visibleIds = apps.map(function (a) { return a.id; });
+            var missingInputs = sources.filter(function (d) { return visibleIds.indexOf(d.id) < 0; });
+            var order = saved.filter(function (id) {
+                return !missingInputs.some(function (d) { return d.id === id; });
+            });
+            visibleIds.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+            if (JSON.stringify(saved) !== JSON.stringify(order)) Store.set('order', order);
+        }
         // The tiles follow the list (rebuilt only when it changed).
         var ids = apps.map(function (a) { return a.id; }), same = ids.length === appModel.count;
         for (var i = 0; same && i < ids.length; i++) same = appModel.get(i).aid === ids[i];
@@ -536,12 +571,29 @@ Item {
             { label: 'Top Shelf', page: 'shelf', glyph: 'shelf', note: 'What appears above the Dock.' },
             { label: 'Appearance', page: 'look', glyph: 'look', note: 'How the Dock and app icons look.' }
         ].concat(onTv ? [
+            { label: 'Input Source', glyph: 'tv', page: 'sources', note: 'Rename inputs and choose when they appear on the Home Screen.' },
             { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
               act: openTvSettings },
             { label: 'System', page: 'system', glyph: 'system', note: asHome ? 'Restart into LG Home, and about ATLauncher.' : 'Open LG Home, and about ATLauncher.' }
         ] : [
             { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: 'A Home Screen for this Mac. ' + tmdbNotice }
         ]) };
+        if (id === 'sources') return { title: 'Input Source', rows: sources.map(function (d) {
+            var pref = sourcePref(d.id);
+            return { label: pref.name || d.label, value: pref.mode || 'Automatic', page: 'source:' + d.id,
+                     glyph: 'tv', note: d.port + (d.connected ? ' · Connected' : ' · Disconnected') };
+        }) };
+        if (id.indexOf('source:') === 0) {
+            var sourceId = id.slice(7), d = sources.filter(function (item) { return item.id === sourceId; })[0];
+            if (!d) return { title: 'Input Source', rows: [] };
+            var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
+            return { title: pref.name || d.label, rows: [
+                { label: 'Rename', value: pref.name || d.label, glyph: 'tv', note: 'Leave the name empty to use the TV label.',
+                  act: function () { nameDialog.edit(sourceId, pref.name || d.label); } },
+                { label: 'Show on Home Screen', value: mode, glyph: 'tv', note: 'Automatic shows this input while a device is connected.',
+                  step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
+            ] };
+        }
         if (id === 'apps') {
             var rows = [{ label: 'Edit Apps', glyph: 'move',
                 note: 'Choose an app, press OK, move with the arrows, then press OK to place it. Back exits editing.',
@@ -741,6 +793,7 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
+        if (nameDialog.visible) nameDialog.finish(false);
         launchParams = p;
         var wasAway = away;
         away = false;
@@ -786,8 +839,8 @@ Item {
         }
     }
 
-    Keys.onPressed: event.accepted = keyDown(event.key, event.isAutoRepeat)
-    Keys.onReleased: event.accepted = keyUp(event.key, event.isAutoRepeat)
+    Keys.onPressed: event.accepted = nameDialog.visible || keyDown(event.key, event.isAutoRepeat)
+    Keys.onReleased: event.accepted = nameDialog.visible || keyUp(event.key, event.isAutoRepeat)
 
     function keyDown(key, repeat) {
         var back = isBack(key), handled = true;
@@ -851,7 +904,7 @@ Item {
     property string menuStage: ''          // 'actions' | 'confirm'
     function deletable(app) {
         var info = installed && installed[app.id];
-        return !!info && !app.builtin && !Cat.isFixed(app) && !info.systemApp && app.id.indexOf('com.webos.') !== 0 && app.id !== 'airplay';
+        return !!info && !app.builtin && !info.systemApp && app.id.indexOf('com.webos.') !== 0 && app.id !== 'airplay';
     }
     function openAppMenu() {
         var app = apps[selected];
@@ -1349,6 +1402,55 @@ Item {
         onOpacityChanged: covering = opacity >= 1
     }
 
+    Rectangle {
+        id: nameDialog
+        anchors.fill: parent
+        color: '#da111116'
+        visible: false
+        property string sourceId: ''
+        function edit(id, label) {
+            sourceId = id; field.text = label; visible = true;
+            field.forceActiveFocus(); field.selectAll(); Qt.inputMethod.show();
+        }
+        function finish(save) {
+            if (save) home.changeSource(sourceId, 'name', field.text.trim());
+            Qt.inputMethod.hide(); visible = false; home.forceActiveFocus();
+        }
+        MouseArea { anchors.fill: parent; onClicked: nameDialog.finish(false) }
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.2
+            spacing: 20
+            Text { text: 'Rename Input'; color: 'white'; font.pixelSize: 48 }
+            Rectangle {
+                width: 760; height: 90; radius: 18; color: 'white'
+                TextInput {
+                    id: field
+                    anchors.fill: parent; anchors.margins: 18
+                    font.pixelSize: 38; color: '#17171c'; clip: true
+                    maximumLength: 64; selectByMouse: true
+                    onAccepted: nameDialog.finish(true)
+                    Keys.onPressed: {
+                        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back || home.backKeys.indexOf(event.key) >= 0) {
+                            event.accepted = true; nameDialog.finish(false);
+                        }
+                    }
+                }
+            }
+            Row {
+                spacing: 28
+                Repeater {
+                    model: ['Save', 'Cancel']
+                    delegate: Rectangle {
+                        width: 170; height: 64; radius: 18; color: '#393940'
+                        Text { anchors.centerIn: parent; text: modelData; color: 'white'; font.pixelSize: 30 }
+                        MouseArea { anchors.fill: parent; onClicked: nameDialog.finish(index === 0) }
+                    }
+                }
+            }
+        }
+    }
+
     // ---- Toast ----
     Rectangle {
         id: toastBox
@@ -1421,6 +1523,8 @@ Item {
         tmdbContext = Locale.context(localeOptions());
         cacheFresh = loadCache();
         readTvLocale();
+        sources = Store.get('inputInventory', []) || [];
+        readSources();
         updateApps();
         readApps();
         importArrangement();
