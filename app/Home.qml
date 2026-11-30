@@ -1185,7 +1185,11 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     antialiasing: true
                     gradient: Gradient { GradientStop { position: 0; color: '#8e8e93' } GradientStop { position: 1; color: '#48484a' } }
-                    Glyph { anchors.centerIn: parent; width: 26; height: 26; name: 'user'; color: 'white'; visible: !home.initial }
+                    Item {
+                        anchors.centerIn: parent; width: 28; height: 28; visible: !home.initial
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 1; width: 11; height: 11; radius: 6; color: '#eeeeef' }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 15; width: 24; height: 12; radius: 6; color: '#eeeeef' }
+                    }
                     Text {
                         anchors.centerIn: parent
                         visible: !!home.initial

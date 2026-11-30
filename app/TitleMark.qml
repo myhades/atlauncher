@@ -31,7 +31,7 @@ Item {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         width: mark.maxW
-        visible: !!(mark.scene && mark.scene.item) && (!mark.logo || img.status === Image.Error)
+        visible: !!(mark.scene && mark.scene.item) && (!mark.logo || img.status !== Image.Ready)
         text: mark.scene && mark.scene.item ? mark.scene.item.name : ''
         wrapMode: Text.WordWrap
         maximumLineCount: mark.twoLines ? 2 : 1

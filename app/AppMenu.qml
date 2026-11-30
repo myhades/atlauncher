@@ -76,7 +76,7 @@ Item {
                     anchors.fill: parent
                     radius: height / 2
                     antialiasing: true
-                    color: 'white'
+                    color: rowItem.info.red ? '#c52e40' : 'white'
                     opacity: rowItem.focused ? 1 : 0
                     scale: rowItem.focused ? 1 : 0.96
                     Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -86,13 +86,32 @@ Item {
                     x: 26
                     height: parent.height
                     spacing: 18
+                    transformOrigin: Item.Left
+                    scale: rowItem.focused ? 1.035 : 1
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
                     Glyph {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 40
-                        visible: !!rowItem.info.glyph
+                        visible: !!rowItem.info.glyph && rowItem.info.glyph !== 'edit' && rowItem.info.glyph !== 'delete'
                         name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
                         focusVariant: rowItem.focused
-                        color: rowItem.info.red ? '#ff453a' : rowItem.focused ? '#1c1c1e' : 'white'
+                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
+                    }
+                    Item {
+                        visible: rowItem.info.glyph === 'edit' || rowItem.info.glyph === 'delete'
+                        width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
+                        readonly property bool remove: rowItem.info.glyph === 'delete'
+                        readonly property color ink: remove ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
+                        Rectangle {
+                            anchors.centerIn: parent; width: parent.remove ? 29 : 34; height: parent.remove ? 29 : 23
+                            color: 'transparent'; radius: parent.remove ? 15 : 4
+                            border.width: 3; border.color: parent.ink
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.remove ? 19 : 34; width: parent.remove ? 14 : 19; height: 3; radius: 1
+                            color: parent.ink
+                        }
                     }
                     Text {
                         visible: !!rowItem.info.mark
@@ -106,7 +125,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: rowItem.info.label || ''
                         font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
-                        color: rowItem.info.red ? '#ff453a' : rowItem.focused ? '#1c1c1e' : 'white'
+                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
                     }
                 }
                 MouseArea {
