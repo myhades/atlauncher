@@ -29,5 +29,6 @@ const callbacks=[],cached=[];const h={Locale:locale,prefs:{},tvRegion:'DE',tvLan
 vm.createContext(h);for(const name of ['localeOptions','refreshTmdb','loadCache'])vm.runInContext(extract(name),h);
 assert.equal(h.loadCache(),false);assert.equal(Object.keys(h.tmdbItems).length,0);
 h.refreshTmdb();h.prefs={tmdbRegion:'US'};h.refreshTmdb();callbacks[0]({netflix:['stale']});assert.equal(cached.length,0);
-callbacks[1]({netflix:['current']});assert.equal(cached.length,1);assert.equal(cached[0].context,'US|de-DE|3');
+callbacks[1]({netflix:['current']});assert.equal(cached.length,1);assert.equal(cached[0].context,'US|de-DE|4');
+for (const count of [1, 4, 10]) assert.equal(locale.context(locale.options({posterNumber:count},'HK','zh-CN')), 'HK|zh-CN|' + count);
 console.log('PASS: reject old US cache and ignore late replies from previous locale');
