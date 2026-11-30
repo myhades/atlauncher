@@ -169,7 +169,15 @@ Item {
     }
 
     function launch(app) {
-        if (app.id === Cat.SETTINGS_ID) { if (onTv) openTvSettings(); else openSettings(); return; }
+        if (app.id === Cat.SETTINGS_ID) {
+            if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
+            else if (prefs.settingsDestination === 'Quick Settings') {
+                call('luna://com.webos.service.systemUIManager/launch', { appId: 'com.webos.app.quicksettings' }, function (r) {
+                    if (!r || !r.returnValue) toast('Quick Settings could not be opened.');
+                });
+            } else openTvSettings();
+            return;
+        }
         if (app.id !== Cat.ESCAPE_ID) Store.set('lastApp', app.id);
         if (app.open) {
             call(app.open, {}, function (r) { if (r && r.returnValue === false) call('luna://com.webos.applicationManager/launch', { id: app.id }); });
@@ -582,6 +590,7 @@ Item {
             { label: 'Top Shelf', page: 'shelf', glyph: 'shelf', note: 'What appears above the Dock.' },
             { label: 'Appearance', page: 'look', glyph: 'look', note: 'How the Dock and app icons look.' }
         ].concat(onTv ? [
+            { label: 'Launcher Preferences', page: 'preferences', glyph: 'system', note: 'Choose the Settings shortcut and edit your profile initial.' },
             { label: 'Input Source', glyph: 'tv', page: 'sources', note: 'Rename inputs and choose when they appear on the Home Screen.' },
             { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
               act: openTvSettings },
@@ -589,6 +598,16 @@ Item {
         ] : [
             { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: 'A Home Screen for this Mac. ' + tmdbNotice }
         ]) };
+        if (id === 'preferences') return { title: 'Launcher Preferences', rows: [
+            { label: 'Settings Tile Opens', value: prefs.settingsDestination || 'System Settings', glyph: 'system',
+              note: prefs.settingsDestination === 'Launcher Settings' ? 'Open launcher settings with a single press.' :
+                    'Hold the Settings tile and choose Launcher Settings to return here.',
+              step: function (dir) { setPref('settingsDestination', Locale.next(['System Settings', 'Quick Settings', 'Launcher Settings'], prefs.settingsDestination || 'System Settings', dir)); refreshSettings(); } },
+            { label: 'Profile Initial', value: initial || 'None', glyph: 'user', note: 'Clear the field to use the profile icon.',
+              act: function () { nameDialog.edit('Profile Initial', initial, 2, function (value) {
+                  setPref('profileInitial', value.toUpperCase().slice(0, /[\uD800-\uDBFF]/.test(value.charAt(0)) ? 2 : 1)); refreshSettings();
+              }); } }
+        ] };
         if (id === 'sources') return { title: 'Input Source', rows: sources.map(function (d) {
             var pref = sourcePref(d.id);
             return { label: pref.name || d.label, value: pref.mode || 'Automatic', page: 'source:' + d.id,
@@ -600,7 +619,7 @@ Item {
             var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
             return { title: pref.name || d.label, rows: [
                 { label: 'Rename', value: pref.name || d.label, glyph: 'tv', note: 'Leave the name empty to use the TV label.',
-                  act: function () { nameDialog.edit(sourceId, pref.name || d.label); } },
+                  act: function () { nameDialog.edit('Rename Input', pref.name || d.label, 64, function (value) { changeSource(sourceId, 'name', value); }); } },
                 { label: 'Show on Home Screen', value: mode, glyph: 'tv', note: 'Automatic shows this input while a device is connected.',
                   step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
             ] };
@@ -1418,13 +1437,15 @@ Item {
         anchors.fill: parent
         color: '#da111116'
         visible: false
-        property string sourceId: ''
-        function edit(id, label) {
-            sourceId = id; field.text = label; visible = true;
+        property string heading: ''
+        property var commit: null
+        function edit(title, label, limit, callback) {
+            heading = title; commit = callback; field.maximumLength = limit; field.text = label; visible = true;
             field.forceActiveFocus(); field.selectAll(); Qt.inputMethod.show();
         }
         function finish(save) {
-            if (save) home.changeSource(sourceId, 'name', field.text.trim());
+            var callback = commit; commit = null;
+            if (save && callback) callback(field.text.trim());
             Qt.inputMethod.hide(); visible = false; home.forceActiveFocus();
         }
         MouseArea { anchors.fill: parent; onClicked: nameDialog.finish(false) }
@@ -1432,7 +1453,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.2
             spacing: 20
-            Text { text: 'Rename Input'; color: 'white'; font.pixelSize: 48 }
+            Text { text: nameDialog.heading; color: 'white'; font.family: Style.font; font.pixelSize: 48 }
             Rectangle {
                 width: 760; height: 90; radius: 18; color: 'white'
                 TextInput {
@@ -1511,14 +1532,15 @@ Item {
 
     /* The letter in the circle next to the clock: profile.json's "initial", chosen during setup (atlauncher.sh enable,
        or atlauncher.sh initial X). Without one, a person icon. */
-    property string initial: ''
+    property string profileDefault: ''
+    readonly property string initial: typeof prefs.profileInitial === 'string' ? prefs.profileInitial : profileDefault
     function loadProfile() {
         var xhr = new XMLHttpRequest();
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
             var p;
             try { p = JSON.parse(xhr.responseText); } catch (e) { return; }
-            initial = p && typeof p.initial === 'string' ? p.initial.trim().slice(0, 1).toUpperCase() : '';
+            profileDefault = p && typeof p.initial === 'string' ? p.initial.trim().slice(0, 1).toUpperCase() : '';
         };
         xhr.open('GET', onTv ? 'file://' + Cat.DATA_DIR + '/profile.json' : Qt.resolvedUrl('profile.json'));
         try { xhr.send(); } catch (e) {}
