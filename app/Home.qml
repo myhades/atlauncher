@@ -169,6 +169,7 @@ Item {
     }
 
     function launch(app) {
+        if (app.folder) { openPage(app.id); return; }
         if (app.id === Cat.SETTINGS_ID) {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {
@@ -462,7 +463,7 @@ Item {
         var st = storeState();
         var hadSeen = !!st.seen;
         var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
-            sources: sources, sourcePrefs: prefs.sources });
+            sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders });
         if (installed && (st.seen || hadSeen)) Store.set('seen', st.seen);
         apps = r.apps;
         candidates = r.candidates;
@@ -584,7 +585,50 @@ Item {
     function setPref(name, value) { var p = {}; for (var key in prefs) p[key] = prefs[key]; p[name] = value; prefs = p; Store.set('prefs', p); }
     function onOff(on) { return on ? 'On' : 'Off'; }
 
+    function moveToFolder(app, target) {
+        var list = JSON.parse(JSON.stringify(prefs.folders || []));
+        if (target === 'new') {
+            target = 'folder:' + Date.now();
+            list.push({ id: target, name: 'Folder', members: [] });
+        }
+        list.forEach(function (f) {
+            f.members = f.members.filter(function (id) { return id !== app.id; });
+            if (f.id === target) f.members.push(app.id);
+        });
+        setPref('folders', list.filter(function (f) { return f.members.length; }));
+        updateApps();
+        var focus = apps.map(function (a) { return a.id; }).indexOf(target || app.id);
+        if (focus >= 0) openAt(focus);
+    }
+    function renameFolder(folder) {
+        nameDialog.edit('Rename Folder', folder.name, 64, function (value) {
+            var list = JSON.parse(JSON.stringify(prefs.folders || []));
+            list.forEach(function (f) { if (f.id === folder.id) f.name = value || 'Folder'; });
+            setPref('folders', list);
+            updateApps();
+            if (settings.open) refreshSettings();
+        });
+    }
+    function folderPage(id) {
+        var folder = appById[id], rows = [];
+        if (!folder) return { title: 'Folder', rows: rows };
+        folder.members.forEach(function (a) {
+            rows.push({ label: a.name, image: a.tile || a.icon, glyph: 'apps',
+                act: function () { closeSettings(true); launch(a); } });
+        });
+        rows.push({ label: 'Rename Folder', glyph: 'apps', act: function () { renameFolder(folder); } });
+        rows.push({ label: 'Move Apps Out', glyph: 'move', page: 'ungroup:' + id });
+        return { title: folder.name, rows: rows };
+    }
     function pageFor(id) {
+        if (id.indexOf('folder:') === 0) return folderPage(id);
+        if (id.indexOf('ungroup:') === 0) {
+            var folder = appById[id.slice(8)];
+            return { title: 'Move to Home Screen', rows: (folder ? folder.members : []).map(function (a) {
+                return { label: a.name, image: a.tile || a.icon, glyph: 'apps',
+                    act: function () { closeSettings(true); moveToFolder(a, ''); } };
+            }) };
+        }
         if (id === 'top') return { title: 'Settings', rows: [
             { label: 'Apps', page: 'apps', glyph: 'apps', note: 'Show or hide apps on the Home Screen, and rearrange them.' },
             { label: 'Top Shelf', page: 'shelf', glyph: 'shelf', note: 'What appears above the Dock.' },
@@ -764,8 +808,9 @@ Item {
         settingsView.page = pg;
         settingsView.index = level.index;
     }
-    function openSettings() {
-        settings.stack = [{ page: 'top', index: 0 }];
+    function openSettings() { openPage('top'); }
+    function openPage(id) {
+        settings.stack = [{ page: id, index: 0 }];
         settings.open = true;
         carouselTimer.stop();
         refreshSettings();
@@ -946,6 +991,8 @@ Item {
             if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
             rows.push({ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' });
             if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
+            if (app.folder) rows.push({ id: 'rename', label: 'Rename Folder', glyph: 'edit' });
+            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…', mark: '›' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
             showMenu('actions', '', rows);
         });
@@ -964,9 +1011,16 @@ Item {
         appMenu.y = Math.max(40, Math.min(1080 - 30 - appMenu.height, p.y - halfH));
         appMenu.shown = true;
     }
-    function closeMenu() { appMenu.shown = false; menuApp = null; }
+    function closeMenu() { folderMenu.shown = false; appMenu.shown = false; menuApp = null; }
     function menuKey(key, back) {
+        if (folderMenu.shown) {
+            if (back || key === Qt.Key_Left) folderMenu.shown = false;
+            else if (key === Qt.Key_Up) folderMenu.index = Math.max(0, folderMenu.index - 1);
+            else if (key === Qt.Key_Down) folderMenu.index = Math.min(folderMenu.rows.length - 1, folderMenu.index + 1);
+            return true;
+        }
         if (back) { closeMenu(); return true; }
+        if (key === Qt.Key_Right && appMenu.rows[appMenu.index].id === 'move') { menuActivate(); return true; }
         if (key === Qt.Key_Up) appMenu.index = Math.max(0, appMenu.index - 1);
         else if (key === Qt.Key_Down) appMenu.index = Math.min(appMenu.rows.length - 1, appMenu.index + 1);
         return true;
@@ -974,7 +1028,21 @@ Item {
     function menuActivate() {
         var row = appMenu.rows[appMenu.index], app = menuApp;
         if (!row || !app) return closeMenu();
-        if (row.id === 'launcher') {
+        if (folderMenu.shown) {
+            var target = folderMenu.rows[folderMenu.index].id;
+            closeMenu(); moveToFolder(app, target);
+        } else if (row.id === 'move') {
+            folderMenu.rows = [{ id: 'new', label: 'New Folder', mark: '+' }].concat((prefs.folders || []).map(function (f) {
+                return { id: f.id, label: f.name, mark: '›' };
+            }));
+            folderMenu.index = 0;
+            var side = appMenu.x + appMenu.width - 16;
+            folderMenu.x = side + folderMenu.width + 24 <= width ? side : Math.max(24, appMenu.x - folderMenu.width + 16);
+            folderMenu.y = Math.min(height - folderMenu.height - 28, appMenu.y + appMenu.index * appMenu.rowH);
+            folderMenu.shown = true;
+        } else if (row.id === 'rename') {
+            closeMenu(); renameFolder(app);
+        } else if (row.id === 'launcher') {
             closeMenu();
             openSettings();
         } else if (row.id === 'quit') {
@@ -1413,6 +1481,13 @@ Item {
     // ---- App menu (hold OK on an app) ----
     AppMenu {
         id: appMenu
+        backdrop: backdrop
+        onHovered: index = row
+        onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }
+    }
+
+    AppMenu {
+        id: folderMenu
         backdrop: backdrop
         onHovered: index = row
         onActivated: { index = row; home.menuActivate(); }

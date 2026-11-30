@@ -117,11 +117,22 @@ function arrange(installed, store, ownIds, opts) {
                           installed && installed[source.id], opts));
     });
     pool.forEach(function (a) { byId[a.id] = a; });
+    var grouped = {};
+    (opts.folders || []).forEach(function (folder) {
+        var members = folder.members.map(function (id) { return byId[id]; }).filter(function (a) {
+            return a && !a.input && !a.folder && !grouped[a.id] && !isHidden(a.id, store);
+        });
+        if (!members.length) return;
+        members.forEach(function (a) { grouped[a.id] = true; });
+        var tile = withArt({ id: folder.id, name: folder.name, folder: true, members: members, builtin: true }, null, opts);
+        byId[tile.id] = tile;
+        pool.push(tile);
+    });
     var order = (store.order || []).map(function (id) { return RENAMED[id] || id; }).filter(function (id) { return byId[id]; });
     var all = order.map(function (id) { return byId[id]; }).concat(pool.filter(function (a) { return order.indexOf(a.id) < 0; }));
     return {
-        candidates: all.filter(function (a) { return !a.input; }),
-        apps: all.filter(function (a) { return a.input || !isHidden(a.id, store); })
+        candidates: all.filter(function (a) { return !a.input && !a.folder; }),
+        apps: all.filter(function (a) { return !grouped[a.id] && (a.input || !isHidden(a.id, store)); })
     };
 }
 

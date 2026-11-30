@@ -178,9 +178,23 @@ Item {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
+                visible: !tile.app.folder
                 text: tile.app.name || ''
                 font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 30
                 color: 'white'
+            }
+            Grid {
+                visible: !!tile.app.folder
+                anchors.centerIn: parent
+                columns: 2; spacing: 6
+                Repeater {
+                    model: tile.app.folder ? tile.app.members.slice(0, 4) : []
+                    delegate: Rectangle {
+                        width: 74; height: 44; radius: 7; color: modelData.color || '#4b4b52'
+                        Image { anchors.fill: parent; source: modelData.tile || modelData.icon || ''; fillMode: Image.PreserveAspectFit }
+                        Text { anchors.centerIn: parent; visible: !modelData.tile && !modelData.icon; color: 'white'; text: modelData.name.slice(0, 1) }
+                    }
+                }
             }
             TileLight {
                 anchors.fill: parent

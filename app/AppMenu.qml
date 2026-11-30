@@ -18,7 +18,7 @@ Item {
     readonly property int pad: 16
     readonly property real radius: rowH / 2 + pad
     width: 540
-    height: pad * 2 + (title ? titleText.height + 18 : 0) + rows.length * rowH
+    height: pad * 2 + (title ? titleText.height + 18 : 0) + Math.min(rows.length, 10) * rowH
 
     signal activated(int row)
     signal hovered(int row)
@@ -64,11 +64,12 @@ Item {
             color: Qt.rgba(1, 1, 1, 0.85)
         }
         Repeater {
-            model: menu.rows.length
+            model: Math.min(10, menu.rows.length)
             delegate: Item {
                 id: rowItem
-                readonly property var info: menu.rows[index] || ({})
-                readonly property bool focused: index === menu.index
+                readonly property int absoluteIndex: index + Math.max(0, menu.index - 9)
+                readonly property var info: menu.rows[absoluteIndex] || ({})
+                readonly property bool focused: absoluteIndex === menu.index
                 width: parent.width
                 height: menu.rowH
                 Rectangle {
@@ -88,11 +89,20 @@ Item {
                     Glyph {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 40
-                        name: 'menu-' + rowItem.info.glyph
+                        visible: !!rowItem.info.glyph
+                        name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
                         focusVariant: rowItem.focused
                         color: rowItem.info.red ? '#ff453a' : rowItem.focused ? '#1c1c1e' : 'white'
                     }
                     Text {
+                        visible: !!rowItem.info.mark
+                        width: 40; anchors.verticalCenter: parent.verticalCenter
+                        text: rowItem.info.mark || ''; font.pixelSize: 34
+                        horizontalAlignment: Text.AlignHCenter
+                        color: rowItem.focused ? '#1c1c1e' : 'white'
+                    }
+                    Text {
+                        width: menu.width - 148; elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
                         text: rowItem.info.label || ''
                         font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
@@ -102,8 +112,8 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     hoverEnabled: true
-                    onPositionChanged: menu.hovered(index)
-                    onClicked: menu.activated(index)
+                    onPositionChanged: menu.hovered(rowItem.absoluteIndex)
+                    onClicked: menu.activated(rowItem.absoluteIndex)
                 }
             }
         }
