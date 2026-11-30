@@ -44,8 +44,7 @@ var KNOWN = [
 ];
 
 // The permanent bottom row (in this order).
-var FIXED_IDS = ['com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4',
-                 'org.webosbrew.hbchannel', SETTINGS_ID];
+var FIXED_IDS = ['com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4'];
 var RENAMED = { 'com.webos.app.tinybrowser': 'com.webos.app.browser' };
 
 function isFixed(app) { return !!app && FIXED_IDS.indexOf(app.id) >= 0; }
@@ -98,7 +97,14 @@ function withArt(base, info, opts) {
 function arrange(installed, store, ownIds, opts) {
     var byId = {}, pool = [];
     KNOWN.forEach(function (a) {
-        if (a.builtin || !installed || installed[a.id]) pool.push(withArt(a, installed && installed[a.id], opts));
+        if (!a.builtin && installed && !installed[a.id]) return;
+        var info = installed && installed[a.id];
+        if (a.id === SETTINGS_ID && installed && installed[OWN_ID]) {
+            info = { customIcon: installed[OWN_ID].customIcon };
+        }
+        var tile = withArt(a, info, opts);
+        if (a.id === SETTINGS_ID && info && info.customIcon) delete tile.glyph;
+        pool.push(tile);
     });
     if (installed) {
         store.seen = store.seen || {};
