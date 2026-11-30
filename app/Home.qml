@@ -530,10 +530,10 @@ Item {
             { label: 'Top Shelf', page: 'shelf', glyph: 'shelf', note: 'What appears above the Dock.' },
             { label: 'Appearance', page: 'look', glyph: 'look', note: 'How the Dock and app icons look.' }
         ].concat(onTv ? [
-            { label: 'TV Settings', glyph: 'tv', note: 'LG’s quick settings panel: picture, sound and the rest, with All Settings at the bottom.',
+            { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
               act: function () {
-                  call('luna://com.webos.service.systemUIManager/launch', { appId: 'com.webos.app.quicksettings' }, function (r) {
-                      if (r && r.returnValue === false) launch({ id: 'com.palm.app.settings', name: 'TV Settings' });
+                  call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
+                      if (!r || r.returnValue !== true) toast('Could not open LG settings: ' + ((r && r.errorText) || 'no response'));
                   });
               } },
             { label: 'System', page: 'system', glyph: 'system', note: asHome ? 'Restart into LG Home, and about ATLauncher.' : 'Open LG Home, and about ATLauncher.' }
