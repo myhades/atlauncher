@@ -162,8 +162,14 @@ Item {
         toastTimer.restart();
     }
 
+    function openTvSettings() {
+        call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
+            if (!r || r.returnValue !== true) toast('Could not open LG settings: ' + ((r && r.errorText) || 'no response'));
+        });
+    }
+
     function launch(app) {
-        if (app.id === Cat.SETTINGS_ID) { openSettings(); return; }
+        if (app.id === Cat.SETTINGS_ID) { if (onTv) openTvSettings(); else openSettings(); return; }
         if (app.id !== Cat.ESCAPE_ID) Store.set('lastApp', app.id);
         if (app.open) {
             call(app.open, {}, function (r) { if (r && r.returnValue === false) call('luna://com.webos.applicationManager/launch', { id: app.id }); });
@@ -531,11 +537,7 @@ Item {
             { label: 'Appearance', page: 'look', glyph: 'look', note: 'How the Dock and app icons look.' }
         ].concat(onTv ? [
             { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
-              act: function () {
-                  call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
-                      if (!r || r.returnValue !== true) toast('Could not open LG settings: ' + ((r && r.errorText) || 'no response'));
-                  });
-              } },
+              act: openTvSettings },
             { label: 'System', page: 'system', glyph: 'system', note: asHome ? 'Restart into LG Home, and about ATLauncher.' : 'Open LG Home, and about ATLauncher.' }
         ] : [
             { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: 'A Home Screen for this Mac. ' + tmdbNotice }
@@ -858,6 +860,7 @@ Item {
         call('luna://com.webos.applicationManager/running', {}, function (r) {
             var running = ((r && r.running) || []).some(function (a) { return a.id === app.id; });
             var rows = [];
+            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
             if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
             rows.push({ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
@@ -888,7 +891,10 @@ Item {
     function menuActivate() {
         var row = appMenu.rows[appMenu.index], app = menuApp;
         if (!row || !app) return closeMenu();
-        if (row.id === 'quit') {
+        if (row.id === 'launcher') {
+            closeMenu();
+            openSettings();
+        } else if (row.id === 'quit') {
             closeMenu();
             call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
                 toast(r && r.returnValue === false ? app.name + ' could not be quit.' : app.name + ' quit.');
