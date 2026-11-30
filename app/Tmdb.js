@@ -1,11 +1,11 @@
 .pragma library
-/* TMDB: popular shows on each Dock streaming app (3 per app). Backdrops are 1920x1080 on screen: TMDB has no such
+/* TMDB: popular shows on each Dock streaming app (4 per app). Backdrops are 1920x1080 on screen: TMDB has no such
    size (w1280 is the largest below "original"), so the original is fetched and decoded straight to 1920x1080
    (SceneLayer's sourceSize); row cards use w1280; title logos the original PNG, decoded at display size. The only network requests are to
    api.themoviedb.org and image.tmdb.org. */
 
 var API = 'https://api.themoviedb.org/3', IMG = 'https://image.tmdb.org/t/p/';
-var TTL = 12 * 3600 * 1000, ITEMS = 3;
+var TTL = 12 * 3600 * 1000, ITEMS = 4;
 
 /* Some title logos are SVG (Silo's), which Qt here can't draw, so the show's name was shown instead. TMDB serves
    the same logo as a PNG at the same path with a .png extension (the original, decoded at display size). */
