@@ -20,7 +20,7 @@ function options(prefs, tvRegion, tvLanguage) {
     return { region: region(prefs.tmdbRegion === 'auto' || !prefs.tmdbRegion ? tvRegion : prefs.tmdbRegion),
              language: language(prefs.tmdbLanguage === 'auto' || !prefs.tmdbLanguage ? tvLanguage : prefs.tmdbLanguage) };
 }
-function context(options) { return options.region + '|' + options.language + '|3'; }
+function context(options) { return options.region + '|' + options.language + '|4'; }
 function clockMode(prefs) {
     if (prefs.clockMode === '12' || prefs.clockMode === '24') return prefs.clockMode;
     if (prefs.clockMode === 'auto') return 'auto';
