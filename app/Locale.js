@@ -17,10 +17,12 @@ function language(value) {
     return parts[0] + (parts[1] ? '-' + parts[1].toUpperCase() : '');
 }
 function options(prefs, tvRegion, tvLanguage) {
-    return { region: region(prefs.tmdbRegion === 'auto' || !prefs.tmdbRegion ? tvRegion : prefs.tmdbRegion),
+    var count = prefs.posterNumber;
+    return { posterNumber: count >= 1 && count <= 10 && Math.floor(count) === count ? count : 4,
+             region: region(prefs.tmdbRegion === 'auto' || !prefs.tmdbRegion ? tvRegion : prefs.tmdbRegion),
              language: language(prefs.tmdbLanguage === 'auto' || !prefs.tmdbLanguage ? tvLanguage : prefs.tmdbLanguage) };
 }
-function context(options) { return options.region + '|' + options.language + '|4'; }
+function context(options) { return options.region + '|' + options.language + '|' + (options.posterNumber || 4); }
 function clockMode(prefs) {
     if (prefs.clockMode === '12' || prefs.clockMode === '24') return prefs.clockMode;
     if (prefs.clockMode === 'auto') return 'auto';

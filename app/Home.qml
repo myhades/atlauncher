@@ -566,6 +566,13 @@ Item {
               note: tmdbKey ? 'Each app shows its own splash first; after resting on a streaming app with shows (Netflix, Prime Video, Disney+ and others) for the Show Delay, its popular shows from TMDB. Off keeps the splashes. ' + tmdbNotice
                             : 'Popular shows need your own free TMDB API key in ' + Cat.DATA_DIR + '/tmdb.key (see the README). Until then each app shows its own splash.',
               act: function () { setPref('tmdbOff', !prefs.tmdbOff); if (prefs.tmdbOff) render(true); else armReveal(); refreshSettings(); } },
+            { label: 'Poster Number', value: String(localeOptions().posterNumber), glyph: 'shelf',
+              note: 'Number of recommendations per streaming app (1–10).',
+              step: function (dir) {
+                  var count = localeOptions().posterNumber;
+                  setPref('posterNumber', (count - 1 + dir + 10) % 10 + 1);
+                  page = 0; card = 0; applyLocale();
+              } },
             { label: 'Show Delay', value: tmdbRevealSecs === 0 ? 'Immediately' : tmdbRevealSecs + (tmdbRevealSecs === 1 ? ' second' : ' seconds'), glyph: 'shelf',
               note: 'How long to rest on an app before its shows replace its splash. Press OK or \u2190 \u2192 to change.',
               step: function (dir) { setPref('tmdbDelay', Locale.next(revealChoices, tmdbRevealSecs, dir)); refreshSettings(); } }

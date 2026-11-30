@@ -1,11 +1,11 @@
 .pragma library
-/* TMDB: popular shows on each Dock streaming app (4 per app). Backdrops are 1920x1080 on screen: TMDB has no such
+/* TMDB: popular shows on each Dock streaming app (up to the selected poster count). Backdrops are 1920x1080 on screen: TMDB has no such
    size (w1280 is the largest below "original"), so the original is fetched and decoded straight to 1920x1080
    (SceneLayer's sourceSize); row cards use w1280; title logos the original PNG, decoded at display size. The only network requests are to
    api.themoviedb.org and image.tmdb.org. */
 
 var API = 'https://api.themoviedb.org/3', IMG = 'https://image.tmdb.org/t/p/';
-var TTL = 12 * 3600 * 1000, ITEMS = 4;
+var TTL = 12 * 3600 * 1000;
 
 /* Some title logos are SVG (Silo's), which Qt here can't draw, so the show's name was shown instead. TMDB serves
    the same logo as a PNG at the same path with a .png extension (the original, decoded at display size). */
@@ -36,7 +36,7 @@ function refresh(key, apps, done, options) {
         getJSON(API + '/discover/tv?api_key=' + key + '&watch_region=' + region + '&language=' + language + '&with_watch_providers=' + encodeURIComponent(String(app.tmdb)) +
             '&sort_by=popularity.desc&first_air_date.gte=' + since + '&vote_count.gte=40&include_adult=false',
             function (data) {
-                var shows = ((data && data.results) || []).filter(function (s) { return s.backdrop_path; }).slice(0, ITEMS);
+                var shows = ((data && data.results) || []).filter(function (s) { return s.backdrop_path; }).slice(0, options.posterNumber || 4);
                 var items = shows.map(function (s) {
                     return { name: s.name, overview: s.overview || '', backdrop: IMG + 'original' + s.backdrop_path,
                              card: IMG + 'w1280' + s.backdrop_path, logo: '' };
