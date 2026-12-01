@@ -64,8 +64,7 @@ PosterViewport {
             anchors.fill: parent
             visible: shelfMark.flat && markImage.status === Image.Ready
             property variant source: markImage
-            // Key the unused left margin directly on the source texture. Solid gray metal
-            // retains its own color; only pixels close to the matte need partial coverage.
+            // Separate the matte first so softening the metal does not erode the tooth edges.
             fragmentShader: "
                 varying highp vec2 qt_TexCoord0;
                 uniform sampler2D source;
@@ -76,7 +75,10 @@ PosterViewport {
                     highp vec3 diff = abs(pixel - matte);
                     highp float alpha = smoothstep(0.012, 0.085, max(diff.r, max(diff.g, diff.b)));
                     highp vec3 rgb = clamp(pixel - matte * (1.0 - alpha), vec3(0.0), vec3(alpha));
-                    gl_FragColor = qt_Opacity * vec4(rgb, alpha);
+                    highp vec3 metal = rgb / max(alpha, 0.001);
+                    highp float luminance = dot(metal, vec3(0.2126, 0.7152, 0.0722));
+                    highp float gain = 0.85 * luminance + 0.10 * smoothstep(0.96, 1.0, luminance);
+                    gl_FragColor = qt_Opacity * vec4(rgb * gain, alpha);
                 }"
         }
     }
