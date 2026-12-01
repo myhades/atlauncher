@@ -20,7 +20,25 @@ PosterViewport {
     signal cardHovered(int cardIndex)
     signal cardClicked(int cardIndex)
 
-    function enter(next, layer) { scene = next; pictureLayer = layer; active = true; }
+    readonly property int followedCard: active && wall && homeView.selected === homeView.shelfApp &&
+        homeView.apps[homeView.shelfApp] && homeView.apps[homeView.shelfApp].id === scene.appId ?
+        Math.min(homeView.card, scene.items.length - 1) : -1
+
+    function stripPosition(index) { return -Math.max(0, index - 1) * (homeView.cardW + homeView.cardGap); }
+    onFollowedCardChanged: {
+        scroll.stop();
+        if (followedCard >= 0 && strip.x !== stripPosition(followedCard)) {
+            scroll.to = stripPosition(followedCard);
+            scroll.start();
+        }
+    }
+    function enter(next, layer) {
+        scroll.stop();
+        strip.x = next.style === 'row' ? stripPosition(Math.min(homeView.card, next.items.length - 1)) : 0;
+        scene = next;
+        pictureLayer = layer;
+        active = true;
+    }
     function cardAt(index) { return cards.itemAt(index); }
 
     Image {
@@ -41,8 +59,8 @@ PosterViewport {
         color: Qt.rgba(1, 1, 1, 0.62)
     }
     Item {
-        x: -Math.max(0, Math.min(homeView.card, cards.count - 1) - 1) * (homeView.cardW + homeView.cardGap)
-        Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        id: strip
+        NumberAnimation { id: scroll; target: strip; property: "x"; duration: 400; easing.type: Easing.OutCubic }
         Repeater {
             id: cards
             model: face.wall ? face.scene.items : []
@@ -50,7 +68,7 @@ PosterViewport {
                 x: homeView.marginX + index * (homeView.cardW + homeView.cardGap); y: 176
                 item: modelData
                 readyTexture: face.homeView.wallTexture(face.scene.slot, index, modelData.card)
-                focused: face.active && homeView.mode === 'shelf' && index === homeView.card
+                focused: homeView.mode === 'shelf' && index === face.followedCard
                 pressed: focused && homeView.pressTarget === 'card'
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: homeView.pointerEnabled

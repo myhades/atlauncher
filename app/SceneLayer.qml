@@ -43,7 +43,10 @@ Item {
 
     readonly property bool ready: gradient ? true : sharpImg.status === Image.Ready
     readonly property bool failed: !gradient && sharpImg.status === Image.Error
-    readonly property variant sharp: gradient ? gradTex : sharpImg
+    // Apply a wall's tint and blur before blending it with the other scene.
+    readonly property bool wall: !!scene && scene.style === 'row'
+    readonly property real brightness: (wall ? 0.48 : 1) * (1 - backdrop.gridDim) + 0.58 * backdrop.gridDim
+    readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
     readonly property variant frost: gradient ? gradTex : frostTex
 
     // Sharp art.
@@ -97,6 +100,7 @@ Item {
         property variant sharpTex: layer.sharp
         property variant frostTex: layer.frost
         property real blurMix: layer.frostLevel
+        property real light: layer.brightness
         property real dx: layer.pictureShift
         property real progress: layer.progress
         property real wipeDirection: layer.entering ? layer.backdrop.pageDirection : 0
@@ -107,6 +111,7 @@ Item {
             uniform sampler2D sharpTex;
             uniform sampler2D frostTex;
             uniform lowp float blurMix;
+            uniform lowp float light;
             uniform highp float dx;
             uniform lowp float progress;
             uniform highp float wipeDirection;
@@ -115,6 +120,7 @@ Item {
             void main() {
                 highp vec2 uv = shelfUV(qt_TexCoord0, dx);
                 lowp vec4 col = mix(texture2D(sharpTex, uv), texture2D(frostTex, uv), blurMix);
+                col.rgb *= light;
                 gl_FragColor = col * (qt_Opacity * shelfBlend(qt_TexCoord0.x, progress, wipeEdge, wipeDirection));
             }"
     }

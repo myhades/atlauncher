@@ -19,6 +19,8 @@ ShaderEffect {
     property variant frostA
     property variant sharpB
     property variant frostB
+    property real lightA: 1
+    property real lightB: 1
     property real shiftA: 0
     property real shiftB: 0
     property real pageDirection: 0
@@ -59,18 +61,23 @@ ShaderEffect {
         uniform highp float bend;
         uniform highp float mag;
 
+        uniform lowp float lightA;
+        uniform lowp float lightB;
         uniform highp float shiftA;
         uniform highp float shiftB;
         " + Motion.sampling + "
         const highp vec2 SCREEN = vec2(1920.0, 1080.0);
 
+        lowp vec3 blendScenes(lowp vec3 a, lowp vec3 b, highp float x) {
+            return mix(a * lightA, b * lightB, shelfBlend(x, fade, pageEdge, pageDirection));
+        }
         lowp vec3 sharpAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(sharpA, shelfUV(uv, shiftA)).rgb, texture2D(sharpB, shelfUV(uv, shiftB)).rgb, shelfBlend(uv.x, fade, pageEdge, pageDirection));
+            return blendScenes(texture2D(sharpA, shelfUV(uv, shiftA)).rgb, texture2D(sharpB, shelfUV(uv, shiftB)).rgb, uv.x);
         }
         lowp vec3 frostAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(frostA, shelfUV(uv, shiftA)).rgb, texture2D(frostB, shelfUV(uv, shiftB)).rgb, shelfBlend(uv.x, fade, pageEdge, pageDirection));
+            return blendScenes(texture2D(frostA, shelfUV(uv, shiftA)).rgb, texture2D(frostB, shelfUV(uv, shiftB)).rgb, uv.x);
         }
 
         void main() {

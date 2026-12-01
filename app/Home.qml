@@ -109,7 +109,6 @@ Item {
     readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
     readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown && !confirmDialog.blocking
-    readonly property real rowShade: style === 'row' && !grid ? 0.52 : 0
 
     function row(i) { return Math.floor(i / cols); }
 
@@ -1270,7 +1269,9 @@ Item {
         parent: homeScene; z: -2
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
-        frostLevel: home.grid || home.style === 'row' || settings.open ? 1 : 0
+        frostLevel: home.grid || settings.open ? 1 : 0
+        gridDim: home.grid ? 1 : 0
+        Behavior on gridDim { NumberAnimation { duration: 400 } }
         covered: settingsView.covering
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
@@ -1282,13 +1283,6 @@ Item {
         anchors.fill: parent
         visible: !settingsView.covering
 
-        Rectangle {
-            anchors.fill: parent
-            color: 'black'
-            opacity: home.grid ? 0.42 : home.style === 'row' ? 0.52 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-        }
         // Legibility scrims: top 20% and bottom 42%.
         Rectangle {
             width: 1920; height: 216
@@ -1350,14 +1344,14 @@ Item {
                 sampleScale: status.scale
                 screenX: status.x + status.width * (1 - sampleScale)
                 screenY: status.y + status.height * (1 - sampleScale) / 2
-                sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
-                sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
+                lightA: backdrop.back.brightness; sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
+                lightB: backdrop.front.brightness; sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
                 shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
                 pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
                 fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
                 frosted: backdrop.frostLevel
-                dark: 0.18 + home.rowShade * 0.82
+                dark: 0.18
             }
             Row {
                 id: statusRow
@@ -1622,8 +1616,8 @@ Item {
             y: home.barY + home.dockShift
             width: 1842
             height: 228
-            sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
-            sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
+            lightA: backdrop.back.brightness; sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
+            lightB: backdrop.front.brightness; sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
             shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
             pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
             fade: backdrop.mix
@@ -1632,8 +1626,6 @@ Item {
             liquid: home.liquidGlass ? 1 : 0
             // Frosted wherever the backdrop is (it follows the same 400 ms fade).
             frosted: backdrop.frostLevel
-            dark: home.grid ? 0.42 : home.rowShade
-            Behavior on dark { NumberAnimation { duration: 400 } }
         }
 
         // ---- App icons: the Dock row and the grid below it ----
