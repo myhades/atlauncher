@@ -100,6 +100,9 @@ def main():
             window.showFullScreen()
         elif state & Qt.WindowMaximized:
             window.showMaximized()
+    if "--live-capture" in sys.argv:
+        from preview_capture import serve
+        server = serve(engine.rootObjects()[0])
     return app.exec_()
 
 
