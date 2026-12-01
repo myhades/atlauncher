@@ -91,10 +91,11 @@ Item {
     property real gridProgress: grid ? 1 : 0
     Behavior on gridProgress {
         NumberAnimation {
-            duration: 1080; easing.type: Easing.Bezier
-            easing.bezierCurve: [0.028, 0, 0.066, 0.14, 0.10, 0.28,
-                                 0.17, 0.60, 0.27, 0.82, 0.37, 0.90,
-                                 0.54, 0.985, 0.78, 1, 1, 1]
+            duration: 1040; easing.type: Easing.Bezier
+            easing.bezierCurve: [0.0337, 0.0, 0.0673, 0.1353, 0.101, 0.2868,
+                                 0.1474, 0.496, 0.1939, 0.6323, 0.2404, 0.7199,
+                                 0.3301, 0.889, 0.4199, 0.9255, 0.5096, 0.953,
+                                 0.6731, 0.999, 0.8365, 1.0, 1.0, 1.0]
         }
     }
     property real scrollDepth: deep

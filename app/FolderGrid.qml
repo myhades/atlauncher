@@ -46,7 +46,7 @@ Item {
         expand.start();
     }
     NumberAnimation { id: expand; target: grid; property: "expansion"; easing.type: Easing.Bezier }
-    visible: shown || expansion > 0
+    visible: shown || expand.running
     enabled: shown
     Loader {
         anchors.fill: parent; active: grid.visible
