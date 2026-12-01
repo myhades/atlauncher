@@ -686,6 +686,12 @@ Item {
                   step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
             ] };
         }
+        if (id === 'lg-apps') return { title: 'LG System Apps', rows: candidates.filter(function (a) {
+            return a.systemEntry;
+        }).map(function (a) {
+            return { label: a.name, image: a.tile || a.icon, glyph: 'tv', value: isHidden(a.id) ? 'Hidden' : 'Shown',
+                page: 'app:' + a.id, note: a.id };
+        }) };
         if (id === 'apps') {
             var rows = [{ label: 'Edit Apps', glyph: 'move',
                 note: 'Choose an app, press OK, move with the arrows, then press OK to place it. Back exits editing.',
@@ -693,7 +699,10 @@ Item {
             if (onTv) rows.push({ label: 'Update App Store Icons', glyph: 'apps',
                 note: 'Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.',
                 act: function () { requestRefetch('*'); } });
+            if (onTv && candidates.some(function (app) { return app.systemEntry; }))
+                rows.push({ label: 'LG System Apps', page: 'lg-apps', glyph: 'tv', note: 'Choose which TV apps appear on your Home Screen.' });
             candidates.forEach(function (app) {
+                if (app.systemEntry) return;
                 rows.push({ label: app.name, value: isHidden(app.id) ? 'Hidden' : 'Shown', page: 'app:' + app.id,
                     image: app.tile || app.icon || '', generic: !app.tile, color: app.color,
                     note: 'Show or hide it, choose its icon, or quit or delete it.' });

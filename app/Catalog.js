@@ -112,9 +112,11 @@ function arrange(installed, store, ownIds, opts) {
         store.seen = store.seen || {};
         Object.keys(installed).forEach(function (id) {
             var info = installed[id];
-            if (sourceIds.indexOf(id) >= 0 || info.systemApp || !info.visible || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
-            if (!store.seen[id]) store.seen[id] = 'shown';
-            pool.push(withArt(byTitle(id, info.title), info, opts));
+            if (sourceIds.indexOf(id) >= 0 || id === ESCAPE_ID || !info.visible || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
+            if (!store.seen[id]) store.seen[id] = info.systemApp ? 'hidden' : 'shown';
+            var base = byTitle(id, info.title);
+            base.systemEntry = !!info.systemApp;
+            pool.push(withArt(base, info, opts));
         });
     }
     sources.forEach(function (source) {
