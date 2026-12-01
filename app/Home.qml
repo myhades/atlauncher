@@ -679,9 +679,7 @@ Item {
         ].concat(onTv ? [
             { label: 'Launcher Preferences', page: 'preferences', glyph: 'system', note: 'Choose the Settings shortcut and edit your profile initial.' },
             { label: 'Input Source', glyph: 'tv', page: 'sources', note: 'Rename inputs and choose when they appear on the Home Screen.' },
-            { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
-              act: openTvSettings },
-            { label: 'System', page: 'system', glyph: 'system', note: asHome ? 'Restart into LG Home, and about ATLauncher.' : 'Open LG Home, and about ATLauncher.' }
+            { label: 'System', page: 'system', glyph: 'system', note: 'Open TV settings or LG Home, and view launcher information.' }
         ] : [
             { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: 'A Home Screen for this Mac. ' + tmdbNotice }
         ]) };
@@ -778,6 +776,8 @@ Item {
               act: function () { iconSizeIndex = (iconSizeIndex + 1) % iconSizes.length; setPref('iconSizeName', iconSizes[iconSizeIndex].name); refreshSettings(); } }
         ] };
         return { title: 'System', rows: [
+            { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
+              act: openTvSettings },
             asHome ? { label: 'Restart into LG Home', glyph: 'restart', note: 'Restarts the TV into LG’s own Home screen. The restart after that brings ATLauncher back.', act: restartIntoLgHome }
                    : { label: 'Open LG Home', glyph: 'restart', note: 'Opens LG’s own Home screen.', act: restartIntoLgHome },
             { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info',
@@ -860,6 +860,7 @@ Item {
         var level = settings.stack[settings.stack.length - 1];
         var pg = pageFor(level.page);
         level.index = Math.min(level.index, pg.rows.length - 1);
+        settingsView.parentTitle = level.parentTitle || '';
         settingsView.page = pg;
         settingsView.index = level.index;
     }
@@ -889,7 +890,7 @@ Item {
             if (!info) return true;
             settingsView.pressRow();
             if (info.page) {
-                settings.stack.push({ page: info.page, index: 0 });
+                settings.stack.push({ page: info.page, index: 0, parentTitle: settingsView.page.title });
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
                 refreshSettings();
             }

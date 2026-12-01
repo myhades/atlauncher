@@ -11,6 +11,7 @@ Item {
     property variant frost
     // { title, rows: [{ label, value, page, glyph, image, color, note }] }
     property var page: ({ title: '', rows: [] })
+    property string parentTitle: ''
     property int index: 0
     readonly property var row: page.rows[index] || ({})
     readonly property int pitch: 84
@@ -85,12 +86,19 @@ Item {
 
     // ---- Right: title and rows ----
     Text {
-        x: 860; y: 54
+        visible: !!view.parentTitle
+        x: 860; y: 37; width: 900
+        text: view.parentTitle; elide: Text.ElideRight
+        color: '#adb9c4'; font.family: Style.font; font.pixelSize: 23; font.weight: Font.Medium
+    }
+    Text {
+        x: 860; y: view.parentTitle ? 73 : 54; width: 900
+        elide: Text.ElideRight
         text: view.page.title
         font.family: Style.font
         font.weight: Font.Bold
-        font.pixelSize: 56
-        color: Qt.rgba(1, 1, 1, 0.72)
+        font.pixelSize: view.parentTitle ? 46 : 56
+        color: '#f0f2f5'
     }
     Item {
         x: 846; y: 168; width: 948; height: 860
