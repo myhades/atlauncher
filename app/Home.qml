@@ -360,6 +360,7 @@ Item {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;
             result.flatMark = !!app.brand.flatMark;
+            result.darkSettingsShelf = app.id === Cat.SETTINGS_ID;
             result.gradient = app.brand.colors;
         } else {
             var art = staticItem(app);
@@ -1281,13 +1282,16 @@ Item {
         anchors.fill: parent
         visible: !settingsView.covering
 
+        // A dark Settings shelf already has contrast. Blend the scrims with the two scenes.
+        readonly property real scrimAmount: (backdrop.back.scene && backdrop.back.scene.darkSettingsShelf ? 0 : 1) * (1 - backdrop.mix)
+                                         + (backdrop.front.scene && backdrop.front.scene.darkSettingsShelf ? 0 : 1) * backdrop.mix
         // Legibility scrims: top 20% and bottom 42%.
         Rectangle {
-            width: 1920; height: 216
+            width: 1920; height: 216; opacity: homeLayer.scrimAmount
             gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.28) } GradientStop { position: 1; color: 'transparent' } }
         }
         Rectangle {
-            y: 1080 - 454; width: 1920; height: 454
+            y: 1080 - 454; width: 1920; height: 454; opacity: homeLayer.scrimAmount
             gradient: Gradient { GradientStop { position: 0; color: 'transparent' } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.34) } }
         }
         // Full-screen carousel / app view: darken the left for the title and buttons.

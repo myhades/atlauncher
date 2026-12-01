@@ -87,7 +87,7 @@ function withArt(base, info, opts) {
     }
     // The supplied Settings tile can also be used when its original planes are unavailable.
     if (app.id === SETTINGS_ID && opts.layers && !app.brand)
-        app.brand = { colors: info.customIcon ? ['#9c9ca0', '#7b7b80'] : ['#8e8e93', '#59595e'],
+        app.brand = { colors: ['#202020', '#101011'],
                       mark: app.tile, flatMark: true };
     app.customShelf = !!info.customArt;
     if (info.customArt) app.shelf = dataUrl(info.customArt);

@@ -41,27 +41,35 @@ PosterViewport {
     }
     function cardAt(index) { return cards.itemAt(index); }
 
-    Image {
-        anchors.horizontalCenter: parent.horizontalCenter; y: 175
+    Item {
+        id: shelfMark
         readonly property bool flat: !!(face.scene && face.scene.flatMark)
-        width: flat ? height * 5 / 3 : 780; height: 400; fillMode: Image.PreserveAspectFit
-        source: face.scene && face.scene.mark || ''
-        asynchronous: true; smooth: true
-        // Recover the foreground from the flat Settings tile using its unoccupied left edge.
-        // This retains the dark outlines and light gear teeth as the brand backdrop moves beneath.
-        layer.enabled: flat
-        layer.effect: ShaderEffect {
+        anchors.horizontalCenter: parent.horizontalCenter; y: 375 - height / 2
+        height: flat ? 480 : 400; width: flat ? height * 5 / 3 : 780
+        Image {
+            id: markImage
+            anchors.fill: parent
+            source: face.scene && face.scene.mark || ''
+            asynchronous: true; smooth: true; fillMode: Image.PreserveAspectFit
+            visible: !shelfMark.flat
+        }
+        ShaderEffect {
+            anchors.fill: parent
+            visible: shelfMark.flat && markImage.status === Image.Ready
+            property variant source: markImage
+            // Key the unused left margin directly on the source texture. Solid gray metal
+            // retains its own color; only pixels close to the matte need partial coverage.
             fragmentShader: "
                 varying highp vec2 qt_TexCoord0;
                 uniform sampler2D source;
                 uniform lowp float qt_Opacity;
                 void main() {
                     highp vec3 pixel = texture2D(source, qt_TexCoord0).rgb;
-                    highp vec3 base = texture2D(source, vec2(0.01, qt_TexCoord0.y)).rgb;
-                    highp vec3 diff = pixel - base;
-                    highp vec3 coverage = max(diff / max(vec3(0.001), 1.0 - base), -diff / max(vec3(0.001), base));
-                    highp float alpha = max(coverage.r, max(coverage.g, coverage.b));
-                    gl_FragColor = alpha < 0.025 ? vec4(0.0) : qt_Opacity * vec4(clamp(pixel - base * (1.0 - alpha), vec3(0.0), vec3(alpha)), alpha);
+                    highp vec3 matte = texture2D(source, vec2(0.01, qt_TexCoord0.y)).rgb;
+                    highp vec3 diff = abs(pixel - matte);
+                    highp float alpha = smoothstep(0.012, 0.085, max(diff.r, max(diff.g, diff.b)));
+                    highp vec3 rgb = clamp(pixel - matte * (1.0 - alpha), vec3(0.0), vec3(alpha));
+                    gl_FragColor = qt_Opacity * vec4(rgb, alpha);
                 }"
         }
     }
