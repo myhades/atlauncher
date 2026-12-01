@@ -8,20 +8,27 @@ import "."
    the desktop preview. Style.face selects the text family. Glyph.qml uses the installed SF Pro symbols. */
 QtObject {
     id: style
-    property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
+    readonly property var hostFonts: typeof launcherFonts === 'undefined' ? null : launcherFonts
+    readonly property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
     // SF Pro is used only when its regular weight loaded (the others are optional).
     readonly property bool sfPro: sfRegularOtf.status === FontLoader.Ready || sfRegularTtf.status === FontLoader.Ready
     readonly property string font: sfPro ? (sfRegularOtf.status === FontLoader.Ready ? sfRegularOtf.name : sfRegularTtf.name) : inter.name
 
     readonly property bool chinese: Ui.language === "zh-Hans" || Ui.language === "zh-Hant"
     readonly property string chineseFamily: Ui.language === "zh-Hant" ? "PingFangTC" : "PingFangSC"
+    function privateFont(file) {
+        return hostFonts ? (hostFonts.files[file] || '') : userFonts + file;
+    }
     function face(value) {
-        if (chinese && chineseRegular.status === FontLoader.Ready && /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(String(value)))
-            return chineseRegular.name;
+        if (/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(String(value))) {
+            if (hostFonts && hostFonts.fullChinese)
+                return Ui.language === "zh-Hant" ? "PingFang TC" : "PingFang SC";
+            if (chinese && chineseRegular.status === FontLoader.Ready) return chineseRegular.name;
+        }
         return font;
     }
     function chineseSource(weight) {
-        return chinese ? userFonts + chineseFamily + "-" + weight + ".ttf" : "";
+        return chinese && !(hostFonts && hostFonts.fullChinese) ? privateFont(chineseFamily + "-" + weight + ".ttf") : "";
     }
 
     /* SF Symbols, drawn from the SF Pro font you installed (its private-use characters), in place of the bundled Lucide
@@ -59,13 +66,13 @@ QtObject {
         FontLoader { source: 'fonts/Inter-Medium.ttf' },
         FontLoader { source: 'fonts/Inter-SemiBold.ttf' },
         FontLoader { source: 'fonts/Inter-Bold.ttf' },
-        FontLoader { id: sfRegularOtf; source: style.userFonts + 'SF-Pro-Display-Regular.otf' },
-        FontLoader { id: sfRegularTtf; source: style.userFonts + 'SF-Pro-Display-Regular.ttf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Medium.otf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Medium.ttf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Semibold.otf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Semibold.ttf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Bold.otf' },
-        FontLoader { source: style.userFonts + 'SF-Pro-Display-Bold.ttf' }
+        FontLoader { id: sfRegularOtf; source: style.privateFont('SF-Pro-Display-Regular.otf') },
+        FontLoader { id: sfRegularTtf; source: style.privateFont('SF-Pro-Display-Regular.ttf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Medium.otf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Medium.ttf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Semibold.otf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Semibold.ttf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Bold.otf') },
+        FontLoader { source: style.privateFont('SF-Pro-Display-Bold.ttf') }
     ]
 }

@@ -10,7 +10,7 @@ import re
 import sys
 
 from PyQt5.QtCore import QObject, QProcess, Qt, QUrl, pyqtSlot
-from PyQt5.QtGui import QGuiApplication
+from PyQt5.QtGui import QFontDatabase, QGuiApplication
 from PyQt5.QtQml import QQmlApplicationEngine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ def load_snapshot():
     model = json.loads((data / "snapshot.json").read_text("utf-8"))
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
     layers = data / "custom/layers/index.json"
-    model.update(id=name, dataPath=data.as_uri().removeprefix("file://"), fontUrl=(data / "fonts").as_uri() + "/",
+    model.update(id=name, dataPath=data.as_uri().removeprefix("file://"),
                  installed={app["id"]: app for app in apps},
                  layers=json.loads(layers.read_text("utf-8")) if layers.exists() else {})
     return model
@@ -56,6 +56,16 @@ def main():
     engine = QQmlApplicationEngine()
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
     host = Host()
+    fonts = CACHE / "snapshots" / snapshot["id"] / "fonts"
+    collection = CACHE / "fonts/PingFang.ttc"
+    families = []
+    if collection.is_file():
+        font_id = QFontDatabase.addApplicationFont(str(collection))
+        families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
+    engine.rootContext().setContextProperty("launcherFonts", {
+        "files": {p.name: p.as_uri() for p in fonts.glob("*") if p.is_file()},
+        "fullChinese": {"PingFang SC", "PingFang TC"}.issubset(families),
+    })
     engine.rootContext().setContextProperty("tvSnapshot", snapshot)
     engine.rootContext().setContextProperty("previewHost", host)
     engine.quit.connect(app.quit)

@@ -116,7 +116,6 @@ Window {
     Component.onCompleted: {
         if (snapshot) {
             Cat.DATA_DIR = snapshot.dataPath;
-            Style.userFonts = snapshot.fontUrl;
             if (Store.get('previewSeed', '') !== snapshot.id) {
                 Object.keys(snapshot.state).forEach(function(key) { Store.set(key, snapshot.state[key]); });
                 Store.set('previewSeed', snapshot.id);

@@ -31,3 +31,5 @@ Requires Python, Git, Node.js and npm on the laptop. The first build downloads t
 Launcher Preferences → Interface Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf has an independent TMDB language option. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
 
 The TV looks for optional private Chinese typefaces under `/var/lib/atlauncher/fonts/`. Use the TrueType outlines this webOS Qt renderer supports. Filenames are `PingFangSC-Regular.ttf`, `PingFangSC-Medium.ttf`, `PingFangSC-Semibold.ttf` and the corresponding three `PingFangTC` files. The local install uses subsets containing the launcher strings. New Chinese text may need additional glyphs. The device and private preview snapshot hold these files outside the IPK.
+
+For multilingual poster titles on Windows, place a locally supplied full PingFang collection at `.preview/fonts/PingFang.ttc`. The preview registers it for the current process across snapshots. Without it, the preview uses the private font files captured from the TV.
