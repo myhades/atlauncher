@@ -92,11 +92,14 @@ Item {
     property real gridProgress: grid ? 1 : 0
     Behavior on gridProgress {
         NumberAnimation {
-            duration: 1040; easing.type: Easing.Bezier
-            easing.bezierCurve: [0.0337, 0.0, 0.0673, 0.1353, 0.101, 0.2868,
-                                 0.1474, 0.496, 0.1939, 0.6323, 0.2404, 0.7199,
-                                 0.3301, 0.889, 0.4199, 0.9255, 0.5096, 0.953,
-                                 0.6731, 0.999, 0.8365, 1.0, 1.0, 1.0]
+            // Keep the first input frame moving and let the final percent settle.
+            duration: 1160; easing.type: Easing.Bezier
+            easing.bezierCurve: [0.0158, 0.01264, 0.03161, 0.05595, 0.04741, 0.102,
+                                 0.07385, 0.17903, 0.10029, 0.40573, 0.12672, 0.5,
+                                 0.15718, 0.60862, 0.18764, 0.69878, 0.2181, 0.75,
+                                 0.26063, 0.82152, 0.30316, 0.87916, 0.34569, 0.9,
+                                 0.45489, 0.9535, 0.56408, 0.98399, 0.67328, 0.99,
+                                 0.78218, 0.996, 0.89109, 1.0, 1.0, 1.0]
         }
     }
     property real scrollDepth: deep
