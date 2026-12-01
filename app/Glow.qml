@@ -1,8 +1,6 @@
 import QtQuick 2.9
 
-/* tvOS 27 focus glow: a soft halo around a rounded rectangle (the same falloff as Shadow, so it is centred by
-   construction), coloured with the icon's average colour. `source` is a tiny texture of the icon (4x4); the shader
-   averages its 16 texels. Place it over the shape's own rectangle; it draws `blur` px beyond it on every side. */
+// A halo in the icon's average colour, strongest along its sides and lower edge.
 ShaderEffect {
     id: root
     property variant source
@@ -41,7 +39,9 @@ ShaderEffect {
             highp vec2 q = abs(p) - (shape * 0.5 - vec2(radius));
             highp float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
             lowp float a = 1.0 - smoothstep(-blur * 0.3, blur, d);
-            gl_FragColor = vec4(col, 1.0) * a * a * strength * qt_Opacity;
+            highp vec2 outside = max(q, 0.0);
+            highp float up = p.y < 0.0 ? outside.y / max(length(outside), 0.001) : 0.0;
+            gl_FragColor = vec4(col, 1.0) * a * a * strength * (1.0 - 0.50 * up) * qt_Opacity;
         }
     "
 }

@@ -112,8 +112,7 @@ Item {
     property real heldLight: 1
     readonly property real focusLight: menuSelected || suppressLabel ? 0 : holding ? heldLight : scaleLight
 
-    // tvOS 27: the focused icon glows in its average colour (Glow, from a 4x4 copy of the icon), evenly on every
-    // side, over a lighter drop shadow. Only the focused tile draws it.
+    // Use the icon's average colour for the outer halo.
     ShaderEffectSource {
         id: glowSrc
         sourceItem: tile.focused || glow.opacity > 0 ? art : null
@@ -128,7 +127,7 @@ Item {
         source: glowSrc
         shapeW: tile.width
         shapeH: tile.height
-        strength: 0.35
+        strength: 0.28
         opacity: tile.focusLight
         visible: opacity > 0
     }

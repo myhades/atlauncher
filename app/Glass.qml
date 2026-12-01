@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import "ShelfMotion.js" as Motion
+import "GlassLighting.js" as Lighting
 
 /* Liquid Glass, as one fragment shader over the two backdrop scenes (back + front, crossfading by `fade`): the slab
    magnifies the sharp art a little (mag); within `band` px of its rounded rim the picture bends further inward,
@@ -65,7 +66,7 @@ ShaderEffect {
         uniform lowp float lightB;
         uniform highp float shiftA;
         uniform highp float shiftB;
-        " + Motion.sampling + "
+        " + Motion.sampling + Lighting.shader + "
         const highp vec2 SCREEN = vec2(1920.0, 1080.0);
 
         lowp vec3 blendScenes(lowp vec3 a, lowp vec3 b, highp float x) {
@@ -86,8 +87,7 @@ ShaderEffect {
             // Rounded-rectangle distance: negative inside; n = outward normal.
             highp vec2 q = abs(p - c) - (c - vec2(radius));
             highp float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-            highp vec2 sg = sign(p - c);
-            highp vec2 n = (q.x > 0.0 && q.y > 0.0) ? normalize(q) * sg : (q.x > q.y ? vec2(sg.x, 0.0) : vec2(0.0, sg.y));
+            highp vec2 n = glassNormal(q, sign(p - c));
             lowp float alpha = clamp(0.5 - dist, 0.0, 1.0);
             if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }
             highp float d = max(0.0, -dist);              // depth inside the rim, px
@@ -109,16 +109,10 @@ ShaderEffect {
             col = mix(col, frostAt(center), 0.14);
             col = mix(col, vec3(0.0), dark);
 
-            highp vec2 light = normalize(vec2(-1.0, -1.0));
-            highp float lit = max(dot(n, light), 0.0), far = max(dot(n, -light), 0.0);
             if (liquid > 0.5) {
-                lowp float rim = 1.0 - smoothstep(0.5, 2.5, d);
-                col += vec3(rim * (0.10 + 0.80 * lit * lit + 0.42 * far * far));
-                // Bevel light and shade fall off smoothly from the rim inward: no ring inside the edge (a ring a few
-                // px in read as a second, smaller Dock).
-                col += vec3(exp(-d / 10.0) * (0.02 + 0.14 * lit));
-                col *= 1.0 - exp(-d / 8.0) * 0.14 * far;
+                col = glassRim(col, n, d);
             } else {
+                highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
                 col += vec3(0.05 * (1.0 - smoothstep(0.0, px.y * 0.4, p.y)));
                 lowp float hair = 1.0 - smoothstep(0.75, 1.75, d);
                 col += vec3(hair * mix(0.04, 0.34, lit));
