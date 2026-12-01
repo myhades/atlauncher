@@ -41,7 +41,7 @@ Item {
         Translate { id: bumpT },
         Translate {
             x: tile.wiggling ? 1.5 * Math.sin(tile.phase) : 0
-            y: tile.wiggling ? 1.1 * Math.sin(2 * tile.phase) : 0
+            y: tile.wiggling ? 0.28 * Math.sin(2 * tile.phase) : 0
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
@@ -67,7 +67,7 @@ Item {
     // Only the selected tile moves in edit mode.
     readonly property bool wiggling: editing && focused
     property real phase: 0
-    rotation: wiggling ? 0.85 * Math.cos(phase) : 0
+    rotation: wiggling ? 0.18 * Math.cos(phase) : 0
     NumberAnimation on phase {
         running: tile.wiggling
         from: 0; to: 2 * Math.PI; duration: 320
