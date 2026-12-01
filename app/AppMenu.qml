@@ -76,7 +76,7 @@ Item {
         sourceRect: Qt.rect(menu.x + cropX, menu.y + cropY,
                             Math.max(menu.width, menu.pivot.x) + bleed - cropX,
                             Math.max(menu.height, menu.pivot.y) + bleed - cropY)
-        textureSize: Qt.size(Math.ceil(sourceRect.width / 5), Math.ceil(sourceRect.height / 5))
+        textureSize: Qt.size(Math.ceil(sourceRect.width / 2), Math.ceil(sourceRect.height / 2))
         visible: false; live: true; smooth: true
     }
     ShaderEffect {

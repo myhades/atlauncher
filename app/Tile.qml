@@ -96,11 +96,21 @@ Item {
     readonly property bool wiggling: editing && focused
     property real phase: 0
     rotation: wiggling ? 1.31 * Math.sin(phase) - 0.14 * Math.sin(3 * phase) : 0
-    NumberAnimation on phase {
-        running: tile.wiggling
-        from: 0; to: 2 * Math.PI; duration: 325
-        loops: Animation.Infinite
+    onWigglingChanged: {
+        phase = 0;
+        wobble.started = Date.now();
     }
+    Timer {
+        id: wobble
+        property double started: 0
+        running: tile.wiggling; interval: 1; repeat: true
+        onTriggered: tile.phase = Math.max(0, Date.now() - started) % 325 * (2 * Math.PI / 325)
+    }
+    // Both shadows are carried by the scaling tile. Begin lighting on the first focus frame.
+    readonly property real scaleLight: Math.min(1, Math.max(0, (scale - 1) / (focusScale - 1)))
+    property real menuLight: menuSelected || suppressLabel ? 0 : 1
+    Behavior on menuLight { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+    readonly property real outerLight: scaleLight * menuLight
 
     // tvOS 27: the focused icon glows in its average colour (Glow, from a 4x4 copy of the icon), evenly on every
     // side, over a lighter drop shadow. Only the focused tile draws it.
@@ -119,9 +129,8 @@ Item {
         shapeW: tile.width
         shapeH: tile.height
         strength: 0.35
-        opacity: tile.focused ? 1 : 0
+        opacity: tile.outerLight
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
     }
     Shadow {
         shapeW: tile.width
@@ -130,9 +139,8 @@ Item {
         blur: 40
         dy: 22
         strength: 0.32
-        opacity: tile.focused ? 1 : 0
+        opacity: tile.outerLight
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
     }
 
     Item {

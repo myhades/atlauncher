@@ -993,6 +993,22 @@ Item {
        + press pairs, so a release only counts once no press follows within okGap (otherwise a held OK looked like a
        tap and opened the app). After an OK that did something on press (the menu, Settings, edit mode), everything
        until the real release is ignored (okSuppress), so repeats never act twice. */
+    // One continuous Select gesture may pass through the menu and pick up the same tile.
+    property double selectStarted: 0
+    Timer {
+        id: dragHold
+        interval: 32; repeat: true
+        property string appId: ''
+        function arm(id) { appId = id; restart(); }
+        onTriggered: {
+            var app = home.apps[home.selected];
+            if (!home.menuApp || home.menuApp.id !== appId || !app || app.id !== appId) { stop(); return; }
+            if (okGap.running || !appMenu.shown || Date.now() - home.selectStarted < 1500) return;
+            stop();
+            home.closeMenu();
+            home.startEditing();
+        }
+    }
     property bool okDown: false
     property bool okSuppress: false
     Timer {
@@ -1003,14 +1019,18 @@ Item {
             home.okDown = false;
             home.okSuppress = true;
             home.pressTarget = '';
-            if (folderGrid.shown) folderGrid.manage(); else home.openAppMenu();
+            if (folderGrid.shown) folderGrid.manage();
+            else {
+                home.openAppMenu();
+                if (home.menuApp) dragHold.arm(home.menuApp.id);
+            }
         }
     }
     Timer {
         id: okGap
         interval: 70
         onTriggered: {
-            holdTimer.stop();
+            holdTimer.stop(); dragHold.stop();
             if (home.okSuppress) { home.okSuppress = false; return; }
             if (home.okDown) { home.okDown = false; home.pressTarget = ''; if (folderGrid.shown) folderGrid.activate(); else home.press(); }
         }
@@ -1080,10 +1100,10 @@ Item {
             if (settings.open) { okSuppress = true; settingsKey(key, false); return true; }
             if (editing) { okSuppress = true; finishEditing(); return true; }
             okDown = true;
-            if (mode !== 'shelf') { pressTarget = 'held'; holdTimer.restart(); }
+            if (mode !== 'shelf') { selectStarted = Date.now(); pressTarget = 'held'; holdTimer.restart(); }
             return true;
         }
-        if (appMenu.shown) return menuKey(key, back);
+        if (appMenu.shown) { dragHold.stop(); return menuKey(key, back); }
         if (settings.open) return settingsKey(key, back);
         if (repeat && Date.now() - lastMove < repeatMs) return true;
         if (editing) handled = editKey(key, back);
@@ -1128,7 +1148,7 @@ Item {
             if (app.folder) {
                 rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'pencil' });
             }
-            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: Ui.text('Move to…') });
+            else if (!app.input) rows.push({ id: 'move', label: Ui.text('Move to…') });
             if (deletable(app)) rows.push({ id: 'delete', label: Ui.text('Delete App'), glyph: 'delete', red: true });
             showMenu(rows);
         });
@@ -1137,12 +1157,13 @@ Item {
         appMenu.rows = rows;
         appMenu.index = 0;
         var t = tileAt(selected), p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
-        var edge = tileW * 1.15 / 2, gap = 32;
+        var edge = tileW * 1.188 / 2, gap = 34;
         var onRight = selected % cols < cols / 2;
         var left = onRight ? p.x + edge + gap : p.x - edge - gap - appMenu.width;
-        var top = p.y - 75 * 1.15;
-        appMenu.place(left, Math.max(24, Math.min(height - 24 - appMenu.height, top)),
-                      onRight ? left : left + appMenu.width, top + 12);
+        var tileTop = p.y - 75 * 1.188;
+        var bottomInset = row(selected) === 0 ? 82 : 24;
+        var top = Math.max(24, Math.min(height - bottomInset - appMenu.height, tileTop));
+        appMenu.place(left, top, onRight ? left : left + appMenu.width, tileTop + 12);
     }
     function closeMenu(restoreFocus) {
         menuFocusDelay.stop();
@@ -1176,11 +1197,11 @@ Item {
                 return { id: f.id, label: f.name };
             }));
             folderMenu.index = 0;
-            var overlap = appMenu.width * 0.10;
+            var overlap = appMenu.width * 0.09;
             var side = appMenu.x + appMenu.width - overlap;
             var x = Math.min(side, width - 24 - folderMenu.width);
             var rowY = appMenu.y + appMenu.verticalPad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
-            var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY + 6 - folderMenu.verticalPad - folderMenu.rowH / 2));
+            var y = Math.max(24, Math.min(height - folderMenu.height - 96, rowY + 3 - folderMenu.verticalPad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
         } else if (row.id === 'rename') {
             closeMenu(); renameFolder(app);
@@ -1441,7 +1462,7 @@ Item {
             y: home.barY - 69 + home.dockShift
             spacing: 5
             readonly property bool on: home.mode === 'home' && home.interactiveShelf === 'carousel' &&
-                home.statusShown && !home.visualEdit
+                !home.visualEdit && !home.editing && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
             opacity: on ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: shelfHint.on ? 240 : 100 } }
@@ -1671,10 +1692,14 @@ Item {
                     id: pointer
                     pressAndHoldInterval: home.longPressMs
                     hoverEnabled: home.pointerEnabled
+                    onPressed: home.selectStarted = Date.now()
+                    onReleased: dragHold.stop()
+                    onCanceled: dragHold.stop()
                     onPressAndHold: {
                         if (home.editing || home.visualEdit || home.settingsOpenNow() || home.menuApp || home.restoringMenuFocus) return;
                         home.focusTile(index);
                         home.openAppMenu();
+                        if (home.menuApp) dragHold.arm(home.menuApp.id);
                     }
                     property point last: Qt.point(-1, -1)
                     function screenPoint(x, y) {
