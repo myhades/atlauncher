@@ -278,15 +278,19 @@ Item {
         });
     }
     function loadCache() {
-        var cache = Store.get('tmdb', null);
-        if (!cache || cache.context !== Locale.context(localeOptions())) return false;
-        if (cache.items) {
-            Object.keys(cache.items).forEach(function (id) {
-                cache.items[id].forEach(function (it) { if (it.logo) it.logo = Tmdb.pngLogo(it.logo); });
-            });
-            tmdbItems = cache.items;
-        }
-        return !!cache && Date.now() - cache.ts < Tmdb.TTL;
+        var cache = Store.get('tmdb', null), options = localeOptions();
+        if (!cache || !cache.items) return false;
+        var parts = String(cache.context || '').split('|');
+        if (parts.length !== 3 || parts[0] !== options.region || parts[1] !== options.language ||
+            !/^(10|[1-9])$/.test(parts[2])) return false;
+        var items = {};
+        Object.keys(cache.items).forEach(function (id) {
+            items[id] = cache.items[id].slice(0, options.posterNumber);
+            items[id].forEach(function (it) { if (it.logo) it.logo = Tmdb.pngLogo(it.logo); });
+        });
+        tmdbItems = items;
+        // Serve available artwork immediately while a larger or newer catalogue is fetched.
+        return Number(parts[2]) >= options.posterNumber && Date.now() - cache.ts < Tmdb.TTL;
     }
     function refreshTmdb() {
         if (!tmdbKey) return;
