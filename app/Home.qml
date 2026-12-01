@@ -169,7 +169,7 @@ Item {
     }
 
     function launch(app) {
-        if (app.folder) { openPage(app.id); return; }
+        if (app.folder) { folderGrid.open(app); return; }
         if (app.id === Cat.SETTINGS_ID) {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {
@@ -914,6 +914,7 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
+        folderGrid.shown = false;
         if (nameDialog.visible) nameDialog.finish(false);
         launchParams = p;
         var wasAway = away;
@@ -947,7 +948,7 @@ Item {
             home.okDown = false;
             home.okSuppress = true;
             home.pressTarget = '';
-            home.openAppMenu();
+            if (folderGrid.shown) folderGrid.manage(); else home.openAppMenu();
         }
     }
     Timer {
@@ -956,7 +957,7 @@ Item {
         onTriggered: {
             holdTimer.stop();
             if (home.okSuppress) { home.okSuppress = false; return; }
-            if (home.okDown) { home.okDown = false; home.pressTarget = ''; home.press(); }
+            if (home.okDown) { home.okDown = false; home.pressTarget = ''; if (folderGrid.shown) folderGrid.activate(); else home.press(); }
         }
     }
 
@@ -965,6 +966,14 @@ Item {
 
     function keyDown(key, repeat) {
         var back = isBack(key), handled = true;
+        if (folderGrid.shown) {
+            if (isOk(key)) {
+                if (okGap.running) { okGap.stop(); return true; }
+                if (!repeat && !okSuppress && !okDown) { okDown = true; holdTimer.restart(); }
+            } else if (back) { holdTimer.stop(); okDown = false; folderGrid.shown = false; }
+            else folderGrid.navigate(key);
+            return true;
+        }
         pointerLive = false;
         if (!settings.open && !appMenu.shown && visualEdit) {
             if (isOk(key)) {
@@ -1037,7 +1046,10 @@ Item {
             if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
             rows.push({ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' });
             if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
-            if (app.folder) rows.push({ id: 'rename', label: 'Rename Folder', glyph: 'edit' });
+            if (app.folder) {
+                rows.push({ id: 'rename', label: 'Rename Folder', glyph: 'edit' });
+                rows.push({ id: 'manage', label: 'Manage Apps', glyph: 'system' });
+            }
             else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…', mark: '›' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
             showMenu('actions', '', rows);
@@ -1087,6 +1099,8 @@ Item {
             folderMenu.x = side + folderMenu.width + 24 <= width ? side : Math.max(24, appMenu.x - folderMenu.width + overlap);
             folderMenu.y = Math.min(height - folderMenu.height - 28, Math.max(24, appMenu.y + appMenu.index * appMenu.rowH - appMenu.rowH * 0.2));
             folderMenu.shown = true;
+        } else if (row.id === 'manage') {
+            closeMenu(); openPage(app.id);
         } else if (row.id === 'rename') {
             closeMenu(); renameFolder(app);
         } else if (row.id === 'launcher') {
@@ -1579,6 +1593,16 @@ Item {
     }
 
     // ---- App menu (hold OK on an app) ----
+    FolderGrid {
+        id: folderGrid
+        anchors.fill: parent
+        backgroundItem: homeLayer
+        folder: home.appById[folderId] || null
+        onLaunchMember: { shown = false; home.launch(member); }
+        onRenameRequested: home.renameFolder(folder)
+        onManageRequested: { shown = false; home.openPage(folder.id); }
+    }
+
     AppMenu {
         id: appMenu
         inactive: folderMenu.shown
