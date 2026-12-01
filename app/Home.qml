@@ -41,9 +41,9 @@ Item {
     readonly property int barX: 39
     readonly property int barY: 784
 
-    // How long to rest on an app before its TMDB shows replace its splash (Settings > Top Shelf > Show Delay).
+    // Delay only the request for new metadata. Decoded artwork can appear on the Dock commit.
     readonly property var revealChoices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30]
-    readonly property int tmdbRevealSecs: revealChoices.indexOf(prefs.tmdbDelay) >= 0 ? prefs.tmdbDelay : 5
+    readonly property int tmdbRevealSecs: revealChoices.indexOf(prefs.tmdbDelay) >= 0 ? prefs.tmdbDelay : 0
     readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
     readonly property int carouselMs: 9000
     readonly property int shelfDwellMs: 300
@@ -271,8 +271,12 @@ Item {
     function refreshTmdb() {
         if (!tmdbKey) return;
         var options = localeOptions(), context = Locale.context(options), request = ++tmdbRequest;
-        Tmdb.refresh(tmdbKey, Cat.tmdbApps(candidates), function (fresh) {
+        Tmdb.refresh(tmdbKey, Cat.tmdbApps(candidates), function (fresh, unavailable) {
             if (!fresh || request !== tmdbRequest || context !== Locale.context(localeOptions())) return;
+            // A partial network failure must not evict another provider's usable posters.
+            (unavailable || []).forEach(function (id) {
+                if (!fresh[id] && tmdbItems[id]) fresh[id] = tmdbItems[id];
+            });
             tmdbItems = fresh;
             Store.set('tmdb', { ts: Date.now(), context: context, items: fresh });
             rev++;
@@ -287,19 +291,36 @@ Item {
     function styleOf(i) { return apps[i] && apps[i].id === revealedId ? tmdbStyle(i) : 'none'; }
     function itemsOf(i) { return (apps[i] && tmdbItems[apps[i].id]) || []; }
 
-    // Each time the Top Shelf moves to an app it shows the app's own splash; after resting there, its shows.
+    function firstPicture(index) {
+        var items = itemsOf(index);
+        if (!items.length || !apps[index] || prefs.tmdbOff) return '';
+        return apps[index].style === 'row' ? items[0].card : items[0].backdrop;
+    }
+    function pictureReady(index) {
+        var warm = firstPictures.itemAt(index < cols ? index : cols);
+        return warm && warm.appIndex === index && warm.status === Image.Ready &&
+               String(warm.source) === String(firstPicture(index));
+    }
     function armReveal() {
         revealTimer.stop();
-        revealedId = '';
         var app = apps[shelfApp];
-        if (app && app.tmdb) { revealTimer.index = shelfApp; revealTimer.restart(); }
+        revealedId = app && pictureReady(shelfApp) ? app.id : '';
+        if (app && app.tmdb && !prefs.tmdbOff) {
+            revealTimer.index = shelfApp;
+            revealTimer.restart();
+        }
+    }
+    function showReadyPicture(index) {
+        if (index < 0 || index !== shelfApp || selected !== index || appView || !pictureReady(index)) return;
+        var id = apps[index].id;
+        if (revealedId !== id) { revealedId = id; render(true); }
     }
     function reveal(index) {
-        if (index !== shelfApp || !apps[index] || prefs.tmdbOff || (appView && mode === 'shelf')) return;
-        revealedId = apps[index].id;
+        if (index !== shelfApp || !apps[index] || prefs.tmdbOff || appView) return;
         if (!tmdbAsked && tmdbKey) { tmdbAsked = true; if (!cacheFresh) refreshTmdb(); }
-        render(true);
+        showReadyPicture(index);
     }
+    onTmdbKeyChanged: if (tmdbKey && apps[shelfApp] && apps[shelfApp].tmdb && !revealTimer.running) reveal(shelfApp)
 
     // Without TMDB: your custom art, else the app's own splash, else its colours (resolved by Catalog.withArt).
     property var layerCatalog: ({})
@@ -361,7 +382,7 @@ Item {
 
     function followFocus() {
         if (selected !== shelfApp) shelfTimer.restart();
-        else shelfTimer.stop();
+        else { shelfTimer.stop(); showReadyPicture(selected); }
     }
 
     function tileAt(i) { return tileRepeater.itemAt(i); }
@@ -760,9 +781,9 @@ Item {
               note: Ui.text('Language for titles and descriptions. Automatic follows the TV menu language; press OK or \u2190 \u2192 to change.'),
               step: function (dir) { setPref('tmdbLanguage', Locale.next(languages, prefs.tmdbLanguage || 'auto', dir)); applyLocale(); } },
             { group: Ui.text('Recommendations'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
-              note: tmdbKey ? Ui.text('After the selected delay, streaming apps show popular titles from TMDB. Turn this off to keep the app artwork.') + ' ' + tmdbNotice
+              note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
                             : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
-              act: function () { setPref('tmdbOff', !prefs.tmdbOff); if (prefs.tmdbOff) render(true); else armReveal(); refreshSettings(); } },
+              act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
             { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
               note: Ui.text('Number of recommendations per streaming app (1–10).'),
               step: function (dir) {
@@ -771,7 +792,7 @@ Item {
                   page = 0; card = 0; applyLocale();
               } },
             { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
-              note: Ui.text('How long to rest on an app before its shows replace its splash. Press OK or \u2190 \u2192 to change.'),
+              note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
               step: function (dir) { setPref('tmdbDelay', Locale.next(revealChoices, tmdbRevealSecs, dir)); refreshSettings(); } }
         ] };
         if (id === 'look') return { title: Ui.text('Appearance'), rows: [
@@ -1371,6 +1392,18 @@ Item {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
             TitleMark { anchors.fill: parent; scene: home.shownScene; maxW: 620; maxH: 220 }
+        }
+        // Keep at most the Dock's first recommendations and the selected grid app decoded.
+        Repeater {
+            id: firstPictures
+            model: home.cols + 1
+            Image {
+                readonly property int appIndex: index < home.cols ? index : home.shelfApp >= home.cols ? home.shelfApp : -1
+                visible: false; asynchronous: true; cache: true
+                fillMode: Image.PreserveAspectCrop; sourceSize: backdrop.artSize
+                source: appIndex >= 0 ? home.firstPicture(appIndex) : ''
+                onStatusChanged: if (status === Image.Ready) home.showReadyPicture(appIndex)
+            }
         }
         // The shelf app's TMDB logos, fetched ahead (TitleMark's decode width and fill mode: the image cache keys on both): each
         // show's title is ready when the carousel flips to it, instead of its name showing until the logo downloads.

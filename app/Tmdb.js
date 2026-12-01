@@ -29,14 +29,15 @@ function refresh(key, apps, done, options) {
     var region = encodeURIComponent(options.region), language = encodeURIComponent(options.language);
     var logoLanguage = options.language.split('-')[0];
     var since = new Date(Date.now() - 4 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    var pending = 0, fresh = {}, any = false;
+    var pending = 0, fresh = {}, any = false, unavailable = [];
     apps.forEach(function (app) {
         if (!app.tmdb) return;
         pending++;
         getJSON(API + '/discover/tv?api_key=' + key + '&watch_region=' + region + '&language=' + language + '&with_watch_providers=' + encodeURIComponent(String(app.tmdb)) +
             '&sort_by=popularity.desc&first_air_date.gte=' + since + '&vote_count.gte=40&include_adult=false',
             function (data) {
-                var shows = ((data && data.results) || []).filter(function (s) { return s.backdrop_path; }).slice(0, options.posterNumber || 4);
+                if (!data || !Array.isArray(data.results)) unavailable.push(app.id);
+                var shows = ((data && Array.isArray(data.results)) ? data.results : []).filter(function (s) { return s.backdrop_path; }).slice(0, options.posterNumber || 4);
                 var items = shows.map(function (s) {
                     return { name: s.name, overview: s.overview || '', backdrop: IMG + 'original' + s.backdrop_path,
                              card: IMG + 'w1280' + s.backdrop_path, logo: '' };
@@ -55,7 +56,7 @@ function refresh(key, apps, done, options) {
                 });
                 function finish() {
                     if (items.length) { fresh[app.id] = items; any = true; }
-                    if (--pending === 0) done(any ? fresh : null);
+                    if (--pending === 0) done(any ? fresh : null, unavailable);
                 }
             });
     });

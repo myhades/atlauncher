@@ -36,3 +36,10 @@ h.refreshTmdb();h.prefs={tmdbRegion:'US'};h.refreshTmdb();callbacks[0]({netflix:
 callbacks[1]({netflix:['current']});assert.equal(cached.length,1);assert.equal(cached[0].context,'US|de-DE|4');
 for (const count of [1, 4, 10]) assert.equal(locale.context(locale.options({posterNumber:count},'HK','zh-CN')), 'HK|zh-CN|' + count);
 console.log('PASS: reject old US cache and ignore late replies from previous locale');
+
+h.tmdbItems = {unavailable: ['cached'], empty: ['old'], netflix: ['old']};
+h.refreshTmdb();
+callbacks.at(-1)({netflix: ['fresh']}, ['unavailable']);
+assert.deepEqual(Array.from(h.tmdbItems.unavailable), ['cached']);
+assert.deepEqual(Array.from(h.tmdbItems.netflix), ['fresh']);
+assert.equal(h.tmdbItems.empty, undefined);
