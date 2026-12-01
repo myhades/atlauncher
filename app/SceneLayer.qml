@@ -19,10 +19,10 @@ Item {
     function beginEntry(dir) {
         slide.stop();
         direction = dir;
-        offset = 170 * dir;
+        offset = Motion.travel * dir;
         if (dir) slide.start();
     }
-    NumberAnimation { id: slide; target: layer; property: "offset"; to: 0; duration: 990; easing.type: Easing.OutExpo }
+    NumberAnimation { id: slide; target: layer; property: "offset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
     property string src: ''
     property var gradient: null
     property color topColor: gradient ? gradient[0] : '#000'
@@ -92,7 +92,6 @@ Item {
         property real blurMix: layer.frostLevel
         property real dx: layer.pictureShift
         property real progress: layer.progress
-        property real direction: layer.direction
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform lowp float qt_Opacity;
@@ -101,12 +100,11 @@ Item {
             uniform lowp float blurMix;
             uniform highp float dx;
             uniform lowp float progress;
-            uniform highp float direction;
             " + Motion.sampling + "
             void main() {
                 highp vec2 uv = shelfUV(qt_TexCoord0, dx);
                 lowp vec4 col = mix(texture2D(sharpTex, uv), texture2D(frostTex, uv), blurMix);
-                gl_FragColor = col * (qt_Opacity * shelfAlpha(progress, qt_TexCoord0.x, direction));
+                gl_FragColor = col * (qt_Opacity * progress);
             }"
     }
 }

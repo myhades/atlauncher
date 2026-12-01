@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import "."
+import "ShelfMotion.js" as Motion
 
 Item {
     id: face
@@ -15,7 +16,7 @@ Item {
     opacity: active && !homeView.grid && (wall || heading || (scene && scene.mark)) ? 1 : 0
     visible: opacity > 0
     enabled: active
-    Behavior on opacity { NumberAnimation { duration: 235; easing.type: Easing.InOutSine } }
+    Behavior on opacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
     signal cardHovered(int cardIndex)
     signal cardClicked(int cardIndex)
 
@@ -48,6 +49,7 @@ Item {
             Card {
                 x: homeView.marginX + index * (homeView.cardW + homeView.cardGap); y: 176
                 item: modelData
+                readyTexture: face.homeView.wallTexture(face.scene.slot, index, modelData.card)
                 focused: face.active && homeView.mode === 'shelf' && index === homeView.card
                 pressed: focused && homeView.pressTarget === 'card'
                 MouseArea {

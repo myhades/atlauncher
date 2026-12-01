@@ -45,6 +45,20 @@ assert.equal(home.revealedId,''); // An old ready image cannot satisfy a refresh
 home.prefs.tmdbOff=true; home.armReveal();
 assert(!home.revealTimer.running);
 
+// Reuse the ready visible cards only while they still refer to the same recommendation.
+const second = {source:'second.jpg',status:1};
+const textures = loadMethods('Home.qml',['wallTexture'],{
+    cols:6, Image:{Ready:1}, firstPictures:{itemAt:i => i===2 ? wall : null},
+    wallPictures:{itemAt:i => i===4 || i===12 ? second : null}
+});
+assert.equal(textures.wallTexture(2,0,'wall.jpg'),wall);
+assert.equal(textures.wallTexture(2,1,'second.jpg'),second);
+assert.equal(textures.wallTexture(-1,1,'second.jpg'),second);
+assert.equal(textures.wallTexture(2,1,'changed.jpg'),null);
+assert.equal(textures.wallTexture(2,3,'second.jpg'),null);
+second.status=2;
+assert.equal(textures.wallTexture(2,1,'second.jpg'),null);
+
 const back={ready:false,failed:false};
 const source={key:'initial',appId:'a'};
 const bg=loadMethods('Backdrop.qml',['discardPending','show','checkReady'],{

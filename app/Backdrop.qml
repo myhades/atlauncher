@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import "ShelfMotion.js" as Motion
 
 Item {
     id: root
@@ -71,7 +72,9 @@ Item {
         shownScene = scene;
         if (previous) {
             fade.target = target;
-            fade.duration = dir ? 235 : dissolveMs;
+            fade.duration = dir ? Motion.fadeMs : dissolveMs;
+            fade.easing.type = dir ? Easing.Bezier : Easing.InOutSine;
+            if (dir) fade.easing.bezierCurve = Motion.fadeCurve;
             fade.start();
         } else target.progress = 1;
         shown(scene);

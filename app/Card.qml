@@ -7,6 +7,7 @@ Item {
     width: 840
     height: 472
     property var item: ({})
+    property var readyTexture: null
     property bool focused: false
     property bool pressed: false
     z: focused ? 2 : 0
@@ -33,7 +34,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 250 } }
     }
 
-    Rectangle { anchors.fill: parent; radius: 34; antialiasing: true; color: '#26262c'; visible: art.status !== Image.Ready }
+    Rectangle { anchors.fill: parent; radius: 34; antialiasing: true; color: '#26262c'; visible: !card.readyTexture && art.status !== Image.Ready }
 
     Item {
         anchors.fill: parent
@@ -55,7 +56,8 @@ Item {
             id: art
             anchors.fill: parent
             radius: 34
-            source: card.item.card || ''
+            alternateTexture: card.readyTexture
+            source: card.readyTexture ? '' : card.item.card || ''
             lit: card.focused ? 1 : 0
             Behavior on lit { NumberAnimation { duration: 250 } }
         }

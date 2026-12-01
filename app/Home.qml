@@ -301,6 +301,12 @@ Item {
         return warm && warm.appIndex === index && warm.status === Image.Ready &&
                String(warm.source) === String(firstPicture(index));
     }
+    function wallTexture(slot, index, url) {
+        if (!url || index > 2) return null;
+        var group = slot >= 0 ? slot : cols;
+        var picture = index === 0 ? firstPictures.itemAt(group) : wallPictures.itemAt(2 * group + index - 1);
+        return picture && picture.status === Image.Ready && String(picture.source) === String(url) ? picture : null;
+    }
     function armReveal() {
         revealTimer.stop();
         var app = apps[shelfApp];
@@ -1320,7 +1326,7 @@ Item {
                 sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
                 sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
                 shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
-                direction: backdrop.front.direction; fade: backdrop.mix
+                fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
                 frosted: backdrop.frostLevel
                 dark: 0.18 + home.rowShade * 0.82
@@ -1373,6 +1379,20 @@ Item {
                 fillMode: Image.PreserveAspectCrop; sourceSize: backdrop.artSize
                 source: appIndex >= 0 ? home.firstPicture(appIndex) : ''
                 onStatusChanged: if (status === Image.Ready) home.showReadyPicture(appIndex)
+            }
+        }
+        // At most three cards fit across the screen. The first uses the backdrop's existing texture.
+        Repeater {
+            id: wallPictures
+            model: 2 * (home.cols + 1)
+            Image {
+                readonly property int groupIndex: Math.floor(index / 2)
+                readonly property int appIndex: groupIndex < home.cols ? groupIndex : home.shelfApp >= home.cols ? home.shelfApp : -1
+                readonly property var recommendation: home.apps[appIndex] && home.apps[appIndex].style === 'row' &&
+                    !home.prefs.tmdbOff ? home.itemsOf(appIndex)[1 + index % 2] : null
+                source: recommendation && recommendation.card || ''
+                sourceSize: Qt.size(1280, 720); fillMode: Image.PreserveAspectCrop
+                visible: false; asynchronous: true
             }
         }
         // The shelf app's TMDB logos, fetched ahead (TitleMark's decode width and fill mode: the image cache keys on both): each
@@ -1569,7 +1589,7 @@ Item {
             sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
             sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
             shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
-            direction: backdrop.front.direction; fade: backdrop.mix
+            fade: backdrop.mix
             radius: 66
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
