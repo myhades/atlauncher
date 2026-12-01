@@ -15,6 +15,10 @@ Item {
     property bool primary: false
     property real zoom: 0.52
     property real reveal: 0
+    // The submenu takes focus from its parent without restarting the parent's entrance.
+    readonly property real depthScale: 1 - 0.01 * recess.progress
+    TimedBlend { id: recess; active: menu.primary && menu.inactive; inMs: 150; outMs: 210 }
+    readonly property real displayZoom: zoom * depthScale
     property real exposed: 1
     readonly property real surfaceHeight: height * exposed
     onShownChanged: {
@@ -62,7 +66,7 @@ Item {
     signal hovered(int row)
 
     opacity: reveal
-    transform: Scale { origin.x: menu.pivot.x; origin.y: menu.pivot.y; xScale: menu.zoom; yScale: menu.zoom }
+    transform: Scale { origin.x: menu.pivot.x; origin.y: menu.pivot.y; xScale: menu.displayZoom; yScale: menu.displayZoom }
     enabled: shown
     visible: opacity > 0
 
@@ -84,7 +88,7 @@ Item {
         property size panel: Qt.size(width, height)
         property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
-        property real zoom: menu.zoom
+        property real zoom: menu.displayZoom
         property point captureOffset: Qt.point(underlay.cropX, underlay.cropY)
         property size captureSize: Qt.size(underlay.captureRect.width, underlay.captureRect.height)
         fragmentShader: "
