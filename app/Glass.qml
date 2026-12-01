@@ -4,7 +4,7 @@ import "GlassLighting.js" as Lighting
 
 /* Liquid Glass, as one fragment shader over the two backdrop scenes (back + front, crossfading by `fade`): the slab
    magnifies the sharp art a little (mag); within `band` px of its rounded rim the picture bends further inward,
-   s(d) = bend (1 - d/band)^2, so lines bow where they cross the edge; the body fades to the frost over `edge` px;
+   so lines bow where they cross the edge; the body fades to the frost over `edge` px;
    the art's own colour tints it; light from the top left catches the rim (a sharp highlight, a weaker reflection
    at the bottom right), with light and shade fading inward from the rim across the bevel.
    frosted = 1: the body and rim are all frost, as the backdrop behind is (the grid, the sectioned shelf); in
@@ -34,9 +34,9 @@ ShaderEffect {
     property real bodyFrost: 0.55
     property real frosted: 0
     property real dark: 0
-    property real band: 40
-    property real bend: 19
-    property real mag: 1.018
+    property real band: 18
+    property real bend: 51
+    property real mag: 1
 
     property size px: Qt.size(width, height)
     property point origin: Qt.point(screenX, screenY)

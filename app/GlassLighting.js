@@ -8,19 +8,26 @@ var shader = [
     "    return q.x > q.y ? vec2(signXY.x, 0.0) : vec2(0.0, signXY.y);",
     "}",
     "highp float glassBend(highp float depth, highp float band, highp float bend) {",
-    "    highp float slope = clamp(1.0 - depth / max(band, 0.01), 0.0, 1.0);",
-    "    return bend * slope * slope;",
+    "    highp float t = clamp(depth / max(band, 0.01), 0.0, 1.0);",
+    "    return bend * (1.0 - t) * (1.0 - t) / (1.0 + 1.4 * t);",
     "}",
     // A thin clear lip carries the local transmitted colour through the frosted body.
     // Change its exposure with the surface normal; compress highlights per channel.
     "mediump vec3 glassRim(mediump vec3 body, mediump vec3 transmitted, highp vec2 normal, highp float depth) {",
-    "    highp float facing = dot(normal, vec2(-0.707107));",
-    "    mediump float direction = 0.22 + (facing > 0.0 ? 0.78 : 0.36) * facing * facing;",
-    "    mediump float lip = 1.0 - smoothstep(0.35, 2.65, depth);",
+    "    highp float facing = dot(normal, vec2(-0.48, -0.87727));",
+    "    mediump float direction = 0.24 + 0.72 * max(facing, 0.0) + 0.14 * max(-facing, 0.0);",
+    "    mediump float lip = 1.0 - smoothstep(0.1, 3.8, depth);",
     "    mediump float shoulder = 1.0 - smoothstep(0.0, glassLipDepth, depth);",
-    "    mediump vec3 tint = mix(body, transmitted, 0.78);",
-    "    mediump vec3 exposed = tint * 1.55 / (1.0 + 0.55 * tint);",
-    "    exposed += 0.025 * (1.0 - exposed);",
-    "    return mix(body, exposed, direction * (0.84 * lip + 0.16 * shoulder));",
+    "    mediump vec3 tint = mix(body, transmitted, 0.90);",
+    "    mediump vec3 exposed = tint * 2.9 / (1.0 + 1.9 * tint);",
+    "    exposed += 0.18 * (1.0 - exposed);",
+    "    mediump vec3 edge = mix(body, exposed, direction * (0.78 * lip + 0.22 * shoulder));",
+    // Soft reflected light spans the bevel beyond the clear, brighter outer lip.
+    "    mediump vec3 bounce = 0.07 + 0.32 * sqrt(max(tint, vec3(0.0)));",
+    "    edge += (1.0 - edge) * bounce * shoulder * direction;",
+    // Channel-wise exposure alone washes chroma out of warm and cool reflections.
+    "    mediump float luma = dot(tint, vec3(0.2126, 0.7152, 0.0722));",
+    "    mediump vec3 radiance = 2.3 * (tint - vec3(luma)) + 0.13 * smoothstep(0.28, 0.65, luma);",
+    "    return clamp(edge + direction * lip * radiance, 0.0, 1.0);",
     "}"
 ].join("\n");
