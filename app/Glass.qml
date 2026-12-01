@@ -21,6 +21,8 @@ ShaderEffect {
     property variant frostB
     property real shiftA: 0
     property real shiftB: 0
+    property real pageDirection: 0
+    property real pageEdge: 0
     property real fade: 0
     property real radius: 66
     property real edge: 36
@@ -43,6 +45,8 @@ ShaderEffect {
         uniform sampler2D sharpB;
         uniform sampler2D frostB;
         uniform lowp float fade;
+        uniform highp float pageDirection;
+        uniform highp float pageEdge;
         uniform highp vec2 px;
         uniform highp vec2 origin;
         uniform highp float sampleScale;
@@ -62,11 +66,11 @@ ShaderEffect {
 
         lowp vec3 sharpAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(sharpA, shelfUV(uv, shiftA)).rgb, texture2D(sharpB, shelfUV(uv, shiftB)).rgb, fade);
+            return mix(texture2D(sharpA, shelfUV(uv, shiftA)).rgb, texture2D(sharpB, shelfUV(uv, shiftB)).rgb, shelfBlend(uv.x, fade, pageEdge, pageDirection));
         }
         lowp vec3 frostAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(frostA, shelfUV(uv, shiftA)).rgb, texture2D(frostB, shelfUV(uv, shiftB)).rgb, fade);
+            return mix(texture2D(frostA, shelfUV(uv, shiftA)).rgb, texture2D(frostB, shelfUV(uv, shiftB)).rgb, shelfBlend(uv.x, fade, pageEdge, pageDirection));
         }
 
         void main() {

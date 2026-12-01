@@ -14,15 +14,22 @@ Item {
     property var scene: null
     property real progress: 1
     property int direction: 0
-    property real offset: 0
+    property var backdrop
+    property real dockOffset: 0
+    readonly property bool paging: backdrop.pageDirection !== 0
+    readonly property bool entering: backdrop.front === layer
+    readonly property real offset: paging ? backdrop.pageOffset(entering) : dockOffset
+    readonly property bool onRight: (backdrop.pageDirection > 0) === entering
+    readonly property real clipLeft: paging && onRight ? width * backdrop.pageEdge : 0
+    readonly property real clipRight: paging && !onRight ? width * backdrop.pageEdge : width
     readonly property real pictureShift: gradient ? 0 : offset / width
     function beginEntry(dir) {
         slide.stop();
         direction = dir;
-        offset = Motion.travel * dir;
+        dockOffset = Motion.travel * dir;
         if (dir) slide.start();
     }
-    NumberAnimation { id: slide; target: layer; property: "offset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
+    NumberAnimation { id: slide; target: layer; property: "dockOffset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
     property string src: ''
     property var gradient: null
     property color topColor: gradient ? gradient[0] : '#000'
@@ -92,6 +99,8 @@ Item {
         property real blurMix: layer.frostLevel
         property real dx: layer.pictureShift
         property real progress: layer.progress
+        property real wipeDirection: layer.entering ? layer.backdrop.pageDirection : 0
+        property real wipeEdge: layer.backdrop.pageEdge
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform lowp float qt_Opacity;
@@ -100,11 +109,13 @@ Item {
             uniform lowp float blurMix;
             uniform highp float dx;
             uniform lowp float progress;
+            uniform highp float wipeDirection;
+            uniform highp float wipeEdge;
             " + Motion.sampling + "
             void main() {
                 highp vec2 uv = shelfUV(qt_TexCoord0, dx);
                 lowp vec4 col = mix(texture2D(sharpTex, uv), texture2D(frostTex, uv), blurMix);
-                gl_FragColor = col * (qt_Opacity * progress);
+                gl_FragColor = col * (qt_Opacity * shelfBlend(qt_TexCoord0.x, progress, wipeEdge, wipeDirection));
             }"
     }
 }

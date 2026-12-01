@@ -62,7 +62,7 @@ assert.equal(textures.wallTexture(2,1,'second.jpg'),null);
 const back={ready:false,failed:false};
 const source={key:'initial',appId:'a'};
 const bg=loadMethods('Backdrop.qml',['discardPending','show','checkReady'],{
-    queued:null,pending:null,back,front:{scene:source},shownScene:source,fade:{running:false},shown(){}
+    queued:null,pending:null,pageDirection:0,back,front:{scene:source},shownScene:source,fade:{running:false},shown(){}
 });
 bg.show({key:'loading',appId:'b',src:'loading.jpg'});
 assert.equal(bg.pending.appId,'b');
@@ -72,4 +72,57 @@ assert.equal(bg.shownScene,source); // A departed app's late completion cannot r
 back.ready=false; bg.fade.running=true; bg.show({key:'old'}); bg.show({key:'new'});
 assert.equal(bg.queued.key,'new');
 bg.show(source); assert.equal(bg.queued,null);
-console.log('PASS: Dock dwell, ready and cold artwork, rapid reversal and obsolete scene loads');
+// The requested step determines manual wrap direction. Automatic rewind returns toward the first page.
+const turns = [];
+const carousel = loadMethods('Home.qml',['turnPage'],{
+    itemsOf:() => [1,2,3], shelfApp:0, page:2, pill:1,
+    render:(fresh,turn) => turns.push([turn.direction,turn.automatic,turn.wrap])
+});
+carousel.turnPage(1,true);
+assert.equal(carousel.page,0);
+assert.equal(carousel.pill,0);
+carousel.turnPage(-1,false);
+assert.equal(carousel.page,2);
+carousel.turnPage(1,false);
+assert.deepEqual(turns,[[-1,true,true],[-1,false,false],[1,false,false]]);
+carousel.itemsOf=() => [1];
+carousel.turnPage(1,true);
+assert.equal(turns.length,3);
+
+const hold = { running:false, heldPage:'', starts:0,
+    restart(){ this.running=true; this.starts++; }, stop(){ this.running=false; } };
+const scheduling = loadMethods('Home.qml',['scheduleCarousel'],{
+    settings:{open:false}, selected:0, shelfApp:0, mode:'home', page:0, pill:0, apps:[{id:'a'}],
+    itemsOf:() => [{backdrop:'a.jpg'},{backdrop:'b.jpg'}], styleOf:() => 'carousel',
+    shownScene:{key:'a1',appId:'a',style:'carousel',src:'a.jpg'}, carouselTimer:hold
+});
+scheduling.scheduleCarousel(); scheduling.scheduleCarousel();
+assert.equal(hold.starts,1);
+scheduling.page=1; scheduling.scheduleCarousel();
+assert.equal(hold.starts,2); // A failed download must not block subsequent automatic pages.
+scheduling.shownScene={key:'a2',appId:'a',style:'carousel',src:'b.jpg'};
+scheduling.scheduleCarousel(); assert.equal(hold.starts,3);
+scheduling.settings.open=true;
+scheduling.scheduleCarousel(); assert.equal(hold.running,false);
+
+const motion = vm.createContext({});
+const shelfMotion = fs.readFileSync(path.join(__dirname,'../app/ShelfMotion.js'),'utf8');
+vm.runInContext(shelfMotion.replace(/^\.pragma library/,''),motion);
+for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
+    let x=0, y=0;
+    for (let i=0; i<timing.curve.length; i+=2) {
+        assert(timing.curve[i]>x && timing.curve[i+1]>=y && timing.curve[i+1]<=1);
+        x=timing.curve[i]; y=timing.curve[i+1];
+    }
+    assert.equal(x,1); assert.equal(y,1);
+}
+const geometry = loadMethods('Backdrop.qml',['pageOffset'],{
+    width:1920, pageDirection:1, pageProgress:0.4, pathStart:0, outgoingStart:0, incomingStart:1920*motion.pageTravel, Motion:motion
+});
+const leaving=geometry.pageOffset(false), entering=geometry.pageOffset(true);
+assert(Math.abs(entering-leaving-1920*motion.pageTravel)<1e-8);
+geometry.outgoingStart=entering; geometry.incomingStart=leaving;
+geometry.pageDirection=-1; geometry.pathStart=0.6; geometry.pageProgress=0.6;
+assert(Math.abs(geometry.pageOffset(true)-leaving)<1e-8);
+assert(Math.abs(geometry.pageOffset(false)-entering)<1e-8);
+console.log('PASS: Dock dwell, artwork readiness, carousel hold, wrap direction and continuous page reversal');

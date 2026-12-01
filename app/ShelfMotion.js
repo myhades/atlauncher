@@ -6,10 +6,38 @@ var slideMs = 990;
 var fadeMs = 235;
 var fadeCurve = [0.333, 0, 0.667, 0.86, 1, 1];
 
+// Within one carousel the boundary crosses the screen while each picture travels about one fifth of it.
+var pageTravel = 0.196;
+var fractions = [0, 0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1];
+
+// Interpolate the measured crossing times with a monotone cubic. Both end speeds are zero.
+function pageTiming(times) {
+    var end = times.length - 1, duration = times[end], slopes = [0], curve = [];
+    for (var i = 1; i < end; i++) {
+        var before = (fractions[i] - fractions[i - 1]) / (times[i] - times[i - 1]);
+        var after = (fractions[i + 1] - fractions[i]) / (times[i + 1] - times[i]);
+        slopes.push(2 * before * after / (before + after));
+    }
+    slopes.push(0);
+    for (var j = 0; j < end; j++) {
+        var third = (times[j + 1] - times[j]) / 3;
+        curve.push((times[j] + third) / duration, fractions[j] + third * slopes[j],
+                   (times[j + 1] - third) / duration, fractions[j + 1] - third * slopes[j + 1],
+                   times[j + 1] / duration, fractions[j + 1]);
+    }
+    return { duration: duration, curve: curve };
+}
+var manualPage = pageTiming([0, 36, 108, 168, 240, 355, 500, 607, 875, 1240]);
+var automaticPage = pageTiming([0, 64, 179, 278, 417, 603, 782, 906, 1168, 1550]);
+var wrapPage = pageTiming([0, 18, 54, 96, 167, 286, 405, 491, 684, 940]);
+
 // Translate at native scale. Reflect only the exposed edge pixels to fill the viewport.
 var sampling = [
     "highp vec2 shelfUV(highp vec2 uv, highp float dx) {",
     "    highp float x = uv.x - dx;",
     "    return vec2(1.0 - abs(1.0 - abs(x)), uv.y);",
+    "}",
+    "lowp float shelfBlend(highp float x, lowp float fade, highp float edge, highp float dir) {",
+    "    return dir == 0.0 ? fade : clamp((x - edge) * dir * 1920.0 + 0.5, 0.0, 1.0);",
     "}"
 ].join("\n");

@@ -377,7 +377,7 @@ Item {
     }
 
     // Apply the derived state: the Top Shelf style, the scene, the carousel timer.
-    function render(fresh) {
+    function render(fresh, turn) {
         var st = mode === 'shelf' && appView ? 'app' : styleOf(shelfApp);
         if (st === 'none' && mode === 'shelf') { mode = 'home'; }
         if (mode !== 'shelf') appView = false;
@@ -385,12 +385,34 @@ Item {
         style = st;
         if (fresh) rev++;
         scheduleCarousel();
-        if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) backdrop.show(sceneFor(shelfApp));
+        if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) {
+            var scene = sceneFor(shelfApp);
+            scene.turn = turn || null;
+            backdrop.show(scene);
+        }
+    }
+
+    function turnPage(step, automatic) {
+        var count = itemsOf(shelfApp).length;
+        if (count < 2) return;
+        var next = (page + step + count) % count;
+        var wrap = automatic && next === 0;
+        page = next;
+        pill = 0;
+        render(false, { direction: wrap ? -1 : step, automatic: automatic, wrap: wrap });
     }
 
     function scheduleCarousel() {
-        carouselTimer.stop();
-        if (settings.open || shelfApp !== selected || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
+        var items = itemsOf(shelfApp);
+        if (settings.open || shelfApp !== selected || mode === 'grid' || styleOf(shelfApp) !== 'carousel' ||
+            items.length < 2) { carouselTimer.stop(); return; }
+        var url = items[page % items.length].backdrop;
+        var appId = apps[shelfApp].id;
+        var ready = !!shownScene && shownScene.appId === appId && shownScene.style === 'carousel' && shownScene.src === url;
+        // Start a full hold when the artwork appears. A failed download still yields to the next page.
+        var key = JSON.stringify([appId, page, url, ready, mode, pill]);
+        if (carouselTimer.running && carouselTimer.heldPage === key) return;
+        carouselTimer.heldPage = key;
         carouselTimer.restart();
     }
 
@@ -500,8 +522,8 @@ Item {
         }
         if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); var t = tileAt(selected); if (t) t.land(); return true; }
         if (styleOf(shelfApp) === 'carousel') {
-            if (key === Qt.Key_Left) { if (pill > 0) pill = 0; else if (n > 1) { page = (page - 1 + n) % n; pill = 0; } }
-            else if (key === Qt.Key_Right) { if (pill === 0) pill = 1; else if (n > 1) { page = (page + 1) % n; pill = 0; } }
+            if (key === Qt.Key_Left) { if (pill > 0) pill = 0; else if (n > 1) { turnPage(-1, false); return true; } }
+            else if (key === Qt.Key_Right) { if (pill === 0) pill = 1; else if (n > 1) { turnPage(1, false); return true; } }
             else if (key !== Qt.Key_Up) return false;
             render();
             return true;
@@ -1215,7 +1237,12 @@ Item {
 
     // ---- Timers ----
     Timer { id: revealTimer; interval: home.tmdbRevealMs; property int index: -1; onTriggered: home.reveal(index) }
-    Timer { id: carouselTimer; interval: home.carouselMs; onTriggered: { var n = home.itemsOf(home.shelfApp).length; if (n) { home.page = (home.page + 1) % n; home.pill = 0; home.render(); } } }
+    Timer {
+        id: carouselTimer
+        property string heldPage: ''
+        interval: home.carouselMs
+        onTriggered: home.turnPage(1, true)
+    }
     Timer {
         id: shelfTimer
         interval: home.shelfDwellMs
@@ -1245,7 +1272,7 @@ Item {
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         frostLevel: home.grid || home.style === 'row' || settings.open ? 1 : 0
         covered: settingsView.covering
-        onShown: { home.shownScene = scene; shelfFaces.display(scene, front); }
+        onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
     }
 
@@ -1326,6 +1353,7 @@ Item {
                 sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
                 sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
                 shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
+                pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
                 fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
                 frosted: backdrop.frostLevel
@@ -1469,50 +1497,58 @@ Item {
         // ---- Full-screen carousel: logo, synopsis, Play / More Info ----
         Repeater {
             model: 2
-            delegate: Column {
-                id: foreground
-                readonly property var scene: index === 0 ? backdrop.firstScene : backdrop.secondScene
-                x: 90 + (index === 0 ? backdrop.firstOffset : backdrop.secondOffset)
-                y: 1080 - 120 - height
-                spacing: 0
-                readonly property bool on: index === backdrop.frontIndex && home.mode === 'shelf' &&
-                                           home.style === 'carousel' && !!scene && !!scene.item &&
-                                           scene.appId === (home.apps[home.shelfApp] || {}).id
-                enabled: on
-                layer.enabled: opacity > 0 && opacity < 1
-                opacity: on ? 1 : 0
-                visible: opacity > 0
-                transform: Translate { y: foreground.on ? 0 : 30; Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
-                Behavior on opacity { NumberAnimation { duration: 400 } }
-                TitleMark { width: 700; height: 240; scene: foreground.scene; maxW: 700; maxH: 240; twoLines: true }
-                Item { width: 1; height: 20 }
-                Text {
-                    width: 900
-                    visible: text !== ''
-                    text: foreground.scene && foreground.scene.item ? foreground.scene.item.overview : ''
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 29
-                    lineHeight: 38; lineHeightMode: Text.FixedHeight
-                    color: Qt.rgba(1, 1, 1, 0.85)
-                }
-                Item { width: 1; height: 34 }
-                Row {
-                    spacing: 20
-                    Repeater {
-                        model: [{ label: Ui.text('Play'), icon: true }, { label: Ui.text('More Info'), icon: false }]
-                        Pill {
-                            label: modelData.label
-                            playIcon: modelData.icon
-                            focused: home.pill === index
-                            pressed: focused && home.pressTarget === (index === 0 ? 'play' : 'info')
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: home.pointerEnabled
-                                onEntered: if (home.mode === 'shelf' && home.pointerLive) home.pill = index
-                                onPositionChanged: home.pointerLive = true
-                                onClicked: if (home.mode === 'shelf') { home.pill = index; home.press(); }
+            delegate: PosterViewport {
+                id: detail
+                pictureLayer: backdrop.layerAt(index)
+                height: 1080
+                Column {
+                    id: foreground
+                    readonly property var scene: detail.pictureLayer.scene
+                    x: 90
+                    y: 1080 - 120 - height
+                    spacing: 0
+                    readonly property bool hasContent: home.mode === 'shelf' && home.style === 'carousel' &&
+                        !!scene && !!scene.item && scene.appId === (home.apps[home.shelfApp] || {}).id
+                    readonly property bool on: hasContent && detail.pictureLayer === backdrop.front
+                    property real detailOpacity: on ? 1 : 0
+                    property real lift: on ? 0 : 30
+                    enabled: on
+                    opacity: detail.paging && hasContent ? 1 : detailOpacity
+                    visible: opacity > 0
+                    layer.enabled: opacity > 0 && opacity < 1
+                    transform: Translate { y: detail.paging && foreground.hasContent ? 0 : foreground.lift }
+                    Behavior on lift { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
+                    Behavior on detailOpacity { NumberAnimation { duration: 400 } }
+                    TitleMark { width: 700; height: 240; scene: foreground.scene; maxW: 700; maxH: 240; twoLines: true }
+                    Item { width: 1; height: 20 }
+                    Text {
+                        width: 900
+                        visible: text !== ''
+                        text: foreground.scene && foreground.scene.item ? foreground.scene.item.overview : ''
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 29
+                        lineHeight: 38; lineHeightMode: Text.FixedHeight
+                        color: Qt.rgba(1, 1, 1, 0.85)
+                    }
+                    Item { width: 1; height: 34 }
+                    Row {
+                        spacing: 20
+                        Repeater {
+                            model: [{ label: Ui.text('Play'), icon: true }, { label: Ui.text('More Info'), icon: false }]
+                            Pill {
+                                label: modelData.label
+                                playIcon: modelData.icon
+                                focused: home.pill === index
+                                pressed: focused && home.pressTarget === (index === 0 ? 'play' : 'info')
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: home.pointerEnabled
+                                    onEntered: if (home.mode === 'shelf' && home.pointerLive) home.pill = index
+                                    onPositionChanged: home.pointerLive = true
+                                    onClicked: if (home.mode === 'shelf') { home.pill = index; home.press(); }
+                                }
                             }
                         }
                     }
@@ -1589,6 +1625,7 @@ Item {
             sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
             sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
             shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
+            pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
             fade: backdrop.mix
             radius: 66
             edge: home.liquidGlass ? 36 : 24

@@ -2,21 +2,21 @@ import QtQuick 2.9
 import "."
 import "ShelfMotion.js" as Motion
 
-Item {
+PosterViewport {
     id: face
     property var homeView
     property var scene: null
-    property var pictureLayer: null
     property bool active: false
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property bool heading: !!scene && scene.style === 'carousel' && homeView.mode === 'home'
-    width: 1920; height: 760
-    x: pictureLayer ? pictureLayer.offset : 0
+    height: 760
     z: active ? 1 : 0
-    opacity: active && !homeView.grid && (wall || heading || (scene && scene.mark)) ? 1 : 0
-    visible: opacity > 0
+    readonly property bool hasContent: !homeView.grid && (wall || heading || !!(scene && scene.mark))
+    property real faceOpacity: active && hasContent ? 1 : 0
+    opacity: paging && hasContent ? 1 : faceOpacity
+    visible: opacity > 0 && !!pictureLayer && pictureLayer.visible
     enabled: active
-    Behavior on opacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
+    Behavior on faceOpacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
     signal cardHovered(int cardIndex)
     signal cardClicked(int cardIndex)
 

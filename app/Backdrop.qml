@@ -13,10 +13,20 @@ Item {
     readonly property var front: frontIndex === 0 ? l0 : l1
     readonly property var back: frontIndex === 0 ? l1 : l0
     readonly property real mix: front.progress
-    readonly property var firstScene: l0.scene
-    readonly property var secondScene: l1.scene
-    readonly property real firstOffset: l0.offset
-    readonly property real secondOffset: l1.offset
+    property int pageDirection: 0
+    property real pageProgress: 1
+    property real pathStart: 0
+    property real incomingStart: 0
+    property real outgoingStart: 0
+    property bool retimingPage: false
+    readonly property real pageEdge: pageDirection > 0 ? 1 - pageProgress : pageProgress
+    function layerAt(index) { return index === 0 ? l0 : l1; }
+    function pageOffset(entering) {
+        var remaining = (1 - pageProgress) / Math.max(0.000001, 1 - pathStart);
+        var end = entering ? 0 : -pageDirection * width * Motion.pageTravel;
+        var start = entering ? incomingStart : outgoingStart;
+        return end + (start - end) * remaining;
+    }
     property var shownScene: null
     property var pending: null
     property var queued: null
@@ -40,7 +50,35 @@ Item {
             }
             return;
         }
-        if (fade.running) { queued = scene; return; }
+        if (pageDirection && scene.turn && back.scene && back.scene.key === scene.key) {
+            // Both images are still resident. Reverse the boundary from the displayed frame.
+            var remaining = pageProgress, returnFrom = back.offset, leaveFrom = front.offset;
+            stopPageMotion();
+            queued = null;
+            front.z = 0;
+            back.z = 1;
+            frontIndex = 1 - frontIndex;
+            front.scene = scene;
+            shownScene = scene;
+            pageDirection = -pageDirection;
+            pathStart = 1 - remaining;
+            incomingStart = returnFrom;
+            outgoingStart = leaveFrom;
+            animatePage(Motion.manualPage, 1 - remaining, Motion.manualPage.duration * remaining);
+            shown(scene);
+            return;
+        }
+        if (fade.running || pageDirection) {
+            var firstRequest = !queued;
+            if (!queued || queued.key !== scene.key || scene.turn) queued = scene;
+            if (pageDirection && firstRequest) {
+                // Make room for a third image without jumping either visible panel.
+                var current = pageProgress;
+                stopPageMotion();
+                animatePage(Motion.manualPage, current, Math.min(180, (1 - current) * Motion.manualPage.duration));
+            }
+            return;
+        }
         if (pending && pending.key === scene.key) return;
         discardPending();
         var target = back;
@@ -64,13 +102,27 @@ Item {
                 if (!previous.item && scene.item) dir = front.direction;
             } else if (scene.slot !== previous.slot) dir = scene.slot > previous.slot ? 1 : -1;
         }
-        target.beginEntry(dir);
+        var turn = scene.turn && previous && previous.appId === scene.appId &&
+                   previous.style === 'carousel' && scene.style === 'carousel' ? scene.turn : null;
+        if (turn) {
+            pathStart = 0;
+            outgoingStart = front.offset;
+            incomingStart = turn.direction * width * Motion.pageTravel;
+            front.beginEntry(0);
+            pageProgress = 0;
+            pageDirection = turn.direction;
+        }
+        target.beginEntry(turn ? 0 : dir);
         target.z = 1;
         front.z = 0;
         target.scene = scene;
         frontIndex = target === l0 ? 0 : 1;
         shownScene = scene;
-        if (previous) {
+        if (turn) {
+            target.progress = 1;
+            var timing = turn.wrap ? Motion.wrapPage : turn.automatic ? Motion.automaticPage : Motion.manualPage;
+            animatePage(timing, 0, timing.duration);
+        } else if (previous) {
             fade.target = target;
             fade.duration = dir ? Motion.fadeMs : dissolveMs;
             fade.easing.type = dir ? Easing.Bezier : Easing.InOutSine;
@@ -79,23 +131,42 @@ Item {
         } else target.progress = 1;
         shown(scene);
     }
+    function stopPageMotion() {
+        retimingPage = true;
+        pages.stop();
+        retimingPage = false;
+    }
+    function animatePage(timing, from, duration) {
+        pageProgress = from;
+        pages.from = from;
+        pages.duration = Math.max(1, Math.round(duration));
+        pages.easing.bezierCurve = timing.curve;
+        pages.start();
+    }
+    function finishTransition() {
+        back.visible = false;
+        pageDirection = 0;
+        if (queued) { var next = queued; queued = null; show(next); }
+    }
+    NumberAnimation {
+        id: pages; target: root; property: "pageProgress"; to: 1
+        easing.type: Easing.Bezier
+        onStopped: if (!root.retimingPage) root.finishTransition()
+    }
     NumberAnimation {
         id: fade
         property: "progress"; from: 0; to: 1
         easing.type: Easing.InOutSine
-        onStopped: {
-            root.back.visible = false;
-            if (root.queued) { var next = root.queued; root.queued = null; root.show(next); }
-        }
+        onStopped: root.finishTransition()
     }
 
     SceneLayer {
-        id: l0; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize
+        id: l0; backdrop: root; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize
         onReadyChanged: root.checkReady(l0)
         onFailedChanged: root.checkReady(l0)
     }
     SceneLayer {
-        id: l1; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize; visible: false
+        id: l1; backdrop: root; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize; visible: false
         onReadyChanged: root.checkReady(l1)
         onFailedChanged: root.checkReady(l1)
     }
