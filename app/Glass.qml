@@ -28,6 +28,7 @@ ShaderEffect {
     property real pageEdge: 0
     property real fade: 0
     property real radius: 66
+    property real rightRadius: radius
     property real edge: 36
     property real liquid: 1
     property real frosted: 0
@@ -54,6 +55,7 @@ ShaderEffect {
         uniform highp vec2 origin;
         uniform highp float sampleScale;
         uniform highp float radius;
+        uniform highp float rightRadius;
         uniform highp float edge;
         uniform lowp float liquid;
         uniform lowp float frosted;
@@ -85,8 +87,9 @@ ShaderEffect {
             highp vec2 p = qt_TexCoord0 * px;
             highp vec2 c = px * 0.5;
             // Rounded-rectangle distance: negative inside; n = outward normal.
-            highp vec2 q = abs(p - c) - (c - vec2(radius));
-            highp float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+            highp float r = p.x < c.x ? radius : rightRadius;
+            highp vec2 q = abs(p - c) - (c - vec2(r));
+            highp float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
             highp vec2 n = glassNormal(q, sign(p - c));
             lowp float alpha = clamp(0.5 - dist, 0.0, 1.0);
             if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }

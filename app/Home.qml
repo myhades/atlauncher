@@ -39,7 +39,7 @@ Item {
     readonly property int rowPitch: 259
     readonly property int cardW: 840
     readonly property int cardGap: 48
-    readonly property int barX: 39
+    readonly property int barX: 50
     readonly property int barY: 784
 
     // Delay only the request for new metadata. Decoded artwork can appear on the Dock commit.
@@ -1747,23 +1747,34 @@ Item {
 
         // ---- Dock glass (moves with the Dock row) ----
         Shadow {
-            x: home.barX - blur
-            y: home.barY + home.dockShift - blur + 16
-            shapeW: 1842; shapeH: 228; radius: 66; blur: 36; dy: 0; strength: 0.26
+            x: dockGlass.x - blur
+            y: dockGlass.y - blur + 16
+            shapeW: dockGlass.width; shapeH: dockGlass.height
+            radius: dockGlass.radius; rightRadius: dockGlass.rightRadius
+            blur: 36; dy: 0; strength: 0.26
             visible: home.liquidGlass
         }
         Glass {
             id: dockGlass
-            x: home.barX
+            property Item firstTile
+            property Item lastTile
+            function syncEnds() {
+                firstTile = tileRepeater.itemAt(0);
+                lastTile = tileRepeater.itemAt(home.cols - 1);
+            }
+            readonly property real leftLift: firstTile ? firstTile.scaleLight : 0
+            readonly property real rightLift: lastTile ? lastTile.scaleLight : 0
+            x: home.barX - 11 * leftLift
             y: home.barY + home.dockShift
-            width: 1842
-            height: 228
+            width: home.width - x - (home.barX - 11 * rightLift)
+            height: 230
             lightA: backdrop.back.brightness; sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
             lightB: backdrop.front.brightness; sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
             shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
             pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
             fade: backdrop.mix
-            radius: 66
+            radius: 71 - 9 * leftLift
+            rightRadius: 71 - 9 * rightLift
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
             // Sample the same frost as the backdrop throughout drawer travel.
@@ -1778,9 +1789,14 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
         ListModel { id: appModel }
+        Connections {
+            target: appModel
+            onRowsMoved: Qt.callLater(dockGlass.syncEnds)
+        }
         Repeater {
             id: tileRepeater
             model: appModel
+            onCountChanged: Qt.callLater(dockGlass.syncEnds)
             delegate: Tile {
                 id: tileItem
                 readonly property int r: Math.floor(index / home.cols)
