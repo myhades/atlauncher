@@ -141,7 +141,7 @@ PosterViewport {
     }
     Text {
         visible: face.wall
-        x: homeView.marginX + 24; y: 107 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
+        x: homeView.marginX; y: 107 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
         font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
         color: Qt.rgba(1, 1, 1, 0.35)
     }
