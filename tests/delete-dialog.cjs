@@ -19,19 +19,19 @@ const settle = {
     start() { this.running = true; },
     stop() { this.running = false; }
 };
-const dialog = vm.createContext({ settle, shown: false, confirmed(app) { removed.push(app.id); } });
-methods('DeleteDialog.qml', ['prepare', 'present', 'dismiss'], dialog);
+const dialog = vm.createContext({ settle, initialFocus: {stop() {}}, shown: false });
+methods('ConfirmDialog.qml', ['prepare', 'present', 'dismiss'], dialog);
 
 const app = { id: 'test-player', name: 'Player' };
 const Qt = { Key_Left: 1, Key_Right: 2 };
 const home = vm.createContext({
-    Qt, okDown: false, deleteDialog: dialog, appMenu: { rows: [{ id: 'delete' }], index: 0, visible: true },
+    Qt, Ui: {text: s => s, appName: a => a.name}, settings: {open: false}, deleteApp: a => removed.push(a.id), okDown: false, confirmDialog: dialog, appMenu: { rows: [{ id: 'delete' }], index: 0, visible: true },
     folderMenu: { shown: false }, menuApp: app, touchEditTimer() {}, okGap: {running: false},
     isOk: key => key === 5, isBack: key => key === 6
 });
-methods('Home.qml', ['menuActivate', 'closeMenu', 'keyDown'], home);
+methods('Home.qml', ['menuActivate', 'closeMenu', 'askDelete', 'keyDown'], home);
 home.menuActivate();
-dialog.active = true;
+dialog.blocking = true;
 assert.equal(home.menuApp, null);
 assert.equal(settle.running, false);
 assert.equal(dialog.choice, 0);
@@ -41,14 +41,13 @@ assert.equal(dialog.choice, 0);
 dialog.present();
 assert(settle.running);
 home.keyDown(6, false); // Cancel the handoff itself.
-assert.equal(dialog.pendingApp, null);
+assert.equal(dialog.acceptAction, null);
 assert(!settle.running);
 dialog.present();
 assert(!settle.running);
 
 function open() {
-    dialog.prepare(app);
-    dialog.present();
+    home.askDelete(app, false);
     settle.stop();
     dialog.shown = true;
     home.okSuppress = false;
@@ -68,4 +67,25 @@ home.keyDown(Qt.Key_Right, false);
 home.keyDown(5, false);
 home.keyDown(5, true);
 assert.deepEqual(removed, ['test-player']);
+home.settings.open = true;
+home.settings.stack = [{page:'apps'}, {page:'app:test-player'}];
+home.refreshSettings = () => {};
+home.askDelete(app, false);
+dialog.shown = true;
+dialog.dismiss(false);
+assert.equal(home.settings.stack.length, 2);
+home.askDelete(app, false);
+dialog.shown = true;
+dialog.choice = 1;
+dialog.dismiss(true);
+assert.equal(home.settings.stack.length, 1);
+assert.equal(removed.length, 2);
+
+let primaryAccepted = false;
+dialog.prepare('Restart?', 'Example', 'Restart', 'primary', () => { primaryAccepted = true; });
+dialog.present(false);
+assert.equal(dialog.choice, 0);
+assert.equal(dialog.actionRole, 'primary');
+dialog.dismiss(true);
+assert.equal(primaryAccepted, false);
 console.log('PASS: modal handoff, cancel, navigation and single explicit delete');

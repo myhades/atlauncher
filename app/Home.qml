@@ -105,7 +105,7 @@ Item {
     Behavior on shelfShift { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
-    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown && !deleteDialog.active
+    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown && !confirmDialog.blocking
     readonly property real rowShade: style === 'row' && !grid ? 0.52 : 0
 
     function row(i) { return Math.floor(i / cols); }
@@ -217,23 +217,18 @@ Item {
         });
     }
 
-    // Settings > System > Restart into LG Home: as the Home app, ask home-redirect.sh (it watches for the web
-    // version's developer-app id, which nothing else launches) to restart the TV into LG Home. Two presses.
-    property double escapeArmed: 0
     function restartIntoLgHome() {
         if (!asHome) { launch({ id: Cat.ESCAPE_ID, name: 'LG Home' }); return; }
-        if (Date.now() < escapeArmed) {
-            escapeArmed = 0;
-            toast('Restarting into LG Home… The restart after that brings ATLauncher back.');
-            // home-redirect.sh only restarts the TV for a launch that follows this recorded press.
+        confirmDialog.prepare(Ui.text('Restart into LG Home?'),
+                              Ui.text('The TV will restart in LG Home. The following restart returns to ATLauncher.'),
+                              Ui.text('Restart'), 'primary', function () {
             call('luna://com.webos.settingsservice/setSystemSettings',
-                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { lgHome: String(Date.now()) } }, function () {
-                call('luna://com.webos.applicationManager/launch', { id: Cat.OWN_ID });
+                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { lgHome: String(Date.now()) } }, function (r) {
+                if (r && r.returnValue) call('luna://com.webos.applicationManager/launch', { id: Cat.OWN_ID });
+                else toast(Ui.text('Could not restart into LG Home.'));
             });
-        } else {
-            escapeArmed = Date.now() + 4000;
-            toast('Press OK again to restart the TV into LG Home.');
-        }
+        });
+        confirmDialog.present(false);
     }
 
     function returnToPriorViewing() {
@@ -809,8 +804,6 @@ Item {
 
     // Settings > Apps > <app>: Home Screen (shown / hidden), App Store Icon, Quit App (while it runs), Delete App.
     property var runningIds: []
-    property string deleteArmed: ''
-    property double deleteArmedUntil: 0
     function refreshRunning() {
         call('luna://com.webos.applicationManager/running', {}, function (r) {
             runningIds = ((r && r.running) || []).map(function (a) { return a.id; });
@@ -852,23 +845,9 @@ Item {
                     refreshRunning();
                 });
             } }));
-        if (deletable(app)) {
-            var armed = deleteArmed === app.id && Date.now() < deleteArmedUntil;
-            rows.push(row({ label: 'Delete App', value: armed ? 'Press OK again' : '',
-                note: 'Deletes ' + app.name + ' and its data from this TV.',
-                act: function () {
-                    if (deleteArmed === app.id && Date.now() < deleteArmedUntil) {
-                        deleteArmed = '';
-                        deleteApp(app);
-                        settings.stack.pop();
-                        refreshSettings();
-                    } else {
-                        deleteArmed = app.id;
-                        deleteArmedUntil = Date.now() + 4000;
-                        refreshSettings();
-                    }
-                } }));
-        }
+        if (deletable(app)) rows.push(row({ label: Ui.text('Delete App'),
+            note: Ui.text('Delete %1 and its data from this TV.', Ui.appName(app)),
+            act: function () { askDelete(app, false); } }));
         return { title: Ui.appName(app), rows: rows };
     }
 
@@ -942,7 +921,7 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
-        deleteDialog.dismiss(false);
+        confirmDialog.dismiss(false);
         closeMenu();
         folderGrid.shown = false;
         if (nameDialog.visible) nameDialog.finish(false);
@@ -997,16 +976,16 @@ Item {
     function keyDown(key, repeat) {
         touchEditTimer();
         var back = isBack(key), handled = true;
-        if (deleteDialog.active) {
-            if (back) deleteDialog.dismiss(false);
+        if (confirmDialog.blocking) {
+            if (back) confirmDialog.dismiss(false);
             else if (isOk(key)) {
                 if (okGap.running) okGap.stop();
                 else if (!repeat && !okDown && !okSuppress) {
                     okSuppress = true;
-                    if (deleteDialog.shown) deleteDialog.dismiss(deleteDialog.choice === 1);
+                    if (confirmDialog.shown) confirmDialog.dismiss(confirmDialog.choice === 1);
                 }
-            } else if (deleteDialog.shown && (key === Qt.Key_Left || key === Qt.Key_Right))
-                deleteDialog.choice = key === Qt.Key_Right ? 1 : 0;
+            } else if (confirmDialog.shown && (key === Qt.Key_Left || key === Qt.Key_Right))
+                confirmDialog.choice = key === Qt.Key_Right ? 1 : 0;
             return true;
         }
         if (folderGrid.shown) {
@@ -1079,7 +1058,7 @@ Item {
     }
     function openAppMenu() {
         var app = apps[selected];
-        if (!app || app.gap || deleteDialog.active) return;
+        if (!app || app.gap || confirmDialog.blocking) return;
         menuApp = app;
         call('luna://com.webos.applicationManager/running', {}, function (r) {
             if (menuApp !== app) return;
@@ -1155,10 +1134,22 @@ Item {
             closeMenu();
             startEditing();
         } else if (row.id === 'delete') {
-            deleteDialog.prepare(app);
+            askDelete(app, true);
             closeMenu();
-            if (!appMenu.visible) deleteDialog.present();
+            if (!appMenu.visible) confirmDialog.present(true);
         } else closeMenu();
+    }
+    function askDelete(app, afterMenu) {
+        confirmDialog.prepare(Ui.text('Delete “%1”?', Ui.appName(app)),
+                              Ui.text('This also removes the app’s data from this TV.'),
+                              Ui.text('Delete'), 'destructive', function () {
+            deleteApp(app);
+            if (settings.open) {
+                settings.stack.pop();
+                refreshSettings();
+            }
+        });
+        if (!afterMenu) confirmDialog.present(false);
     }
     function deleteApp(app) {
         var info = installed && installed[app.id];
@@ -1686,7 +1677,7 @@ Item {
         parent: menuScene; z: 2
         inactive: folderMenu.shown
         sceneSource: homeScene
-        onVisibleChanged: if (!visible) deleteDialog.present()
+        onVisibleChanged: if (!visible) confirmDialog.present(true)
         onHovered: index = row
         onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }
     }
@@ -1713,10 +1704,10 @@ Item {
         onOpacityChanged: covering = opacity >= 1
     }
 
-    DeleteDialog {
-        id: deleteDialog
+    ConfirmDialog {
+        id: confirmDialog
+        sceneSource: settings.open ? settingsView : menuScene
         anchors.fill: parent
-        onConfirmed: home.deleteApp(targetApp)
     }
 
     RenameDialog {
