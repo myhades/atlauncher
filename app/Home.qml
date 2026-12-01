@@ -190,7 +190,7 @@ Item {
         if (app.id === Cat.SETTINGS_ID) {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {
-                call('luna://com.webos.service.systemUIManager/launch', { appId: 'com.webos.app.quicksettings' }, function (r) {
+                call('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.quicksettings' }, function (r) {
                     if (!r || !r.returnValue) toast('Quick Settings could not be opened.');
                 });
             } else openTvSettings();
