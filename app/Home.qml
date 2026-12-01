@@ -103,7 +103,7 @@ Item {
     Behavior on shelfShift { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
-    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown
+    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown && !deleteDialog.active
     readonly property real rowShade: style === 'row' && !grid ? 0.52 : 0
 
     function row(i) { return Math.floor(i / cols); }
@@ -928,6 +928,8 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
+        deleteDialog.dismiss(false);
+        closeMenu();
         folderGrid.shown = false;
         if (nameDialog.visible) nameDialog.finish(false);
         launchParams = p;
@@ -981,6 +983,18 @@ Item {
     function keyDown(key, repeat) {
         touchEditTimer();
         var back = isBack(key), handled = true;
+        if (deleteDialog.active) {
+            if (back) deleteDialog.dismiss(false);
+            else if (isOk(key)) {
+                if (okGap.running) okGap.stop();
+                else if (!repeat && !okDown && !okSuppress) {
+                    okSuppress = true;
+                    if (deleteDialog.shown) deleteDialog.dismiss(deleteDialog.choice === 1);
+                }
+            } else if (deleteDialog.shown && (key === Qt.Key_Left || key === Qt.Key_Right))
+                deleteDialog.choice = key === Qt.Key_Right ? 1 : 0;
+            return true;
+        }
         if (folderGrid.shown) {
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }
@@ -1045,16 +1059,16 @@ Item {
 
     // ---- App menu (hold OK on an app): Quit App (if running), Edit Home Screen, Delete App ----
     property var menuApp: null
-    property string menuStage: ''          // 'actions' | 'confirm'
     function deletable(app) {
         var info = installed && installed[app.id];
         return !!info && !app.builtin && !info.systemApp && app.id.indexOf('com.webos.') !== 0 && app.id !== 'airplay';
     }
     function openAppMenu() {
         var app = apps[selected];
-        if (!app || app.gap) return;
+        if (!app || app.gap || deleteDialog.active) return;
         menuApp = app;
         call('luna://com.webos.applicationManager/running', {}, function (r) {
+            if (menuApp !== app) return;
             var running = ((r && r.running) || []).some(function (a) { return a.id === app.id; });
             var rows = [];
             if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
@@ -1066,12 +1080,10 @@ Item {
             }
             else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
-            showMenu('actions', '', rows);
+            showMenu(rows);
         });
     }
-    function showMenu(stage, title, rows) {
-        menuStage = stage;
-        appMenu.title = title;
+    function showMenu(rows) {
         appMenu.rows = rows;
         appMenu.index = 0;
         var t = tileAt(selected), p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
@@ -1129,11 +1141,9 @@ Item {
             closeMenu();
             startEditing();
         } else if (row.id === 'delete') {
-            showMenu('confirm', 'Delete “' + app.name + '”? Its data on this TV is deleted too.',
-                     [{ id: 'confirm', label: 'Delete', glyph: 'delete', red: true }, { id: 'cancel', label: 'Cancel', glyph: 'quit' }]);
-        } else if (row.id === 'confirm') {
+            deleteDialog.prepare(app);
             closeMenu();
-            deleteApp(app);
+            if (!appMenu.visible) deleteDialog.present();
         } else closeMenu();
     }
     function deleteApp(app) {
@@ -1662,6 +1672,7 @@ Item {
         parent: menuScene; z: 2
         inactive: folderMenu.shown
         sceneSource: homeScene
+        onVisibleChanged: if (!visible) deleteDialog.present()
         onHovered: index = row
         onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }
     }
@@ -1686,6 +1697,12 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { id: settingsFade; property bool instant: false; duration: instant ? 0 : 300 } }
         onOpacityChanged: covering = opacity >= 1
+    }
+
+    DeleteDialog {
+        id: deleteDialog
+        anchors.fill: parent
+        onConfirmed: home.deleteApp(targetApp)
     }
 
     RenameDialog {

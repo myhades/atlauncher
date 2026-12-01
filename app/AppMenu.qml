@@ -2,13 +2,11 @@ import QtQuick 2.9
 import "."
 
 /* The app menu (hold OK on an app), as on tvOS 26: a frosted glass panel beside the icon, one row per action with
-   its SF Symbol; the focused row is a white pill. Delete is system red. A confirmation reuses the panel (title
-   above the rows). Home places it (x, y) and handles the keys; this only draws. */
+   its SF Symbol; the focused row is a white pill. Delete is system red. Home places it (x, y) and handles the keys; this only draws. */
 Item {
     id: menu
     property var rows: []          // [{ id, label, glyph, red }]
     property int index: 0
-    property string title: ''
     property bool inactive: false
     property bool shown: false
     property Item sceneSource
@@ -56,7 +54,7 @@ Item {
     readonly property int pad: 16
     readonly property real radius: rowH / 2 + pad
     width: 460
-    height: pad * 2 + (title ? titleText.height + 18 : 0) + Math.min(rows.length, 10) * rowH
+    height: pad * 2 + Math.min(rows.length, 10) * rowH
 
     signal activated(int row)
     signal hovered(int row)
@@ -130,19 +128,6 @@ Item {
             x: menu.pad
             y: menu.pad
             width: menu.width - 2 * menu.pad
-            Text {
-                id: titleText
-                visible: !!menu.title
-                width: parent.width
-                height: visible ? implicitHeight + 18 : 0
-                leftPadding: 22
-                rightPadding: 22
-                topPadding: 8
-                wrapMode: Text.WordWrap
-                text: menu.title
-                font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 28
-                color: Qt.rgba(1, 1, 1, 0.85)
-            }
             Repeater {
                 model: Math.min(10, menu.rows.length)
                 delegate: Item {
