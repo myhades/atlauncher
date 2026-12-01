@@ -9,6 +9,7 @@ ShaderEffect {
     property alias status: img.status
     property real radius: 28
     property real lit: 0
+    property bool poster: false
     property variant alternateTexture: null
     property variant tex: alternateTexture || img
     property size px: Qt.size(width, height)
@@ -29,10 +30,11 @@ ShaderEffect {
         uniform highp vec2 px;
         uniform highp float radius;
         uniform lowp float lit;
+        uniform bool poster;
 
         " + Lighting.shader + "
         void main() {
-            highp vec2 lighting = tileLighting(qt_TexCoord0 * px, px, radius, lit);
+            highp vec2 lighting = tileLighting(qt_TexCoord0 * px, px, radius, lit, poster);
             lowp vec4 col = texture2D(tex, qt_TexCoord0);
             col.rgb += (col.a - col.rgb) * lighting.y;
             gl_FragColor = col * lighting.x * qt_Opacity;

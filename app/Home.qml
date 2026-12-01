@@ -112,7 +112,7 @@ Item {
     readonly property string interactiveShelf: selected === shelfApp && row(selected) === 0 && shownScene &&
         apps[selected] && shownScene.appId === apps[selected].id && shownScene.item && shownScene.style === style ? style : 'none'
     readonly property bool statusShown: (mode === 'home' || (mode === 'shelf' && style === 'row')) &&
-        !menuApp && !restoringMenuFocus && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
+        !editing && !menuApp && !restoringMenuFocus && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
 
     function row(i) { return Math.floor(i / cols); }
 
@@ -1025,7 +1025,6 @@ Item {
             if (!home.okDown) return;
             home.okDown = false;
             home.okSuppress = true;
-            home.pressTarget = '';
             if (folderGrid.shown) folderGrid.manage();
             else {
                 home.openAppMenu();
@@ -1054,6 +1053,7 @@ Item {
             else if (isOk(key)) {
                 if (okGap.running) okGap.stop();
                 else if (!repeat && !okDown && !okSuppress) {
+            home.pressTarget = '';
                     okSuppress = true;
                     if (confirmDialog.shown) confirmDialog.dismiss(confirmDialog.choice === 1);
                 }
@@ -1692,8 +1692,9 @@ Item {
                 editing: home.editing
                 iconScale: home.iconScale
                 suppressLabel: home.restoringMenuFocus
-                menuSelected: focused && !!home.menuApp && home.menuApp.id === app.id
-                holding: focused && (home.pressTarget === 'held' || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
+                readonly property bool ownsMenu: focused && !!home.menuApp && home.menuApp.id === app.id
+                menuSelected: ownsMenu && appMenu.shown
+                holding: focused && (home.pressTarget === 'held' || (ownsMenu && !appMenu.shown) || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
                 pressed: focused && home.pressTarget === 'tile'
                 Behavior on x { enabled: home.editing; NumberAnimation { duration: 320; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
                 MouseArea {

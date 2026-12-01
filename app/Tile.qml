@@ -50,6 +50,7 @@ Item {
     Component.onCompleted: { scale = poseScale(); poseReady = true; }
     onPoseChanged: {
         if (!poseReady) return;
+        if (pose === "held") heldLight = scaleLight;
         resize.stop();
         focusMotion.stop();
         if (pose === "focus" || pose === "rest") {
@@ -108,7 +109,8 @@ Item {
     }
     // Both shadows are carried by the scaling tile. Begin lighting on the first focus frame.
     readonly property real scaleLight: Math.min(1, Math.max(0, (scale - 1) / (focusScale - 1)))
-    readonly property real focusLight: menuSelected || suppressLabel ? 0 : scaleLight
+    property real heldLight: 1
+    readonly property real focusLight: menuSelected || suppressLabel ? 0 : holding ? heldLight : scaleLight
 
     // tvOS 27: the focused icon glows in its average colour (Glow, from a 4x4 copy of the icon), evenly on every
     // side, over a lighter drop shadow. Only the focused tile draws it.

@@ -56,6 +56,7 @@ Item {
         radius: 34
         alternateTexture: card.readyTexture
         source: card.readyTexture ? '' : card.item.card || ''
+        poster: true
         lit: card.focusAmount
     }
 

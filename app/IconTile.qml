@@ -53,7 +53,7 @@ ShaderEffect {
             lowp vec4 icon = (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) ? texture2D(tex, uv) : vec4(0.0);
             lowp vec3 col = icon.rgb + ground * (1.0 - icon.a);
 
-            highp vec2 lighting = tileLighting(p, px, radius, lit);
+            highp vec2 lighting = tileLighting(p, px, radius, lit, false);
             col += (1.0 - col) * lighting.y;
             gl_FragColor = vec4(col, 1.0) * lighting.x * qt_Opacity;
         }

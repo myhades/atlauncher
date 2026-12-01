@@ -14,7 +14,7 @@ ShaderEffect {
         uniform lowp float lit;
         " + Lighting.shader + "
         void main() {
-            highp vec2 lighting = tileLighting(qt_TexCoord0 * px, px, radius, lit);
+            highp vec2 lighting = tileLighting(qt_TexCoord0 * px, px, radius, lit, false);
             gl_FragColor = vec4(lighting.y * lighting.x * qt_Opacity);
         }
     "
