@@ -1082,9 +1082,10 @@ Item {
                 return { id: f.id, label: f.name, mark: '›' };
             }));
             folderMenu.index = 0;
-            var side = appMenu.x + appMenu.width - 16;
-            folderMenu.x = side + folderMenu.width + 24 <= width ? side : Math.max(24, appMenu.x - folderMenu.width + 16);
-            folderMenu.y = Math.min(height - folderMenu.height - 28, appMenu.y + appMenu.index * appMenu.rowH);
+            var overlap = appMenu.width * 0.10;
+            var side = appMenu.x + appMenu.width - overlap;
+            folderMenu.x = side + folderMenu.width + 24 <= width ? side : Math.max(24, appMenu.x - folderMenu.width + overlap);
+            folderMenu.y = Math.min(height - folderMenu.height - 28, Math.max(24, appMenu.y + appMenu.index * appMenu.rowH - appMenu.rowH * 0.2));
             folderMenu.shown = true;
         } else if (row.id === 'rename') {
             closeMenu(); renameFolder(app);
@@ -1580,6 +1581,7 @@ Item {
     // ---- App menu (hold OK on an app) ----
     AppMenu {
         id: appMenu
+        inactive: folderMenu.shown
         backdrop: backdrop
         onHovered: index = row
         onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }

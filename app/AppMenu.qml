@@ -9,6 +9,7 @@ Item {
     property var rows: []          // [{ id, label, glyph, red }]
     property int index: 0
     property string title: ''
+    property bool inactive: false
     property bool shown: false
     property var backdrop: null
 
@@ -69,15 +70,16 @@ Item {
                 id: rowItem
                 readonly property int absoluteIndex: index + Math.max(0, menu.index - 9)
                 readonly property var info: menu.rows[absoluteIndex] || ({})
-                readonly property bool focused: absoluteIndex === menu.index
+                readonly property bool selected: absoluteIndex === menu.index
+                readonly property bool focused: selected && !menu.inactive
                 width: parent.width
                 height: menu.rowH
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
                     antialiasing: true
-                    color: rowItem.info.red ? '#c52e40' : 'white'
-                    opacity: rowItem.focused ? 1 : 0
+                    color: rowItem.info.red ? '#ff2039' : 'white'
+                    opacity: rowItem.focused ? 1 : rowItem.selected ? 0.12 : 0
                     scale: rowItem.focused ? 1 : 0.96
                     Behavior on opacity { NumberAnimation { duration: 140 } }
                     Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -87,7 +89,7 @@ Item {
                     height: parent.height
                     spacing: 18
                     transformOrigin: Item.Left
-                    scale: rowItem.focused ? 1.035 : 1
+                    scale: rowItem.focused ? 1.015 : 1
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
                     Glyph {
                         anchors.verticalCenter: parent.verticalCenter
@@ -95,13 +97,13 @@ Item {
                         visible: !!rowItem.info.glyph && rowItem.info.glyph !== 'edit' && rowItem.info.glyph !== 'delete'
                         name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
                         focusVariant: rowItem.focused
-                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
+                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                     }
                     Item {
                         visible: rowItem.info.glyph === 'edit' || rowItem.info.glyph === 'delete'
                         width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
                         readonly property bool remove: rowItem.info.glyph === 'delete'
-                        readonly property color ink: remove ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
+                        readonly property color ink: remove ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                         Rectangle {
                             anchors.centerIn: parent; width: parent.remove ? 29 : 34; height: parent.remove ? 29 : 23
                             color: 'transparent'; radius: parent.remove ? 15 : 4
@@ -125,7 +127,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: rowItem.info.label || ''
                         font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
-                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff6470') : rowItem.focused ? '#1c1c1e' : 'white'
+                        color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                     }
                 }
                 MouseArea {
