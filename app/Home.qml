@@ -329,7 +329,7 @@ Item {
 
     function scheduleCarousel() {
         carouselTimer.stop();
-        if (details.item || settings.open || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
+        if (settings.open || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
         carouselTimer.restart();
     }
 
@@ -379,7 +379,6 @@ Item {
         if (!app || app.gap) return;
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
         pressTarget = mode === 'shelf' ? (appView ? 'open' : style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
-        pressTimer.detail = mode === 'shelf' && style === 'carousel' && pill === 1 ? shownScene.item : null;
         pressTimer.app = app;
         pressTimer.restart();
     }
@@ -388,15 +387,7 @@ Item {
         id: pressTimer
         interval: 110
         property var app: null
-        property var detail: null
-        onTriggered: {
-            home.pressTarget = '';
-            if (detail) {
-                carouselTimer.stop();
-                details.item = detail;
-                detailsScroll.contentY = 0;
-            } else home.launch(app);
-        }
+        onTriggered: { home.pressTarget = ''; home.launch(app); }
     }
 
     function gridKey(key) {
@@ -924,7 +915,6 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
-        details.item = null;
         if (nameDialog.visible) nameDialog.finish(false);
         launchParams = p;
         var wasAway = away;
@@ -977,11 +967,6 @@ Item {
     function keyDown(key, repeat) {
         var back = isBack(key), handled = true;
         pointerLive = false;
-        if (details.item) {
-            if (back || isOk(key)) { details.item = null; scheduleCarousel(); if (isOk(key)) okSuppress = true; }
-            else if (key === Qt.Key_Up || key === Qt.Key_Down) detailsScroll.scrollBy(key === Qt.Key_Up ? -150 : 150);
-            return true;
-        }
         if (!settings.open && !appMenu.shown && visualEdit) {
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }  // a repeat pair: still held
@@ -1392,44 +1377,53 @@ Item {
         }
 
         // ---- Full-screen carousel: logo, synopsis, Play / More Info ----
-        Column {
-            x: 90
-            y: 1080 - 120 - height
-            spacing: 0
-            readonly property bool on: home.mode === 'shelf' && home.style === 'carousel' && !!home.shownScene && !!home.shownScene.item && home.shownScene.appId === (home.apps[home.shelfApp] || {}).id
-            opacity: on ? 1 : 0
-            visible: opacity > 0
-            transform: Translate { y: parent.on ? 0 : 30; Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            TitleMark { width: 700; height: 240; scene: home.shownScene; maxW: 700; maxH: 240; twoLines: true }
-            Item { width: 1; height: 20 }
-            Text {
-                width: 900
-                visible: text !== ''
-                text: home.shownScene && home.shownScene.item ? home.shownScene.item.overview : ''
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 29
-                lineHeight: 38; lineHeightMode: Text.FixedHeight
-                color: Qt.rgba(1, 1, 1, 0.85)
-            }
-            Item { width: 1; height: 34 }
-            Row {
-                spacing: 20
-                Repeater {
-                    model: [{ label: 'Open App', icon: false }, { label: 'More Info', icon: false }]
-                    Pill {
-                        label: modelData.label
-                        playIcon: modelData.icon
-                        focused: home.style === 'carousel' && home.carouselFull && home.pill === index
-                        pressed: focused && home.pressTarget === (index === 0 ? 'play' : 'info')
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: home.pointerEnabled
-                            onEntered: if (home.mode === 'shelf' && home.pointerLive) home.pill = index
-                            onPositionChanged: home.pointerLive = true
-                            onClicked: if (home.mode === 'shelf') { home.pill = index; home.press(); }
+        Repeater {
+            model: 2
+            delegate: Column {
+                id: foreground
+                readonly property var scene: index === 0 ? backdrop.firstScene : backdrop.secondScene
+                x: 90
+                y: 1080 - 120 - height
+                spacing: 0
+                readonly property bool on: index === backdrop.frontIndex && home.mode === 'shelf' &&
+                                           home.style === 'carousel' && !!scene && !!scene.item &&
+                                           scene.appId === (home.apps[home.shelfApp] || {}).id
+                enabled: on
+                layer.enabled: opacity > 0 && opacity < 1
+                opacity: on ? 1 : 0
+                visible: opacity > 0
+                transform: Translate { y: foreground.on ? 0 : 30; Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
+                Behavior on opacity { NumberAnimation { duration: 400 } }
+                TitleMark { width: 700; height: 240; scene: foreground.scene; maxW: 700; maxH: 240; twoLines: true }
+                Item { width: 1; height: 20 }
+                Text {
+                    width: 900
+                    visible: text !== ''
+                    text: foreground.scene && foreground.scene.item ? foreground.scene.item.overview : ''
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 29
+                    lineHeight: 38; lineHeightMode: Text.FixedHeight
+                    color: Qt.rgba(1, 1, 1, 0.85)
+                }
+                Item { width: 1; height: 34 }
+                Row {
+                    spacing: 20
+                    Repeater {
+                        model: [{ label: 'Play', icon: true }, { label: 'More Info', icon: false }]
+                        Pill {
+                            label: modelData.label
+                            playIcon: modelData.icon
+                            focused: home.pill === index
+                            pressed: focused && home.pressTarget === (index === 0 ? 'play' : 'info')
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: home.pointerEnabled
+                                onEntered: if (home.mode === 'shelf' && home.pointerLive) home.pill = index
+                                onPositionChanged: home.pointerLive = true
+                                onClicked: if (home.mode === 'shelf') { home.pill = index; home.press(); }
+                            }
                         }
                     }
                 }
@@ -1661,38 +1655,6 @@ Item {
                     }
                 }
             }
-        }
-    }
-
-    Rectangle {
-        id: details
-        property var item: null
-        visible: !!item
-        anchors.fill: parent
-        color: '#ec181a20'
-        MouseArea { anchors.fill: parent; onClicked: { details.item = null; home.scheduleCarousel(); } }
-        Text {
-            id: detailTitle
-            x: 200; y: 144; width: 1500
-            text: details.item ? details.item.name : ''
-            color: 'white'; font.family: Style.font; font.weight: Font.Bold; font.pixelSize: 58
-            wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-        }
-        Flickable {
-            id: detailsScroll
-            x: 200; y: detailTitle.y + detailTitle.height + 42; width: 1460; height: 830 - y
-            clip: true; contentHeight: synopsis.height; boundsBehavior: Flickable.StopAtBounds
-            function scrollBy(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)); }
-            Text {
-                id: synopsis
-                width: parent.width; wrapMode: Text.Wrap
-                text: details.item ? details.item.overview || 'No synopsis available.' : ''
-                color: '#e3e6eb'; font.family: Style.font; font.pixelSize: 36
-            }
-        }
-        Pill {
-            x: 200; y: 880; label: 'Back'; focused: true
-            MouseArea { anchors.fill: parent; onClicked: { details.item = null; home.scheduleCarousel(); } }
         }
     }
 

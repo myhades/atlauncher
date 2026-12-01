@@ -10,6 +10,7 @@ Item {
     width: 1920
     height: 1080
 
+    property var scene: null
     property string key: ''
     property string src: ''
     property var gradient: null

@@ -19,6 +19,8 @@ Item {
     readonly property var front: frontIndex === 0 ? l0 : l1
     readonly property var back: frontIndex === 0 ? l1 : l0
     readonly property real mix: front.opacity
+    readonly property var firstScene: l0.scene
+    readonly property var secondScene: l1.scene
     property var shownScene: null
     property var pending: null
     property var queued: null
@@ -37,6 +39,7 @@ Item {
             front.animateColors = true;
             front.gradient = scene.gradient;
             front.key = scene.key;
+            front.scene = scene;
             shownScene = scene;
             shown(scene);
             return;
@@ -70,6 +73,7 @@ Item {
             root.pending = null;
             target.z = 1;
             root.front.z = 0;
+            target.scene = scene;
             root.frontIndex = target === l0 ? 0 : 1;
             root.shownScene = scene;
             root.shown(scene);
