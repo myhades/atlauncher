@@ -850,7 +850,6 @@ Item {
         var level = settings.stack[settings.stack.length - 1];
         var pg = pageFor(level.page);
         level.index = Math.min(level.index, pg.rows.length - 1);
-        settingsView.parentTitle = level.parentTitle || '';
         settingsView.page = pg;
         settingsView.index = level.index;
     }
@@ -880,7 +879,7 @@ Item {
             if (!info) return true;
             settingsView.pressRow();
             if (info.page) {
-                settings.stack.push({ page: info.page, index: 0, parentTitle: settingsView.page.title });
+                settings.stack.push({ page: info.page, index: 0 });
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
                 refreshSettings();
             }
