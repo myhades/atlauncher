@@ -41,6 +41,12 @@ def load_snapshot():
                     # Image.source is a Qt URL; use the same spelling for cache-ready checks.
                     item[field] = QUrl.fromLocalFile(str(CACHE / media_path)).toString()
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
+    # Local artwork under review takes precedence across snapshot refreshes.
+    overrides = CACHE / "custom/icons"
+    for app in apps:
+        icon = overrides / (app["id"] + ".png")
+        if icon.is_file():
+            app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
     layers = data / "custom/layers/index.json"
     model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(), dataPath=data.as_uri().removeprefix("file://"),
                  installed={app["id"]: app for app in apps},
