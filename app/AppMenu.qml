@@ -88,9 +88,11 @@ Item {
                     x: 26
                     height: parent.height
                     spacing: 18
-                    transformOrigin: Item.Center
+                    transformOrigin: rowItem.info.id === 'move' ? Item.Left : Item.Center
                     scale: rowItem.focused ? 1.015 : 1
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+                    // Reserve the parent menu icon column for Move to.
+                    Item { visible: rowItem.info.id === 'move'; width: 40; height: 1 }
                     Glyph {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 40
