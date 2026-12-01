@@ -154,16 +154,23 @@ PosterViewport {
                 gl_FragColor = col * qt_Opacity;
             }"
     }
+    // Track the left slot so a page turn on the same side can keep the heading at rest.
+    PosterFocusMotion {
+        id: headingMotion
+        readonly property Item leftPoster: face.wall && face.firstVisibleCard < cards.count ? cards.itemAt(face.firstVisibleCard) : null
+        posterHeight: leftPoster ? leftPoster.height : 0
+        focused: face.followedCard >= 0 && homeView.mode === 'shelf' && face.followedCard <= face.firstVisibleCard
+        pressed: focused && homeView.pressTarget === 'card'
+    }
     Text {
+        objectName: "wallHeading"
         visible: face.wall
-        x: homeView.marginX; y: 107 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
+        x: homeView.marginX; y: 107 + headingMotion.topOffset; text: Ui.text('Top Shows')
         font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
         color: Qt.rgba(1, 1, 1, 0.35)
     }
     Item {
         id: strip
-        // Only the original first card lifts the section heading, even after the strip scrolls.
-        readonly property Item firstCard: cards.count ? cards.itemAt(0) : null
         NumberAnimation { id: scroll; target: strip; property: "x"; duration: 400; easing.type: Easing.OutCubic }
         Repeater {
             id: cards

@@ -1,6 +1,5 @@
 import QtQuick 2.9
 import "."
-import "FocusMotion.js" as FocusMotion
 
 // Poster, section heading and caption follow the same animated edges.
 Item {
@@ -13,29 +12,16 @@ Item {
     property bool pressed: false
     z: focused ? 2 : 0
 
-    property real focusAmount: 0
-    onFocusedChanged: {
-        motion.from = focusAmount;
-        motion.started = Date.now();
-        motion.restart();
-    }
-    Timer {
+    PosterFocusMotion {
         id: motion
-        interval: 1; repeat: true
-        property real from: 0
-        property double started: 0
-        onTriggered: {
-            var progress = FocusMotion.posterProgress(card.focused, Date.now() - started);
-            card.focusAmount = from + ((card.focused ? 1 : 0) - from) * progress;
-            if (progress === 1) stop();
-        }
+        focused: card.focused
+        pressed: card.pressed
+        posterHeight: card.height
     }
-    property real pressAmount: pressed ? 1 : 0
-    Behavior on pressAmount { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
-    readonly property real liftY: -7 * focusAmount
-    readonly property real topOffset: liftY - (scale - 1) * height / 2
-    transform: Translate { y: card.liftY }
-    scale: 1 + focusAmount * (0.063 - 0.025 * pressAmount)
+    readonly property real focusAmount: motion.amount
+    readonly property real topOffset: motion.topOffset
+    transform: Translate { y: motion.lift }
+    scale: motion.zoom
 
     Shadow {
         shapeW: card.width
