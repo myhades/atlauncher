@@ -31,7 +31,6 @@ Item {
     signal hovered(int row)
     signal clicked(int row)
 
-    function bump(direction) { var r = rows.itemAt(index); if (r) r.bump(direction); }
     function pressRow() { var r = rows.itemAt(index); if (r) r.pressAnim(); }
 
     ShaderEffect {
@@ -133,24 +132,9 @@ Item {
                     readonly property bool focused: index === view.index
                     x: 14; y: view.rowOffsets[index] || 0; width: 920; height: 70
                     z: focused ? 1 : 0
-                    function bump(direction) { bumpAnim.dx = direction === 'right' ? 6 : 0; bumpAnim.dy = direction === 'up' ? -6 : direction === 'down' ? 6 : 0; bumpAnim.restart(); }
                     function pressAnim() { pressSeq.restart(); }
-                    transform: Translate { id: bumpT }
                     scale: focused ? 1.03 : 1
                     Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
-                    SequentialAnimation {
-                        id: bumpAnim
-                        property real dx: 0
-                        property real dy: 0
-                        ParallelAnimation {
-                            NumberAnimation { target: bumpT; property: 'x'; to: bumpAnim.dx; duration: 112 }
-                            NumberAnimation { target: bumpT; property: 'y'; to: bumpAnim.dy; duration: 112 }
-                        }
-                        ParallelAnimation {
-                            NumberAnimation { target: bumpT; property: 'x'; to: 0; duration: 168 }
-                            NumberAnimation { target: bumpT; property: 'y'; to: 0; duration: 168 }
-                        }
-                    }
                     SequentialAnimation {
                         id: pressSeq
                         NumberAnimation { target: rowItem; property: 'scale'; to: 0.995; duration: 100 }

@@ -2,7 +2,7 @@ import QtQuick 2.9
 import "."
 
 /* An app icon: depth, never outlines. Focus lifts and scales it 1.2 with a spring, tilts it toward the move (kick),
-   and lights its rim from above as tvOS does (RoundedImage); a bump nudges it when there is nowhere to go; in edit mode the selected tile
+   and lights its rim from above as tvOS does (RoundedImage); in edit mode the selected tile
    jiggles. Curated apps use icons/<id>.png; others their own webOS icon on their brand colour. */
 Item {
     id: tile
@@ -30,15 +30,9 @@ Item {
         kickAnim.restart();
     }
     function land() { }
-    function bump(direction) {
-        bumpAnim.dx = direction === 'left' ? -8 : direction === 'right' ? 8 : 0;
-        bumpAnim.dy = direction === 'up' ? -8 : direction === 'down' ? 8 : 0;
-        bumpAnim.restart();
-    }
 
-    // Focus: scale + lift (around the centre); the bump moves it on top of that.
+    // Focus: scale + lift (around the centre).
     transform: [
-        Translate { id: bumpT },
         Translate {
             x: tile.wiggling ? -0.81 * Math.cos(tile.phase) + 0.40 * Math.cos(2 * tile.phase) : 0
             y: tile.wiggling ? -0.39 * Math.sin(tile.phase) - 0.43 * Math.cos(tile.phase) - 0.80 * Math.cos(2 * tile.phase) : 0
@@ -50,19 +44,6 @@ Item {
         NumberAnimation { duration: tile.pressed ? 100 : 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] }
     }
 
-    SequentialAnimation {
-        id: bumpAnim
-        property real dx: 0
-        property real dy: 0
-        ParallelAnimation {
-            NumberAnimation { target: bumpT; property: 'x'; to: bumpAnim.dx; duration: 112; easing.type: Easing.OutCubic }
-            NumberAnimation { target: bumpT; property: 'y'; to: bumpAnim.dy; duration: 112; easing.type: Easing.OutCubic }
-        }
-        ParallelAnimation {
-            NumberAnimation { target: bumpT; property: 'x'; to: 0; duration: 168; easing.type: Easing.OutCubic }
-            NumberAnimation { target: bumpT; property: 'y'; to: 0; duration: 168; easing.type: Easing.OutCubic }
-        }
-    }
 
     // Centre travel and roll have different phases. The second harmonic bends the return path.
     readonly property bool wiggling: editing && focused

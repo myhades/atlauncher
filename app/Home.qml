@@ -216,7 +216,7 @@ Item {
     function returnToPriorViewing() {
         var prev = Store.get('lastApp', '');
         var app = apps.filter(function (a) { return a.id === prev && a.id !== Cat.ESCAPE_ID; })[0];
-        if (app) launch(app); else bumpTile(selected, 'down');
+        if (app) launch(app);
     }
 
     // ---- TMDB ----
@@ -351,20 +351,19 @@ Item {
     }
 
     function tileAt(i) { return tileRepeater.itemAt(i); }
-    function bumpTile(i, dir) { var t = tileAt(i); if (t) t.bump(dir); }
 
     function move(dx, dy) {
         var col = selected % cols, next = selected;
         if (dx) {
-            if (col + dx < 0 || col + dx >= cols || selected + dx >= apps.length) return bumpTile(selected, dx < 0 ? 'left' : 'right');
+            if (col + dx < 0 || col + dx >= cols || selected + dx >= apps.length) return;
             next = selected + dx;
         } else {
             var r = row(selected) + dy, lastRow = row(apps.length - 1);
-            if (r < 0 || r > lastRow) return bumpTile(selected, dy < 0 ? 'up' : 'down');
+            if (r < 0 || r > lastRow) return;
             next = Math.min(r * cols + col, apps.length - 1);
             while (next > r * cols && apps[next].gap) next--;
         }
-        if (apps[next].gap) return bumpTile(selected, dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down');
+        if (apps[next].gap) return;
         focusTile(next, dx, dy);
     }
 
@@ -435,8 +434,7 @@ Item {
         var n = itemsOf(shelfApp).length;
         if (appView) {
             if (key === Qt.Key_Down || back) closeAppView();
-            else if (key === Qt.Key_Left || key === Qt.Key_Right) openPill.bump(key === Qt.Key_Left ? 'left' : 'right');
-            else if (key !== Qt.Key_Up) return false;
+            else if (key !== Qt.Key_Left && key !== Qt.Key_Right && key !== Qt.Key_Up) return false;
             return true;
         }
         if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); var t = tileAt(selected); if (t) t.land(); return true; }
@@ -450,10 +448,8 @@ Item {
         var c;
         if (key === Qt.Key_Left) {
             if (card > 0) { card--; render(); c = cardRepeater.itemAt(card); if (c) { c.kick(-1); c.land(); } }
-            else { c = cardRepeater.itemAt(card); if (c) c.bump('left'); }
         } else if (key === Qt.Key_Right) {
             if (card < n - 1) { card++; render(); c = cardRepeater.itemAt(card); if (c) { c.kick(1); c.land(); } }
-            else { c = cardRepeater.itemAt(card); if (c) c.bump('right'); }
         } else if (key !== Qt.Key_Up) return false;
         return true;
     }
@@ -592,7 +588,7 @@ Item {
         render();
     }
     function startEditing() {
-        if (!Cat.movable(apps[selected])) { bumpTile(selected, 'up'); return; }
+        if (!Cat.movable(apps[selected])) return;
         editing = true;
         shelfTimer.stop();
         if (shelfApp !== selected) {
@@ -610,14 +606,14 @@ Item {
     }
     function editKey(key, back) {
         if (back) { finishEditing(); return true; }
-        var col = selected % cols, to = -1, dir = '';
-        if (key === Qt.Key_Left) { dir = 'left'; if (col > 0) to = selected - 1; }
-        else if (key === Qt.Key_Right) { dir = 'right'; if (col < cols - 1 && selected + 1 < apps.length) to = selected + 1; }
-        else if (key === Qt.Key_Up) { dir = 'up'; if (selected >= cols) to = selected - cols; }
-        else if (key === Qt.Key_Down) { dir = 'down'; if (row(selected) < row(apps.length - 1)) to = Math.min(selected + cols, apps.length - 1); }
+        var col = selected % cols, to = -1;
+        if (key === Qt.Key_Left) { if (col > 0) to = selected - 1; }
+        else if (key === Qt.Key_Right) { if (col < cols - 1 && selected + 1 < apps.length) to = selected + 1; }
+        else if (key === Qt.Key_Up) { if (selected >= cols) to = selected - cols; }
+        else if (key === Qt.Key_Down) { if (row(selected) < row(apps.length - 1)) to = Math.min(selected + cols, apps.length - 1); }
         else return false;
         if (to >= 0 && !Cat.movable(apps[to])) to = -1;
-        if (to < 0) { bumpTile(selected, dir); return true; }
+        if (to < 0) return true;
         var list = apps.slice();
         list.splice(to, 0, list.splice(selected, 1)[0]);
         apps = list;
@@ -888,8 +884,7 @@ Item {
             if (settings.stack.length > 1) { settings.stack.pop(); refreshSettings(); } else closeSettings();
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             var to = level.index + (key === Qt.Key_Up ? -1 : 1);
-            if (to < 0 || to >= n) settingsView.bump(key === Qt.Key_Up ? 'up' : 'down');
-            else { level.index = to; settingsView.index = to; }
+            if (to >= 0 && to < n) { level.index = to; settingsView.index = to; }
         } else if (isOk(key)) {
             var info = settingsView.page.rows[level.index];
             if (!info) return true;
@@ -901,7 +896,6 @@ Item {
             }
             else if (info.act) info.act();
             else if (info.step) info.step(1);
-            else settingsView.bump('right');
         } else if (key === Qt.Key_Left || key === Qt.Key_Right) {
             // Rows with a list of choices (Streaming Region, Suggestion Language) also step back and forth.
             var row = settingsView.page.rows[level.index];
@@ -1008,7 +1002,6 @@ Item {
             }
             if (repeat && Date.now() - lastMove < repeatMs) return true;
             if (editing) editKey(key, false);
-            else if (key === Qt.Key_Up && row(selected) === 0) bumpTile(selected, 'up');
             else if (key === Qt.Key_Left) move(-1, 0);
             else if (key === Qt.Key_Right) move(1, 0);
             else if (key === Qt.Key_Up) move(0, -1);

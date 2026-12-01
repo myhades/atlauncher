@@ -13,21 +13,13 @@ Item {
 
     function kick(dx) { kickAnim.dir = dx < 0 ? -1 : 1; kickAnim.restart(); }
     function land() { }
-    function bump(direction) { bumpAnim.dx = direction === 'left' ? -8 : 8; bumpAnim.restart(); }
 
     transform: [
-        Translate { id: bumpT },
         Translate { y: card.focused ? -4 : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
     scale: pressed ? 1.035 : focused ? 1.06 : 1
     Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
 
-    SequentialAnimation {
-        id: bumpAnim
-        property real dx: 0
-        NumberAnimation { target: bumpT; property: 'x'; to: bumpAnim.dx; duration: 112; easing.type: Easing.OutCubic }
-        NumberAnimation { target: bumpT; property: 'x'; to: 0; duration: 168; easing.type: Easing.OutCubic }
-    }
 
     Shadow {
         shapeW: card.width
