@@ -14,6 +14,15 @@ Item {
     property string parentTitle: ''
     property int index: 0
     readonly property var row: page.rows[index] || ({})
+    readonly property var rowOffsets: {
+        var offsets = [], y = 0;
+        for (var i = 0; i < page.rows.length; i++) {
+            if (page.rows[i].group) y += 58;
+            offsets.push(y);
+            y += pitch;
+        }
+        return offsets;
+    }
     readonly property int pitch: 84
     readonly property int visibleRows: 10
 
@@ -105,9 +114,21 @@ Item {
         clip: true
         Item {
             id: track
-            y: 12 - Math.max(0, Math.min(view.index - view.visibleRows + 3, view.page.rows.length - view.visibleRows)) * view.pitch
+            readonly property real last: view.rowOffsets[view.rowOffsets.length - 1] || 0
+            y: 12 - Math.max(0, Math.min((view.rowOffsets[view.index] || 0) - 580, last + 100 - parent.height))
             width: parent.width
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
+            Repeater {
+                model: view.page.rows.length
+                delegate: Text {
+                    readonly property string heading: (view.page.rows[index] || {}).group || ''
+                    visible: !!heading
+                    x: 48; y: (view.rowOffsets[index] || 0) - 46
+                    text: heading.toUpperCase()
+                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 26
+                    color: '#a2a4a9'
+                }
+            }
             Repeater {
                 id: rows
                 model: view.page.rows.length
@@ -115,7 +136,7 @@ Item {
                     id: rowItem
                     readonly property var info: view.page.rows[index] || ({})
                     readonly property bool focused: index === view.index
-                    x: 14; y: index * view.pitch; width: 920; height: 70
+                    x: 14; y: view.rowOffsets[index] || 0; width: 920; height: 70
                     z: focused ? 1 : 0
                     function bump(direction) { bumpAnim.dx = direction === 'right' ? 6 : 0; bumpAnim.dy = direction === 'up' ? -6 : direction === 'down' ? 6 : 0; bumpAnim.restart(); }
                     function pressAnim() { pressSeq.restart(); }
