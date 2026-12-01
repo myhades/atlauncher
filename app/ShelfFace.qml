@@ -17,15 +17,14 @@ PosterViewport {
     visible: opacity > 0 && !!pictureLayer && pictureLayer.visible
     enabled: active
     Behavior on faceOpacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
-    signal cardHovered(int cardIndex)
-    signal cardClicked(int cardIndex)
-    property point lastHoverPosition: Qt.point(-1, -1)
-    function hoverCard(index, area) {
-        var point = area.mapToItem(homeView, area.mouseX, area.mouseY);
-        if (homeView.mode === 'shelf' && Math.abs(point.x - lastHoverPosition.x) < 1 &&
-                Math.abs(point.y - lastHoverPosition.y) < 1) return;
-        lastHoverPosition = point;
-        cardHovered(index);
+    function cardAt(area, x, y) {
+        for (var i = 0; i < cards.count; ++i) {
+            var card = cards.itemAt(i);
+            if (!card) continue;
+            var point = card.mapFromItem(area, x, y);
+            if (card.contains(point)) return i;
+        }
+        return -1;
     }
 
     readonly property int followedCard: active && wall && homeView.selected === homeView.shelfApp &&
@@ -114,13 +113,6 @@ PosterViewport {
                 readyTexture: face.homeView.wallTexture(face.scene.slot, index, modelData.card)
                 focused: homeView.mode === 'shelf' && index === face.followedCard
                 pressed: focused && homeView.pressTarget === 'card'
-                MouseArea {
-                    id: pointer
-                    anchors.fill: parent; hoverEnabled: homeView.pointerEnabled
-                    onEntered: if (homeView.pointerLive) face.hoverCard(index, pointer)
-                    onPositionChanged: { homeView.pointerLive = true; face.hoverCard(index, pointer); }
-                    onClicked: face.cardClicked(index)
-                }
             }
         }
     }

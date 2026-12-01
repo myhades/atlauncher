@@ -23,7 +23,7 @@ const scenes = [];
 const timer = {running:false, restart(){this.running=true;}, stop(){this.running=false;}};
 const home = loadMethods('Home.qml', ['itemsOf','firstPicture','pictureReady','armReveal','showReadyPicture','commitShelf','followFocus'], {
     apps, tmdbItems:items, cols:6, prefs:{}, firstPictures:{itemAt:i => [movie,null,wall][i]},
-    Image:{Ready:1}, selected:0, shelfApp:0, appView:false, revealedId:'', page:0, card:0,
+    Image:{Ready:1}, selected:0, shelfApp:0, revealedId:'', page:0, card:0,
     shelfTimer:{...timer}, revealTimer:{...timer}, render(){scenes.push(home.revealedId);}
 });
 home.commitShelf();
@@ -44,6 +44,20 @@ home.tmdbItems.movie=[{backdrop:'new.jpg'}]; home.armReveal();
 assert.equal(home.revealedId,''); // An old ready image cannot satisfy a refreshed recommendation.
 home.prefs.tmdbOff=true; home.armReveal();
 assert(!home.revealTimer.running);
+
+// Up has a destination only when the selected app has presented interactive artwork.
+const navigation = loadMethods('Home.qml', ['enterShelf'], {
+    selected: 0, shelfApp: 0, interactiveShelf: 'none', mode: 'home', pill: 1,
+    setMode(next) { navigation.mode = next; }, render() {}
+});
+navigation.enterShelf();
+assert.equal(navigation.mode, 'home');
+for (const style of ['row', 'carousel']) {
+    Object.assign(navigation, {interactiveShelf: style, mode: 'home'});
+    navigation.enterShelf();
+    assert.equal(navigation.mode, 'shelf');
+    assert.equal(navigation.pill, 0);
+}
 
 // Reuse the ready visible cards only while they still refer to the same recommendation.
 const second = {source:'second.jpg',status:1};

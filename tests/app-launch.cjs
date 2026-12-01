@@ -29,7 +29,7 @@ c.launch({id: 'settings'});
 assert.equal(launched.local, true);
 
 Object.assign(c, {mode: 'shelf', style: 'carousel', apps: [{id: 'netflix'}],
-    shelfApp: 0, appView: false, pill: 1, pressTarget: '', pressTimer: {restart() {}}});
+    shelfApp: 0, pill: 1, pressTarget: '', pressTimer: {restart() {}}});
 vm.runInContext(fn('press'), c);
 c.shownScene = {appId: 'amazon', item: {name: 'Old title'}};
 c.press();

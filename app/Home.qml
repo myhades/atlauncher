@@ -62,10 +62,9 @@ Item {
     property int page: 0
     property int card: 0
     property int pill: 0
-    property bool appView: false
     property bool visualEdit: false
     property bool editing: false
-    property string style: 'none'       // none | carousel | row | app (what the Top Shelf shows now)
+    property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
     property var tmdbItems: ({})
     property string revealedId: ''
     property bool tmdbAsked: false
@@ -87,7 +86,7 @@ Item {
 
     readonly property int focusIndex: mode === 'shelf' ? -1 : selected
     readonly property bool grid: mode === 'grid'
-    readonly property bool carouselFull: mode === 'shelf' && (style === 'carousel' || style === 'app')
+    readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
     property real gridProgress: grid ? 1 : 0
     Behavior on gridProgress {
@@ -108,7 +107,9 @@ Item {
     Behavior on shelfShift { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
-    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown && !confirmDialog.blocking
+    readonly property string interactiveShelf: selected === shelfApp && row(selected) === 0 && shownScene &&
+        apps[selected] && shownScene.appId === apps[selected].id && shownScene.item && shownScene.style === style ? style : 'none'
+    readonly property bool statusShown: (mode === 'home' || (mode === 'shelf' && style === 'row')) && !menuApp && !settings.open && !folderGrid.shown && !confirmDialog.blocking
 
     function row(i) { return Math.floor(i / cols); }
 
@@ -316,12 +317,12 @@ Item {
         }
     }
     function showReadyPicture(index) {
-        if (index < 0 || index !== shelfApp || selected !== index || appView || !pictureReady(index)) return;
+        if (index < 0 || index !== shelfApp || selected !== index || !pictureReady(index)) return;
         var id = apps[index].id;
         if (revealedId !== id) { revealedId = id; render(true); }
     }
     function reveal(index) {
-        if (index !== shelfApp || !apps[index] || prefs.tmdbOff || appView) return;
+        if (index !== shelfApp || !apps[index] || prefs.tmdbOff) return;
         if (!tmdbAsked && tmdbKey) { tmdbAsked = true; if (!cacheFresh) refreshTmdb(); }
         showReadyPicture(index);
     }
@@ -379,11 +380,8 @@ Item {
 
     // Apply the derived state: the Top Shelf style, the scene, the carousel timer.
     function render(fresh, turn) {
-        var st = mode === 'shelf' && appView ? 'app' : styleOf(shelfApp);
-        if (st === 'none' && mode === 'shelf') { mode = 'home'; }
-        if (mode !== 'shelf') appView = false;
-        st = mode === 'shelf' && appView ? 'app' : styleOf(shelfApp);
-        style = st;
+        style = styleOf(shelfApp);
+        if (style === 'none' && mode === 'shelf') setMode('home');
         if (fresh) rev++;
         scheduleCarousel();
         if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) {
@@ -455,7 +453,7 @@ Item {
         var app = mode === 'shelf' ? apps[shelfApp] : apps[selected];
         if (!app || app.gap) return;
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
-        pressTarget = mode === 'shelf' ? (appView ? 'open' : style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
+        pressTarget = mode === 'shelf' ? (style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
         pressTimer.app = app;
         pressTimer.restart();
     }
@@ -487,36 +485,14 @@ Item {
     }
     function enterShelf() {
         if (shelfApp !== selected) commitShelf();
-        if (styleOf(selected) === 'none') { openAppView(); return; }
+        if (interactiveShelf !== 'row' && interactiveShelf !== 'carousel') return;
         pill = 0;
         setMode('shelf');
-        render();
-    }
-    // Up on a Dock app whose splash is showing: its name and Open take the screen; its shows don't replace the
-    // splash while this is up.
-    function openAppView() {
-        shelfTimer.stop();
-        revealTimer.stop();
-        if (shelfApp !== selected) { shelfApp = selected; page = 0; card = 0; }
-        revealedId = '';
-        appView = true;
-        setMode('shelf');
-        render();
-    }
-    function closeAppView() {
-        appView = false;
-        setMode('home');
-        armReveal();
         render();
     }
 
     function shelfKey(key, back) {
         var n = itemsOf(shelfApp).length;
-        if (appView) {
-            if (key === Qt.Key_Down || back) closeAppView();
-            else if (key !== Qt.Key_Left && key !== Qt.Key_Right && key !== Qt.Key_Up) return false;
-            return true;
-        }
         if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); return true; }
         if (styleOf(shelfApp) === 'carousel') {
             if (key === Qt.Key_Left) { if (pill > 0) pill = 0; else if (n > 1) { turnPage(-1, false); return true; } }
@@ -974,7 +950,7 @@ Item {
         return -1;
     }
     function openAt(index) {
-        selected = index; shelfApp = index; page = 0; card = 0; pill = 0; appView = false;
+        selected = index; shelfApp = index; page = 0; card = 0; pill = 0;
         armReveal();
         setMode(row(index) > 0 ? 'grid' : 'home');
         render();
@@ -1286,7 +1262,7 @@ Item {
             y: 1080 - 454; width: 1920; height: 454; opacity: homeLayer.scrimAmount
             gradient: Gradient { GradientStop { position: 0; color: 'transparent' } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.34) } }
         }
-        // Full-screen carousel / app view: darken the left for the title and buttons.
+        // Full-screen carousel: darken the left for the title and buttons.
         Item {
             width: 1190; height: 1080
             opacity: home.carouselFull ? 1 : 0
@@ -1430,24 +1406,33 @@ Item {
             }
             Image { visible: false; asynchronous: true; source: modelData; sourceSize: backdrop.artSize; fillMode: Image.PreserveAspectCrop }
         }
-        // The chevron rides with the Dock (it sits just above it), and leaves quickly: fixed in place during a slow fade
-        // it hung over the grid as the Dock slid up past it.
-        Glyph {
-            id: chevron
-            readonly property bool on: home.mode === 'home' && home.style !== 'row'
-            x: 937; y: 750 + home.dockShift; width: 46; height: 46
-            name: 'chevron-up'
-            symbolScale: 0.9
+        Column {
+            id: shelfHint
+            z: 0.5
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: home.barY - 69 + home.dockShift
+            spacing: 5
+            readonly property bool on: home.mode === 'home' && home.interactiveShelf === 'carousel' &&
+                home.statusShown && !home.visualEdit
             opacity: on ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: chevron.on ? 300 : 120 } }
-        }
-
-        // Magic Remote: clicking the show art above the Dock opens the full-screen carousel (or the app view), like Up.
-        MouseArea {
-            width: 1920; height: 770
-            enabled: home.mode === 'home' && home.style !== 'row' && !home.editing
-            onClicked: home.enterShelf()
+            Behavior on opacity { NumberAnimation { duration: shelfHint.on ? 240 : 100 } }
+            Canvas {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 54; height: 21
+                onPaint: {
+                    var ctx = getContext('2d');
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.strokeStyle = 'rgba(255,255,255,0.74)';
+                    ctx.beginPath(); ctx.moveTo(3, 14); ctx.lineTo(27, 5); ctx.lineTo(51, 14); ctx.stroke();
+                }
+            }
+            Text {
+                text: Ui.text('Swipe up for full screen')
+                font.family: Style.face(text); font.pixelSize: 22; font.weight: Font.DemiBold
+                color: Qt.rgba(1, 1, 1, 0.72)
+            }
         }
 
         Item {
@@ -1472,15 +1457,40 @@ Item {
                 id: faces; model: 2
                 ShelfFace {
                     homeView: home
-                    onCardHovered: {
-                        if ((home.mode !== 'shelf' || home.card !== cardIndex) && home.selected === home.shelfApp &&
-                                !home.editing && !home.menuApp && !home.settingsOpenNow() &&
-                                (home.mode === 'shelf' || Date.now() > home.pointerLockUntil)) {
-                            home.card = cardIndex; home.setMode('shelf'); home.render();
-                        }
-                    }
-                    onCardClicked: { home.card = cardIndex; home.setMode('shelf'); home.render(); home.press(); }
                 }
+            }
+            function cardAt(area, x, y) {
+                var face = current >= 0 ? faces.itemAt(current) : null;
+                return face && face.visible && face.wall ? face.cardAt(area, x, y) : -1;
+            }
+        }
+
+        // A stationary pointer must not acquire a card when a new wall slides underneath it.
+        MouseArea {
+            id: shelfPointer
+            width: home.width; height: 770
+            enabled: (home.mode === 'home' || (home.mode === 'shelf' && home.style === 'row')) &&
+                !home.menuApp && !home.settingsOpenNow() && !home.visualEdit
+            hoverEnabled: home.pointerEnabled
+            property point last: Qt.point(-1, -1)
+            onEntered: last = Qt.point(mouseX, mouseY)
+            onExited: last = Qt.point(-1, -1)
+            onPositionChanged: {
+                var moved = last.x >= 0 && (mouse.x !== last.x || mouse.y !== last.y);
+                last = Qt.point(mouse.x, mouse.y);
+                if (moved && home.interactiveShelf === 'row') selectCard(mouse.x, mouse.y);
+            }
+            function selectCard(x, y) {
+                var index = shelfFaces.cardAt(shelfPointer, x, y);
+                if (index < 0) return false;
+                if (home.mode !== 'shelf' || index !== home.card) {
+                    home.card = index; home.setMode('shelf'); home.render();
+                }
+                return true;
+            }
+            onClicked: {
+                if (home.interactiveShelf === 'carousel') home.enterShelf();
+                else if (home.interactiveShelf === 'row' && selectCard(mouse.x, mouse.y)) home.press();
             }
         }
 
@@ -1543,29 +1553,6 @@ Item {
                         }
                     }
                 }
-            }
-        }
-
-        // ---- App view: the app's name and Open ----
-        Column {
-            x: 90
-            y: 1080 - 120 - height
-            readonly property bool on: home.mode === 'shelf' && home.style === 'app'
-            opacity: on ? 1 : 0
-            visible: opacity > 0
-            transform: Translate { y: parent.on ? 0 : 30; Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            Text {
-                width: 900
-                elide: Text.ElideRight
-                text: Ui.appName(home.apps[home.shelfApp])
-                font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 76
-                color: 'white'
-            }
-            Item { width: 1; height: 34 }
-            Pill {
-                id: openPill; label: Ui.text('Open'); focused: home.style === 'app'; pressed: home.pressTarget === 'open'
-                MouseArea { anchors.fill: parent; onClicked: if (home.mode === 'shelf' && home.appView) home.press() }
             }
         }
 

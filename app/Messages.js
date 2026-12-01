@@ -7,6 +7,7 @@ var entries = {
     "Could not restart into LG Home.": ["Neustart mit LG Home fehlgeschlagen.", "无法重启至 LG 主页。", "無法重新啟動至 LG 主畫面。"],
     "Settings": ["Einstellungen", "设置", "設定"],
     "Apps": ["Apps", "应用", "應用"],
+    "Swipe up for full screen": ["Für Vollbild nach oben streichen", "向上轻扫以全屏显示", "向上滑動以全螢幕顯示"],
     "Top Shelf": ["Top Shelf", "顶部展示区", "頂部展示區"],
     "Appearance": ["Darstellung", "外观", "外觀"],
     "Launcher Preferences": ["Launcher-Einstellungen", "启动器偏好设置", "啟動器偏好設定"],
