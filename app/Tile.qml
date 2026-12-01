@@ -108,9 +108,7 @@ Item {
     }
     // Both shadows are carried by the scaling tile. Begin lighting on the first focus frame.
     readonly property real scaleLight: Math.min(1, Math.max(0, (scale - 1) / (focusScale - 1)))
-    property real menuLight: menuSelected || suppressLabel ? 0 : 1
-    Behavior on menuLight { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
-    readonly property real outerLight: scaleLight * menuLight
+    readonly property real focusLight: menuSelected || suppressLabel ? 0 : scaleLight
 
     // tvOS 27: the focused icon glows in its average colour (Glow, from a 4x4 copy of the icon), evenly on every
     // side, over a lighter drop shadow. Only the focused tile draws it.
@@ -129,7 +127,7 @@ Item {
         shapeW: tile.width
         shapeH: tile.height
         strength: 0.35
-        opacity: tile.outerLight
+        opacity: tile.focusLight
         visible: opacity > 0
     }
     Shadow {
@@ -139,7 +137,7 @@ Item {
         blur: 40
         dy: 22
         strength: 0.32
-        opacity: tile.outerLight
+        opacity: tile.focusLight
         visible: opacity > 0
     }
 
@@ -181,8 +179,7 @@ Item {
             visible: !!tile.app.tile && !tile.symbolTile
             source: tile.app.tile || ''
             radius: 28
-            lit: tile.focused ? 1 : 0
-            Behavior on lit { NumberAnimation { duration: 250 } }
+            lit: tile.focusLight
         }
         Rectangle {
             anchors.fill: parent
@@ -197,8 +194,7 @@ Item {
             TileLight {
                 anchors.fill: parent
                 radius: 28
-                lit: tile.focused ? 1 : 0
-                Behavior on lit { NumberAnimation { duration: 250 } }
+                lit: tile.focusLight
             }
         }
         // The app's own icon, scaled up on its own edge colour (IconTile; size from Settings > Appearance).
@@ -209,8 +205,7 @@ Item {
             color: tile.app.color || '#3a3c46'
             iconScale: tile.iconScale
             radius: 28
-            lit: tile.focused ? 1 : 0
-            Behavior on lit { NumberAnimation { duration: 250 } }
+            lit: tile.focusLight
         }
         // No icon (some LG system apps, or the desktop preview): its name on its colour.
         Rectangle {
@@ -247,8 +242,7 @@ Item {
             TileLight {
                 anchors.fill: parent
                 radius: 28
-                lit: tile.focused ? 1 : 0
-                Behavior on lit { NumberAnimation { duration: 250 } }
+                lit: tile.focusLight
             }
         }
     }

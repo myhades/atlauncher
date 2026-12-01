@@ -57,7 +57,6 @@ Item {
         alternateTexture: card.readyTexture
         source: card.readyTexture ? '' : card.item.card || ''
         lit: card.focusAmount
-        posterLight: card.focusAmount
     }
 
     Text {
