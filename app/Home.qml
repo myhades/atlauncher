@@ -169,7 +169,12 @@ Item {
     }
 
     function launch(app) {
-        if (app.folder) { folderGrid.open(app); return; }
+        if (app.folder) {
+            var tile = tileAt(selected);
+            var origin = tile ? tile.mapToItem(home, tile.width / 2, tile.height / 2) : Qt.point(width / 2, height / 2);
+            folderGrid.open(app, origin);
+            return;
+        }
         if (app.id === Cat.SETTINGS_ID) {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {

@@ -2,8 +2,8 @@ import QtQuick 2.9
 import "."
 
 /* An app icon: depth, never outlines. Focus lifts and scales it 1.2 with a spring, tilts it toward the move (kick),
-   and lights its rim from above as tvOS does (RoundedImage); a bump nudges it when there is nowhere to go; in edit mode the others
-   jiggle. Curated apps use icons/<id>.png; others their own webOS icon on their brand colour. */
+   and lights its rim from above as tvOS does (RoundedImage); a bump nudges it when there is nowhere to go; in edit mode the selected tile
+   jiggles. Curated apps use icons/<id>.png; others their own webOS icon on their brand colour. */
 Item {
     id: tile
     width: 250
@@ -60,13 +60,13 @@ Item {
         }
     }
 
-    // Edit mode: the others jiggle, each out of step.
+    // Only the selected tile moves in edit mode.
     property real jiggle: 0
     rotation: jiggle
     SequentialAnimation on jiggle {
         running: tile.editing && tile.focused
         loops: Animation.Infinite
-        
+
         SequentialAnimation {
             loops: Animation.Infinite
             NumberAnimation { from: -1.3; to: 1.3; duration: 260; easing.type: Easing.InOutQuad }
@@ -200,7 +200,7 @@ Item {
             visible: !tile.app.tile && !tile.app.gap && !tile.app.icon
             radius: 28
             antialiasing: true
-            color: tile.app.color || '#3a3c46'
+            color: tile.app.folder ? '#bd566072' : tile.app.color || '#3a3c46'
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 32
@@ -215,12 +215,12 @@ Item {
             }
             Grid {
                 visible: !!tile.app.folder
-                anchors.centerIn: parent
-                columns: 2; spacing: 6
+                x: 22; y: 20
+                columns: 4; spacing: 6
                 Repeater {
-                    model: tile.app.folder ? tile.app.members.slice(0, 4) : []
+                    model: tile.app.folder ? tile.app.members.slice(0, 12) : []
                     delegate: Rectangle {
-                        width: 74; height: 44; radius: 7; color: modelData.color || '#4b4b52'
+                        width: 47; height: 29; radius: 5; color: modelData.color || '#4b4b52'
                         Image { anchors.fill: parent; source: modelData.tile || modelData.icon || ''; fillMode: Image.PreserveAspectFit }
                         Text { anchors.centerIn: parent; visible: !modelData.tile && !modelData.icon; color: 'white'; text: modelData.name.slice(0, 1) }
                     }

@@ -14,7 +14,11 @@ Item {
     signal launchMember(var member)
     signal renameRequested()
     signal manageRequested()
-    function open(item) { folderId = item.id; selected = 0; shown = true; }
+    property point origin
+    function open(item, point) {
+        origin = point || Qt.point(width / 2, height / 2);
+        folderId = item.id; selected = 0; shown = true;
+    }
     function activate() {
         if (selected < 0) renameRequested();
         else if (members[selected]) launchMember(members[selected]);
@@ -39,18 +43,24 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 285; easing.type: Easing.InOutQuad } }
     Loader {
         anchors.fill: parent; active: grid.visible
-        sourceComponent: Component { FastBlur { source: grid.backgroundItem; radius: 32; cached: true } }
+        sourceComponent: Component { FastBlur { source: grid.backgroundItem; radius: 40; cached: true } }
     }
-    Rectangle { anchors.fill: parent; color: '#8c181b22' }
+    Rectangle { anchors.fill: parent; color: '#55212833' }
     MouseArea {
         anchors.fill: parent; onClicked: grid.shown = false
         onWheel: { grid.navigate(wheel.angleDelta.y < 0 ? Qt.Key_Down : Qt.Key_Up); wheel.accepted = true; }
     }
     Rectangle {
-        x: 320; y: 104; width: 1280; height: 870; radius: 36; color: '#ed30343c'
+        id: panel
+        x: 320; y: 212; width: 1280; height: 710; radius: 40; color: '#93444c59'
+        border.width: 1; border.color: '#45ffffff'
+        transform: Scale {
+            origin.x: grid.origin.x - panel.x; origin.y: grid.origin.y - panel.y
+            xScale: 0.55 + 0.45 * grid.opacity; yScale: xScale
+        }
         MouseArea { anchors.fill: parent }
         Rectangle {
-            x: 64; y: 44; width: Math.min(1120, heading.implicitWidth + 52); height: 72; radius: 17
+            anchors.horizontalCenter: parent.horizontalCenter; y: -96; width: Math.min(1120, heading.implicitWidth + 52); height: 72; radius: 17
             color: grid.selected < 0 ? '#eceff3' : 'transparent'
             Text {
                 id: heading; anchors.centerIn: parent; width: Math.min(1060, implicitWidth)
@@ -61,7 +71,7 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: grid.renameRequested() }
         }
         Item {
-            x: 52; y: 155; width: 1176; height: 680; clip: true
+            x: 52; y: 32; width: 1176; height: 658; clip: true
             Item {
                 width: parent.width
                 y: 22 - Math.max(0, Math.floor(grid.selected / grid.columns) - 2) * 214
