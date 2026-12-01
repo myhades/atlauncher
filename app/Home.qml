@@ -1669,10 +1669,17 @@ Item {
                         home.openAppMenu();
                     }
                     property point last: Qt.point(-1, -1)
+                    function screenPoint(x, y) {
+                        var p = mapToItem(null, x, y);
+                        return Qt.point(Math.round(p.x), Math.round(p.y));
+                    }
+                    onEntered: last = screenPoint(mouseX, mouseY)
+                    onExited: last = Qt.point(-1, -1)
                     onPositionChanged: {
-                        var g = mapToItem(null, mouse.x, mouse.y);
-                        if (g.x === last.x && g.y === last.y) return;
+                        var g = screenPoint(mouse.x, mouse.y);
+                        var moved = last.x >= 0 && (g.x !== last.x || g.y !== last.y);
                         last = g;
+                        if (!moved) return;
                         home.touchEditTimer();
                         home.pointerLive = true;
                         if (!home.editing && !home.menuApp && !home.restoringMenuFocus && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
