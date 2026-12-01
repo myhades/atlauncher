@@ -1122,8 +1122,8 @@ Item {
             var overlap = appMenu.width * 0.10;
             var side = appMenu.x + appMenu.width - overlap;
             var x = Math.min(side, width - 24 - folderMenu.width);
-            var rowY = appMenu.y + appMenu.pad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
-            var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY - folderMenu.pad - folderMenu.rowH / 2));
+            var rowY = appMenu.y + appMenu.verticalPad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
+            var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY + 6 - folderMenu.verticalPad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
         } else if (row.id === 'manage') {
             closeMenu(); openPage(app.id);

@@ -50,11 +50,12 @@ Item {
 
     // Concentric corners: the panel's radius is the focus pill's (rowH / 2) plus the gap around it (pad), so the pill
     // sits in the panel with an even margin, as on tvOS.
-    readonly property int rowH: 74
+    readonly property int rowH: 66
+    readonly property int verticalPad: 19
     readonly property int pad: 16
     readonly property real radius: rowH / 2 + pad
-    width: 460
-    height: pad * 2 + Math.min(rows.length, 10) * rowH
+    width: primary ? 460 : 438
+    height: verticalPad * 2 + Math.min(rows.length, 10) * rowH
 
     signal activated(int row)
     signal hovered(int row)
@@ -126,7 +127,7 @@ Item {
         clip: menu.primary && menu.exposed < 1
         Column {
             x: menu.pad
-            y: menu.pad
+            y: menu.verticalPad
             width: menu.width - 2 * menu.pad
             Repeater {
                 model: Math.min(10, menu.rows.length)
@@ -147,16 +148,16 @@ Item {
                         Rectangle {
                             anchors.centerIn: parent
                             width: parent.width
-                            height: menu.rowH - 8 + 6.5 * rowItem.lift
+                            height: menu.rowH + 6.5 * rowItem.lift
                             radius: height / 2
                             antialiasing: true
                             color: rowItem.info.red ? '#ff2039' : 'white'
                             opacity: rowItem.focused ? 1 : rowItem.selected ? 0.12 : 0
                         }
                         Row {
-                            x: 26
+                            x: 14
                             height: parent.height
-                            spacing: 18
+                            spacing: 12
                             // Reserve the parent menu icon column for Move to.
                             Item { visible: rowItem.info.id === 'move'; width: 40; height: 1 }
                             Glyph {
@@ -196,13 +197,13 @@ Item {
                                 width: menu.width - 148; elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: rowItem.info.label || ''
-                                font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
+                                font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 25
                                 color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
                         }
                         Text {
                             anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                            visible: rowItem.info.id === 'move'; text: '›'; font.pixelSize: 38
+                            visible: rowItem.info.id === 'move'; text: '›'; font.pixelSize: 30
                             color: rowItem.focused ? '#1c1c1e' : 'white'
                         }
                     }
