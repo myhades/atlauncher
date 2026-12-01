@@ -43,7 +43,9 @@ Window {
         active: false
         width: 1920; height: 1080
         anchors.centerIn: parent
-        scale: Math.min(win.targetWidth / width, win.width / width, win.height / height)
+        anchors.alignWhenCentered: false
+        clip: true
+        scale: Math.min(win.width / width, win.height / height)
         focus: true
         sourceComponent: Component {
             Home {
