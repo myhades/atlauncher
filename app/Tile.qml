@@ -41,24 +41,50 @@ Item {
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
-    scale: pressed ? 1.09 : focused ? 1.2 : 1
-    Behavior on scale {
-        NumberAnimation {
-            duration: tile.pressed ? 100 : 250
-            easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1]
+    // One owner for scale. Retarget from the value currently on screen, including mid-flight reversals.
+    readonly property string pose: menuSelected ? "menu" : holding ? "held" : pressed ? "pressed" : focused ? "focus" : "rest"
+    readonly property real focusScale: 1.22
+    function poseScale() {
+        switch (pose) {
+        case "menu": return 1.188;
+        case "held": return 1.109;
+        case "pressed": return 1.09;
+        case "focus": return focusScale;
+        default: return 1;
         }
     }
-    states: [
-        State { name: "menu"; when: tile.menuSelected; PropertyChanges { target: tile; scale: 1.17 } },
-        State { name: "held"; when: tile.holding && !tile.menuSelected; PropertyChanges { target: tile; scale: 1.09 } }
-    ]
-    transitions: [
-        Transition { to: "held"; NumberAnimation { property: "scale"; duration: 305; easing.type: Easing.OutCubic } },
-        Transition { to: "menu"; NumberAnimation {
-            property: "scale"; duration: 210; easing.type: Easing.Bezier
-            easing.bezierCurve: [0.18, 0.75, 0.34, 1.12, 1, 1]
-        } }
-    ]
+    property bool poseReady: false
+    Component.onCompleted: { scale = poseScale(); poseReady = true; }
+    onPoseChanged: {
+        if (!poseReady) return;
+        resize.stop();
+        resize.from = scale;
+        resize.to = poseScale();
+        resize.easing.type = Easing.Bezier;
+        switch (pose) {
+        case "held":
+            resize.duration = 305;
+            resize.easing.bezierCurve = [0.20, 0.48, 0.30, 1, 1, 1];
+            break;
+        case "menu":
+            resize.duration = 235;
+            resize.easing.bezierCurve = [0.12, 0.71, 0.29, 1.17, 1, 1];
+            break;
+        case "focus":
+            resize.duration = 245;
+            resize.easing.bezierCurve = [0.10, 0.04, 0.27, 1.08, 0.48, 1.07, 0.65, 1.06, 0.76, 1, 1, 1];
+            break;
+        case "pressed":
+            resize.duration = 100;
+            resize.easing.type = Easing.OutQuad;
+            break;
+        default:
+            resize.duration = 280;
+            resize.easing.bezierCurve = [0.25, 0.31, 0.27, 0.94, 1, 1];
+        }
+        resize.start();
+    }
+    NumberAnimation { id: resize; target: tile; property: "scale" }
 
     // Centre travel and roll have different phases. The second harmonic bends the return path.
     readonly property bool wiggling: editing && focused
@@ -246,7 +272,7 @@ Item {
         elide: Text.ElideRight
         property real menuFade: tile.menuSelected ? 0 : 1
         Behavior on menuFade { NumberAnimation { duration: 185 } }
-        readonly property real focusAmount: tile.holding || tile.menuSelected ? 1 : Math.max(0, Math.min(1, (tile.scale - 1) / 0.2))
+        readonly property real focusAmount: tile.holding || tile.menuSelected ? 1 : Math.max(0, Math.min(1, (tile.scale - 1) / (tile.focusScale - 1)))
         opacity: tile.inGrid ? menuFade * focusAmount : 0
         visible: opacity > 0
 
