@@ -80,7 +80,7 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: grid.renameRequested() }
         }
         Item {
-            x: 32; y: 32; width: parent.width - 64; height: 658; clip: true
+            x: 16; y: 32; width: parent.width - 32; height: parent.height - 48; clip: true
             Item {
                 width: parent.width
                 y: 22 - Math.max(0, Math.floor(grid.selected / grid.columns) - 2) * 214
@@ -88,7 +88,8 @@ Item {
                 Repeater {
                     model: grid.members
                     delegate: Tile {
-                        app: modelData; x: 22 + (index % grid.columns) * 286; y: Math.floor(index / grid.columns) * 214
+                        labelWidth: 308
+                        app: modelData; x: 38 + (index % grid.columns) * 286; y: Math.floor(index / grid.columns) * 214
                         focused: grid.selected === index; inGrid: true
                         MouseArea {
                             anchors.fill: parent; hoverEnabled: true

@@ -12,6 +12,7 @@ Item {
     property var app: ({})
     property bool focused: false
     property bool inGrid: false
+    property real labelWidth: width + 120
     property bool menuSelected: false
     property bool holding: false
     property bool pressed: false
@@ -258,8 +259,8 @@ Item {
 
     // Name: only under the focused icon, only in rows below the Dock (as on tvOS). Scaled with the tile.
     Text {
-        x: -60
-        width: tile.width + 120
+        x: (tile.width - width) / 2
+        width: tile.labelWidth
         transformOrigin: Item.Top
         scale: 1 / tile.scale
         y: tile.height + 19 / tile.scale
