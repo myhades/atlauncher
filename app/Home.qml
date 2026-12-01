@@ -103,6 +103,7 @@ Item {
     Behavior on shelfShift { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
+    readonly property bool statusShown: mode === 'home' && !menuApp && !settings.open && !folderGrid.shown
     readonly property real rowShade: style === 'row' && !grid ? 0.52 : 0
 
     function row(i) { return Math.floor(i / cols); }
@@ -1284,11 +1285,14 @@ Item {
             id: status
             x: 1920 - 50 - width
             y: 50
-            width: statusRow.width + 48
+            width: statusRow.width + (home.prefs.showAvatar !== false ? 28 : 40)
             height: 60
-            opacity: home.grid || home.carouselFull ? 0 : 1
+            property real exposure: home.statusShown ? 1 : 0
+            Behavior on exposure { NumberAnimation { duration: 245; easing.type: Easing.InOutQuad } }
+            transformOrigin: Item.Right
+            scale: 0.77 + 0.23 * exposure
+            opacity: exposure
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 300 } }
             Glass {
                 anchors.fill: parent
                 screenX: status.x
@@ -1302,13 +1306,13 @@ Item {
             }
             Row {
                 id: statusRow
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: home.prefs.showAvatar !== false ? 22 : 20
                 height: parent.height
-                spacing: 14
+                spacing: 12
                 Text {
                     id: clock
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 25
+                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 26
                     color: 'white'
                     function update() {
                         text = home.formatClock(new Date());
@@ -1318,14 +1322,14 @@ Item {
                 }
                 Rectangle {
                     visible: home.prefs.showAvatar !== false
-                    width: 42; height: 42; radius: 21
+                    width: 48; height: 48; radius: 24
                     anchors.verticalCenter: parent.verticalCenter
                     antialiasing: true
                     gradient: Gradient { GradientStop { position: 0; color: '#8e8e93' } GradientStop { position: 1; color: '#48484a' } }
                     Item {
-                        anchors.centerIn: parent; width: 28; height: 28; visible: !home.initial
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 1; width: 11; height: 11; radius: 6; color: '#eeeeef' }
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 15; width: 24; height: 12; radius: 6; color: '#eeeeef' }
+                        anchors.centerIn: parent; width: 32; height: 36; visible: !home.initial
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: 16; height: 17; radius: 8; color: '#eeeeef' }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 23; width: 30; height: 12; radius: 7; color: '#eeeeef' }
                     }
                     Text {
                         anchors.centerIn: parent
