@@ -276,6 +276,19 @@ Item {
     }
 
     // Without TMDB: your custom art, else the app's own splash, else its colours (resolved by Catalog.withArt).
+    property var layerCatalog: ({})
+    property int shelfDirection: 0
+    function readLayerCatalog() {
+        if (!onTv) return;
+        var request = new XMLHttpRequest();
+        request.onreadystatechange = function () {
+            if (request.readyState !== XMLHttpRequest.DONE || !request.responseText) return;
+            try { layerCatalog = JSON.parse(request.responseText); } catch (e) { return; }
+            updateApps();
+        };
+        request.open('GET', Cat.dataUrl('custom/layers/index.json'));
+        request.send();
+    }
     function staticItem(app) {
         var shelf = app.shelf || ['#3a3c46', '#0b0c0f'];
         return typeof shelf === 'string' ? { key: shelf, src: shelf } : { key: 'g:' + shelf.join(','), gradient: shelf };
@@ -285,6 +298,10 @@ Item {
         var app = apps[index], st = styleOf(index), items = itemsOf(index);
         var item = st === 'carousel' ? items[page % items.length] : st === 'row' ? items[Math.min(card, items.length - 1)] : null;
         if (!item) {
+            if (app.brand && index < cols && mode !== 'grid' && !app.customShelf) {
+                return { key: 'brand|' + app.id, brand: true, gradient: app.brand.colors, mark: app.brand.mark,
+                         direction: shelfDirection, item: null, style: st };
+            }
             var s = staticItem(app);
             return { key: s.key, src: s.src || '', gradient: s.gradient || null, item: null, style: st };
         }
@@ -338,6 +355,7 @@ Item {
 
     function focusTile(index, dx, dy) {
         if (index === selected && mode !== 'shelf') return;
+        shelfDirection = dy ? 0 : index > selected ? 1 : index < selected ? -1 : 0;
         selected = index;
         setMode(row(selected) > 0 ? 'grid' : 'home');
         render();
@@ -463,7 +481,7 @@ Item {
         var st = storeState();
         var hadSeen = !!st.seen;
         var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
-            sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders });
+            sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders, layers: prefs.layeredArtwork === false ? null : layerCatalog });
         if (installed && (st.seen || hadSeen)) Store.set('seen', st.seen);
         apps = r.apps;
         candidates = r.candidates;
@@ -718,6 +736,9 @@ Item {
             { label: 'App Store Icons', value: onOff(prefs.storeIcons !== false), glyph: 'apps',
               note: 'Use each app\u2019s Apple TV icon from the App Store (or its iPhone icon), fetched by the TV and kept on it. Off uses the icons LG apps come with.',
               act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
+            { label: 'Layered Artwork', value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
+              note: 'Use installed icon layers and brand transitions for supported apps.',
+              act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
             { label: 'Icon Size', value: iconSizes[iconSizeIndex].name, glyph: 'apps',
               note: 'How big each app\u2019s own icon is on its tile: Fill covers the tile, Small shows the whole icon on its own colour. Press OK to change.',
               act: function () { iconSizeIndex = (iconSizeIndex + 1) % iconSizes.length; setPref('iconSizeName', iconSizes[iconSizeIndex].name); refreshSettings(); } }
@@ -1098,8 +1119,44 @@ Item {
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         frostLevel: home.grid || home.style === 'row' || settings.open ? 1 : 0
         covered: settingsView.covering
-        onShown: home.shownScene = scene
+        onShown: { home.shownScene = scene; brandTitles.display(scene); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
+    }
+
+    Item {
+        id: brandTitles
+        anchors.fill: parent
+        visible: !settingsView.covering
+        property int current: -1
+        function display(scene) {
+            var old = current < 0 ? null : marks.itemAt(current);
+            if (old) old.active = false;
+            if (!scene || !scene.brand) return;
+            current = current === 0 ? 1 : 0;
+            var entering = marks.itemAt(current);
+            if (!entering) return;
+            entering.active = false;
+            entering.slide.stop();
+            entering.offset = 72 * scene.direction;
+            entering.source = scene.mark;
+            entering.active = true;
+            entering.slide.start();
+        }
+        Repeater {
+            id: marks
+            model: 2
+            delegate: Image {
+                id: mark
+                property bool active: false
+                property real offset: 0
+                property alias slide: motion
+                width: 780; height: 400; x: (1920 - width) / 2 + offset; y: 175
+                fillMode: Image.PreserveAspectFit; asynchronous: true; smooth: true
+                opacity: active && status === Image.Ready ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                NumberAnimation { id: motion; target: mark; property: 'offset'; to: 0; duration: 260; easing.type: Easing.OutCubic }
+            }
+        }
     }
 
     Item {
@@ -1627,6 +1684,7 @@ Item {
 
     // Start-up.
     Component.onCompleted: {
+        readLayerCatalog();
         loadProfile();
         loadTmdbKey();
         prefs = Store.get('prefs', {}) || {};

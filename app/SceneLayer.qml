@@ -13,6 +13,11 @@ Item {
     property string key: ''
     property string src: ''
     property var gradient: null
+    property bool animateColors: false
+    property color topColor: gradient ? gradient[0] : '#000'
+    property color bottomColor: gradient ? gradient[1] : '#000'
+    Behavior on topColor { enabled: layer.animateColors; ColorAnimation { duration: 260 } }
+    Behavior on bottomColor { enabled: layer.animateColors; ColorAnimation { duration: 260 } }
     // 0..1: how much of the frost covers the sharp art (the grid, the sectioned shelf, Settings).
     property real frostLevel: 0
     // Hide the sharp art (Settings covers everything; only the frost texture is needed).
@@ -44,8 +49,8 @@ Item {
         height: 108
         visible: !!layer.gradient
         gradient: Gradient {
-            GradientStop { position: 0; color: layer.gradient ? layer.gradient[0] : '#000' }
-            GradientStop { position: 0.78; color: layer.gradient ? layer.gradient[1] : '#000' }
+            GradientStop { position: 0; color: layer.topColor }
+            GradientStop { position: 0.78; color: layer.bottomColor }
         }
     }
     ShaderEffectSource { id: gradTex; sourceItem: gradSmall; hideSource: true; visible: false; smooth: true }

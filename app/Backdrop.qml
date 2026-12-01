@@ -26,8 +26,21 @@ Item {
     signal shown(var scene)
 
     function show(scene) {
-        if (shownScene && shownScene.key === scene.key && !pending) return;
+        if (shownScene && shownScene.key === scene.key) {
+            queued = null;
+            if (pending) { check.stop(); pending = null; back.visible = false; }
+            return;
+        }
         if (pending && pending.key === scene.key) return;
+        if (scene.brand && shownScene && shownScene.brand && !fade.running) {
+            check.stop(); pending = null; queued = null;
+            front.animateColors = true;
+            front.gradient = scene.gradient;
+            front.key = scene.key;
+            shownScene = scene;
+            shown(scene);
+            return;
+        }
         if (fade.running) { queued = shownScene && shownScene.key === scene.key ? null : scene; return; }
         queued = null;
         pending = scene;
@@ -35,6 +48,7 @@ Item {
         target.visible = true;
         target.opacity = 0;
         target.z = 0;
+        target.animateColors = false;
         target.key = scene.key;
         target.gradient = scene.gradient || null;
         target.src = scene.src || '';

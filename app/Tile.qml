@@ -126,9 +126,39 @@ Item {
             NumberAnimation { target: tilt; property: 'angle'; to: 0; duration: 234; easing.type: Easing.InOutQuad }
         }
 
+        Item {
+            id: planes
+            anchors.fill: parent
+            Repeater {
+                id: planeImages
+                model: tile.app.planes || []
+                delegate: Image {
+                    width: planes.width; height: planes.height
+                    x: index * tilt.angle * 0.42 * tilt.axis.y
+                    y: index * tilt.angle * 0.42 * tilt.axis.x
+                    source: modelData; sourceSize: Qt.size(500, 300)
+                    asynchronous: true; smooth: true
+                    onStatusChanged: planes.revision++
+                }
+            }
+            property int revision: 0
+            function ready() {
+                var observed = revision;
+                if (!planeImages.count) return false;
+                for (var i = 0; i < planeImages.count; i++)
+                    if (!planeImages.itemAt(i) || planeImages.itemAt(i).status !== Image.Ready) return false;
+                return true;
+            }
+        }
+        ShaderEffectSource {
+            id: planeTexture
+            sourceItem: planes; hideSource: true; visible: false
+            textureSize: Qt.size(500, 300)
+        }
         // Curated tile art.
         RoundedImage {
             id: curated
+            alternateTexture: planes.ready() ? planeTexture : null
             anchors.fill: parent
             visible: !!tile.app.tile && !tile.symbolTile
             source: tile.app.tile || ''

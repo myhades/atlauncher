@@ -9,7 +9,8 @@ ShaderEffect {
     property alias status: img.status
     property real radius: 28
     property real lit: 0
-    property variant tex: img
+    property variant alternateTexture: null
+    property variant tex: alternateTexture || img
     property size px: Qt.size(width, height)
 
     Image {

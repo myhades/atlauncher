@@ -79,6 +79,13 @@ function withArt(base, info, opts) {
     else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) app.tile = dataUrl(info.storeTile);
     if (!app.tile && info.tileIcon) app.icon = dataUrl(info.tileIcon);
     app.color = info.iconColor || app.color || '#3a3c46';
+    var layers = opts.layers && opts.layers[base.id];
+    if (info.customIcon && layers && Array.isArray(layers.planes) && layers.planes.length >= 2) {
+        app.planes = layers.planes.map(dataUrl);
+        if (layers.mark && Array.isArray(layers.colors) && layers.colors.length === 2)
+            app.brand = { colors: layers.colors, mark: dataUrl(layers.mark) };
+    }
+    app.customShelf = !!info.customArt;
     if (info.customArt) app.shelf = dataUrl(info.customArt);
     else if (!app.shelf && info.tileBg) app.shelf = dataUrl(info.tileBg);
     if (!app.shelf) app.shelf = [app.color, '#0b0c0f'];
