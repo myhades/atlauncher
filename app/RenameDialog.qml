@@ -50,6 +50,20 @@ Rectangle {
             composing = true; field.forceActiveFocus(); Qt.inputMethod.show();
         } else insertText(key);
     }
+    Connections {
+        target: Qt.inputMethod
+        onVisibleChanged: if (!Qt.inputMethod.visible && dialog.composing) returnToKeys.restart()
+    }
+    Timer {
+        id: returnToKeys
+        interval: 0
+        onTriggered: {
+            if (!dialog.visible || !dialog.composing || Qt.inputMethod.visible) return;
+            // Let the system commit the last character before moving focus back to the remote layout.
+            dialog.composing = false;
+            dialog.forceActiveFocus();
+        }
+    }
     function moveRow(delta) {
         var fraction = column / (rows[row].length - 1);
         row = Math.max(0, Math.min(rows.length - 1, row + delta));
