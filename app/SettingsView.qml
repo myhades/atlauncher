@@ -1,14 +1,16 @@
 import QtQuick 2.9
 import "."
 
-/* Settings (tvOS layout, as on the Chromecast and the web version): the focused row's picture and note on the left,
-   rows on the right. Drawn over the current scene's frost, dimmed. The page content comes from Home (page). */
+// The settings surface covers the launcher immediately. Its controls can fade independently.
 Item {
     id: view
     width: 1920
     height: 1080
 
-    property variant frost
+    property bool opened: false
+    property real reveal: 0
+    visible: opened || reveal > 0
+    enabled: opened
     // { title, rows: [{ label, value, page, glyph, image, color, note }] }
     property var page: ({ title: '', rows: [] })
     property int index: 0
@@ -33,19 +35,18 @@ Item {
 
     function pressRow() { var r = rows.itemAt(index); if (r) r.pressAnim(); }
 
-    ShaderEffect {
+    Rectangle {
         anchors.fill: parent
-        property variant tex: view.frost
-        fragmentShader: "
-            varying highp vec2 qt_TexCoord0;
-            uniform lowp float qt_Opacity;
-            uniform sampler2D tex;
-            void main() { gl_FragColor = vec4(texture2D(tex, qt_TexCoord0).rgb * 0.62, 1.0) * qt_Opacity; }
-        "
+        opacity: view.opened ? 1 : view.reveal
+        gradient: Gradient {
+            GradientStop { position: 0; color: '#202020' }
+            GradientStop { position: 1; color: '#101011' }
+        }
     }
 
     // ---- Left: the focused row's picture and note ----
     Item {
+        opacity: view.reveal
         x: 190; y: 210; width: 480; height: 480
         Shadow { shapeW: 480; shapeH: 480; radius: 112; blur: 50; dy: 24; strength: 0.25; visible: !view.row.image }
         Rectangle {
@@ -81,6 +82,7 @@ Item {
         }
     }
     Text {
+        opacity: view.reveal
         x: 200; y: 726; width: 460
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
@@ -97,6 +99,7 @@ Item {
 
     // ---- Right: title and rows ----
     Text {
+        opacity: view.reveal
         x: 860; y: 54; width: 900
         elide: Text.ElideRight
         text: view.page.title
@@ -106,6 +109,7 @@ Item {
         color: '#f0f2f5'
     }
     Item {
+        opacity: view.reveal
         x: 846; y: 168; width: 948; height: 860
         clip: true
         Item {

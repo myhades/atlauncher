@@ -6,7 +6,6 @@ Item {
     width: 1920; height: 1080
     property real frostLevel: 0
     property real gridFrost: 0
-    property bool covered: false
     property int dissolveMs: 550
     property size artSize: Qt.size(1920, 1080)
 
@@ -166,12 +165,12 @@ Item {
     }
 
     SceneLayer {
-        id: l0; backdrop: root; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize
+        id: l0; backdrop: root; frostLevel: root.frostLevel; artSize: root.artSize
         onReadyChanged: root.checkReady(l0)
         onFailedChanged: root.checkReady(l0)
     }
     SceneLayer {
-        id: l1; backdrop: root; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize; visible: false
+        id: l1; backdrop: root; frostLevel: root.frostLevel; artSize: root.artSize; visible: false
         onReadyChanged: root.checkReady(l1)
         onFailedChanged: root.checkReady(l1)
     }

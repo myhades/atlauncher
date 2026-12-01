@@ -33,8 +33,6 @@ Item {
     property color bottomColor: gradient ? gradient[1] : '#000'
     // 0..1: how much of the frost covers the sharp art (the grid, the sectioned shelf, Settings).
     property real frostLevel: 0
-    // Hide the sharp art (Settings covers everything; only the frost texture is needed).
-    property bool covered: false
     // Decoded size of the art (test: 3840x2160).
     property size artSize: Qt.size(1920, 1080)
 
@@ -94,7 +92,6 @@ Item {
 
     ShaderEffect {
         anchors.fill: parent
-        visible: !layer.covered
         property variant sharpTex: layer.sharp
         property variant frostTex: layer.frost
         property real blurMix: Math.max(layer.frostLevel, layer.drawerFrost)

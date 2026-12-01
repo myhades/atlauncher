@@ -945,14 +945,15 @@ Item {
     function openSettings() { openPage('top'); }
     function openPage(id) {
         settings.stack = [{ page: id, index: 0 }];
+        settingsFade.animated = true;
         settings.open = true;
         carouselTimer.stop();
         refreshSettings();
     }
     function closeSettings(instant) {
         if (!settings.open) return;
+        settingsFade.animated = !instant;
         settings.open = false;
-        settingsFade.instant = !!instant;
         render();
     }
     function settingsKey(key, back) {
@@ -1321,6 +1322,7 @@ Item {
     Item {
         id: menuScene
         anchors.fill: parent
+        visible: !settings.open
         Item { id: homeScene; anchors.fill: parent }
         MouseArea {
             anchors.fill: parent; z: 1
@@ -1337,7 +1339,6 @@ Item {
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         gridFrost: home.gridFrost
         frostLevel: settings.open ? 1 : 0
-        covered: settingsView.covering
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
     }
@@ -1346,7 +1347,6 @@ Item {
         id: homeLayer
         parent: homeScene
         anchors.fill: parent
-        visible: !settingsView.covering
 
         // A dark Settings shelf already has contrast. Blend the scrims with the two scenes.
         readonly property real scrimAmount: (backdrop.back.scene && backdrop.back.scene.darkSettingsShelf ? 0 : 1) * (1 - backdrop.mix)
@@ -1825,15 +1825,12 @@ Item {
     SettingsView {
         id: settingsView
         iconScale: home.iconScale
-        frost: backdrop.front.frost
+        opened: settings.open
+        reveal: settingsFade.progress
         pointerEnabled: home.pointerEnabled
         onHovered: if (settings.open) { var level = settings.stack[settings.stack.length - 1]; level.index = row; settingsView.index = row; }
         onClicked: if (settings.open) { onHovered(row); home.settingsKey(Qt.Key_Return, false); }
-        property bool covering: false
-        opacity: settings.open ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { id: settingsFade; property bool instant: false; duration: instant ? 0 : 300 } }
-        onOpacityChanged: covering = opacity >= 1
+        TimedBlend { id: settingsFade; active: settings.open; inMs: 250; outMs: 300 }
     }
 
     ConfirmDialog {
