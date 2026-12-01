@@ -114,20 +114,14 @@ PosterViewport {
     }
     Text {
         visible: face.wall
-        x: 90; y: 100 + strip.topOffset; text: Ui.text('Top Shows')
+        x: 90; y: 114 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
         font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
-        color: Qt.rgba(1, 1, 1, 0.62)
+        color: Qt.rgba(1, 1, 1, 0.35)
     }
     Item {
         id: strip
-        // The section heading sits over its leading card. Interpolate that edge while the strip scrolls.
-        readonly property real topOffset: {
-            if (!cards.count) return 0;
-            var position = Math.min(cards.count - 1, Math.max(0, -x / (homeView.cardW + homeView.cardGap)));
-            var index = Math.floor(position), fraction = position - index;
-            var first = cards.itemAt(index), next = cards.itemAt(index + 1);
-            return first ? first.topOffset + (next ? (next.topOffset - first.topOffset) * fraction : 0) : 0;
-        }
+        // Only the original first card lifts the section heading, even after the strip scrolls.
+        readonly property Item firstCard: cards.count ? cards.itemAt(0) : null
         NumberAnimation { id: scroll; target: strip; property: "x"; duration: 400; easing.type: Easing.OutCubic }
         Repeater {
             id: cards

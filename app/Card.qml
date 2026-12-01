@@ -72,7 +72,8 @@ Item {
         font.weight: Font.Medium
         font.pixelSize: 30
         color: 'white'
-        opacity: Math.max(0, Math.min(1, card.focusAmount))
+        TimedBlend { id: captionFade; active: card.focused; inMs: 105; outMs: 180 }
+        opacity: captionFade.progress
         visible: opacity > 0
     }
 }
