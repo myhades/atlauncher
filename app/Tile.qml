@@ -41,9 +41,13 @@ Item {
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
-    scale: menuSelected ? 1.15 : holding ? 1.045 : pressed ? 1.09 : focused ? 1.2 : 1
+    scale: menuSelected ? 1.17 : holding ? 1.09 : pressed ? 1.09 : focused ? 1.2 : 1
     Behavior on scale {
-        NumberAnimation { duration: tile.holding ? 220 : tile.pressed ? 100 : 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] }
+        NumberAnimation {
+            duration: tile.menuSelected ? 220 : tile.holding ? 310 : tile.pressed ? 100 : 250
+            easing.type: tile.holding && !tile.menuSelected ? Easing.OutQuart : Easing.Bezier
+            easing.bezierCurve: tile.menuSelected ? [0.18, 0.75, 0.34, 1.12, 1, 1] : [0.2, 0.9, 0.3, 1.15, 1, 1]
+        }
     }
 
 
@@ -231,8 +235,11 @@ Item {
         font.pixelSize: 29
         color: 'white'
         elide: Text.ElideRight
-        opacity: tile.inGrid ? Math.max(0, Math.min(1, (tile.scale - 1) / 0.2)) : 0
-        visible: opacity > 0 && !tile.menuSelected
+        property real menuFade: tile.menuSelected ? 0 : 1
+        Behavior on menuFade { NumberAnimation { duration: 185 } }
+        readonly property real focusAmount: tile.holding || tile.menuSelected ? 1 : Math.max(0, Math.min(1, (tile.scale - 1) / 0.2))
+        opacity: tile.inGrid ? menuFade * focusAmount : 0
+        visible: opacity > 0
 
     }
 }

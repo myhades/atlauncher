@@ -13,11 +13,30 @@ Item {
     property bool shown: false
     property Item sceneSource
     property point pivot
-    // A common progress value keeps the glass, highlight and fade together on reversal.
+    property bool primary: false
+    property real zoom: 0.52
     property real reveal: shown ? 1 : 0
-    readonly property real zoom: 0.52 + 0.48 * reveal
     Behavior on reveal {
-        NumberAnimation { duration: 245; easing.type: Easing.InOutSine }
+        NumberAnimation { duration: menu.primary && menu.shown ? 155 : 245; easing.type: Easing.InOutSine }
+    }
+    // Expose the lower rows as the glass grows. The text retains its own proportions.
+    property real exposed: shown || !primary ? 1 : 0.54
+    Behavior on exposed {
+        NumberAnimation { duration: menu.shown ? 225 : 245; easing.type: menu.shown ? Easing.OutQuad : Easing.InOutSine }
+    }
+    readonly property real surfaceHeight: height * exposed
+    onShownChanged: {
+        zoomMotion.stop();
+        if (shown && primary && opacity < 0.001) zoom = 0.15;
+        zoomMotion.duration = primary && shown ? 350 : 245;
+        zoomMotion.easing.type = primary && shown ? Easing.Bezier : Easing.InOutSine;
+        zoomMotion.to = shown ? 1 : 0.52;
+        zoomMotion.start();
+    }
+    NumberAnimation {
+        id: zoomMotion
+        target: menu; property: "zoom"
+        easing.bezierCurve: [0.36, 0.76, 0.34, 1.10, 1, 1]
     }
     function place(left, top, startX, startY) {
         x = left; y = top; pivot = Qt.point(startX - left, startY - top);
@@ -40,7 +59,7 @@ Item {
     enabled: shown
     visible: opacity > 0
 
-    Shadow { shapeW: menu.width; shapeH: menu.height; radius: menu.radius; blur: 50; dy: 24; strength: 0.4 }
+    Shadow { shapeW: menu.width; shapeH: menu.surfaceHeight; radius: menu.radius; blur: 50; dy: 24; strength: 0.4 }
     // Capture only the covered area. The submenu's source includes the parent menu.
     ShaderEffectSource {
         id: underlay
@@ -55,10 +74,10 @@ Item {
         visible: false; live: true; smooth: true
     }
     ShaderEffect {
-        anchors.fill: parent
+        width: menu.width; height: menu.surfaceHeight
         property variant source: underlay
         property size panel: Qt.size(width, height)
-        property real corner: menu.radius
+        property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
         property real zoom: menu.zoom
         property point captureOffset: Qt.point(underlay.cropX, underlay.cropY)
@@ -97,106 +116,110 @@ Item {
             }"
     }
 
-    Column {
-        x: menu.pad
-        y: menu.pad
-        width: menu.width - 2 * menu.pad
-        Text {
-            id: titleText
-            visible: !!menu.title
-            width: parent.width
-            height: visible ? implicitHeight + 18 : 0
-            leftPadding: 22
-            rightPadding: 22
-            topPadding: 8
-            wrapMode: Text.WordWrap
-            text: menu.title
-            font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 28
-            color: Qt.rgba(1, 1, 1, 0.85)
-        }
-        Repeater {
-            model: Math.min(10, menu.rows.length)
-            delegate: Item {
-                id: rowItem
-                readonly property int absoluteIndex: index + Math.max(0, menu.index - 9)
-                readonly property var info: menu.rows[absoluteIndex] || ({})
-                readonly property bool selected: absoluteIndex === menu.index
-                readonly property bool focused: selected && !menu.inactive
+    Item {
+        width: menu.width; height: menu.surfaceHeight
+        clip: menu.primary && menu.exposed < 1
+        Column {
+            x: menu.pad
+            y: menu.pad
+            width: menu.width - 2 * menu.pad
+            Text {
+                id: titleText
+                visible: !!menu.title
                 width: parent.width
-                height: menu.rowH
-                property real lift: focused ? 1 : 0
-                Behavior on lift { NumberAnimation { duration: 135; easing.type: Easing.OutQuad } }
-                Item {
-                    anchors.fill: parent
-                    transformOrigin: Item.Center
-                    scale: 1 + 0.019 * rowItem.lift
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width
-                        height: menu.rowH - 8 + 6.5 * rowItem.lift
-                        radius: height / 2
-                        antialiasing: true
-                        color: rowItem.info.red ? '#ff2039' : 'white'
-                        opacity: rowItem.focused ? 1 : rowItem.selected ? 0.12 : 0
-                    }
-                    Row {
-                        x: 26
-                        height: parent.height
-                        spacing: 18
-                        // Reserve the parent menu icon column for Move to.
-                        Item { visible: rowItem.info.id === 'move'; width: 40; height: 1 }
-                        Glyph {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 40; height: 40
-                            visible: !!rowItem.info.glyph && rowItem.info.glyph !== 'edit' && rowItem.info.glyph !== 'delete'
-                            name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
-                            focusVariant: rowItem.focused
-                            color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
+                height: visible ? implicitHeight + 18 : 0
+                leftPadding: 22
+                rightPadding: 22
+                topPadding: 8
+                wrapMode: Text.WordWrap
+                text: menu.title
+                font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 28
+                color: Qt.rgba(1, 1, 1, 0.85)
+            }
+            Repeater {
+                model: Math.min(10, menu.rows.length)
+                delegate: Item {
+                    id: rowItem
+                    readonly property int absoluteIndex: index + Math.max(0, menu.index - 9)
+                    readonly property var info: menu.rows[absoluteIndex] || ({})
+                    readonly property bool selected: absoluteIndex === menu.index
+                    readonly property bool focused: selected && !menu.inactive
+                    width: parent.width
+                    height: menu.rowH
+                    property real lift: focused ? 1 : 0
+                    Behavior on lift { NumberAnimation { duration: 135; easing.type: Easing.OutQuad } }
+                    Item {
+                        anchors.fill: parent
+                        transformOrigin: Item.Center
+                        scale: 1 + 0.019 * rowItem.lift
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            height: menu.rowH - 8 + 6.5 * rowItem.lift
+                            radius: height / 2
+                            antialiasing: true
+                            color: rowItem.info.red ? '#ff2039' : 'white'
+                            opacity: rowItem.focused ? 1 : rowItem.selected ? 0.12 : 0
                         }
-                        Item {
-                            visible: rowItem.info.glyph === 'edit' || rowItem.info.glyph === 'delete' || rowItem.info.id === 'new'
-                            width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
-                            readonly property bool remove: rowItem.info.glyph === 'delete'
-                            readonly property bool circle: remove || rowItem.info.id === 'new'
-                            readonly property color ink: remove ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
-                            Rectangle {
-                                anchors.centerIn: parent; width: parent.circle ? 29 : 34; height: parent.circle ? 29 : 23
-                                color: 'transparent'; radius: parent.circle ? 15 : 4
-                                border.width: 3; border.color: parent.ink
+                        Row {
+                            x: 26
+                            height: parent.height
+                            spacing: 18
+                            // Reserve the parent menu icon column for Move to.
+                            Item { visible: rowItem.info.id === 'move'; width: 40; height: 1 }
+                            Glyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 40; height: 40
+                                visible: !!rowItem.info.glyph && rowItem.info.glyph !== 'edit' && rowItem.info.glyph !== 'delete'
+                                name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
+                                focusVariant: rowItem.focused
+                                color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: parent.circle ? 19 : 34; width: parent.circle ? 14 : 19; height: 3; radius: 1
-                                color: parent.ink
+                            Item {
+                                visible: rowItem.info.glyph === 'edit' || rowItem.info.glyph === 'delete' || rowItem.info.id === 'new'
+                                width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
+                                readonly property bool remove: rowItem.info.glyph === 'delete'
+                                readonly property bool circle: remove || rowItem.info.id === 'new'
+                                readonly property color ink: remove ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
+                                Rectangle {
+                                    anchors.centerIn: parent; width: parent.circle ? 29 : 34; height: parent.circle ? 29 : 23
+                                    color: 'transparent'; radius: parent.circle ? 15 : 4
+                                    border.width: 3; border.color: parent.ink
+                                }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: parent.circle ? 19 : 34; width: parent.circle ? 14 : 19; height: 3; radius: 1
+                                    color: parent.ink
+                                }
+                                Rectangle {
+                                    anchors.centerIn: parent; width: 3; height: 14; radius: 1
+                                    visible: rowItem.info.id === 'new'; color: parent.ink
+                                }
+                                Rectangle {
+                                    anchors.centerIn: parent; width: 24; height: 13; radius: 1
+                                    visible: rowItem.info.glyph === 'edit'; color: parent.ink
+                                }
                             }
-                            Rectangle {
-                                anchors.centerIn: parent; width: 3; height: 14; radius: 1
-                                visible: rowItem.info.id === 'new'; color: parent.ink
-                            }
-                            Rectangle {
-                                anchors.centerIn: parent; width: 24; height: 13; radius: 1
-                                visible: rowItem.info.glyph === 'edit'; color: parent.ink
+                            Text {
+                                width: menu.width - 148; elide: Text.ElideRight
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: rowItem.info.label || ''
+                                font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
+                                color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
                         }
                         Text {
-                            width: menu.width - 148; elide: Text.ElideRight
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: rowItem.info.label || ''
-                            font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
-                            color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
+                            anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
+                            visible: rowItem.info.id === 'move'; text: '›'; font.pixelSize: 38
+                            color: rowItem.focused ? '#1c1c1e' : 'white'
                         }
                     }
-                    Text {
-                        anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                        visible: rowItem.info.id === 'move'; text: '›'; font.pixelSize: 38
-                        color: rowItem.focused ? '#1c1c1e' : 'white'
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onPositionChanged: menu.hovered(rowItem.absoluteIndex)
+                        onClicked: menu.activated(rowItem.absoluteIndex)
                     }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onPositionChanged: menu.hovered(rowItem.absoluteIndex)
-                    onClicked: menu.activated(rowItem.absoluteIndex)
                 }
             }
         }

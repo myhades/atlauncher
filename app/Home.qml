@@ -46,7 +46,7 @@ Item {
     readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
     readonly property int carouselMs: 9000
     readonly property int shelfDwellMs: 300
-    readonly property int longPressMs: 600
+    readonly property int longPressMs: 420
     readonly property int repeatMs: 150
 
     // ---- State ----
@@ -951,7 +951,7 @@ Item {
     property bool okSuppress: false
     Timer {
         id: holdTimer
-        interval: home.longPressMs
+        interval: folderGrid.shown ? 600 : home.longPressMs
         onTriggered: {
             if (!home.okDown) return;
             home.okDown = false;
@@ -1576,6 +1576,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     id: pointer
+                    pressAndHoldInterval: home.longPressMs
                     hoverEnabled: home.pointerEnabled
                     onPressAndHold: {
                         if (home.editing || home.visualEdit || home.settingsOpenNow() || home.menuApp) return;
@@ -1638,6 +1639,7 @@ Item {
 
     AppMenu {
         id: appMenu
+        primary: true
         parent: menuScene; z: 2
         inactive: folderMenu.shown
         sceneSource: homeScene
