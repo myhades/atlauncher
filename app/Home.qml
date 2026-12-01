@@ -1447,10 +1447,25 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     antialiasing: true
                     gradient: Gradient { GradientStop { position: 0; color: '#8e8e93' } GradientStop { position: 1; color: '#48484a' } }
-                    Item {
-                        anchors.centerIn: parent; width: 32; height: 36; visible: !home.initial
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 4; width: 15; height: 16; radius: 8; color: '#eeeeef' }
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 23; width: 28; height: 12; radius: 7; color: '#eeeeef' }
+                    Image {
+                        id: avatarImage
+                        anchors.fill: parent
+                        source: home.initial ? '' : 'icons/profile-avatar.png'
+                        sourceSize: Qt.size(96, 96)
+                        visible: false
+                    }
+                    ShaderEffect {
+                        anchors.fill: parent
+                        visible: !home.initial
+                        property variant source: avatarImage
+                        fragmentShader: "
+                            varying highp vec2 qt_TexCoord0;
+                            uniform sampler2D source;
+                            uniform lowp float qt_Opacity;
+                            void main() {
+                                highp float edge = (0.5 - distance(qt_TexCoord0, vec2(0.5))) * 48.0;
+                                gl_FragColor = texture2D(source, qt_TexCoord0) * (clamp(edge + 0.5, 0.0, 1.0) * qt_Opacity);
+                            }"
                     }
                     Text {
                         anchors.centerIn: parent
