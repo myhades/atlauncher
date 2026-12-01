@@ -367,8 +367,8 @@ Item {
     function press() {
         var app = mode === 'shelf' ? apps[shelfApp] : apps[selected];
         if (!app || app.gap) return;
-        pressTarget = mode === 'shelf' ? (appView ? 'open' : style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
+        pressTarget = mode === 'shelf' ? (appView ? 'open' : style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
         pressTimer.detail = mode === 'shelf' && style === 'carousel' && pill === 1 ? shownScene.item : null;
         pressTimer.app = app;
         pressTimer.restart();
