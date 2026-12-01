@@ -35,10 +35,10 @@ def load_snapshot():
                         raise ValueError("Unrecognized local poster URL")
                     value = "media/" + suffix
                 if value.startswith("media/"):
-                    name = PurePosixPath(value)
-                    if ".." in name.parts:
+                    media_path = PurePosixPath(value)
+                    if ".." in media_path.parts:
                         raise ValueError("Invalid relative media path")
-                    item[field] = (CACHE / name).as_uri()
+                    item[field] = (CACHE / media_path).as_uri()
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
     layers = data / "custom/layers/index.json"
     model.update(id=name, mediaRoot=(CACHE / "media").as_uri(), dataPath=data.as_uri().removeprefix("file://"),
