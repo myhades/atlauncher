@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import "ShelfMotion.js" as Motion
 
 /* Liquid Glass, as one fragment shader over the two backdrop scenes (back + front, crossfading by `fade`): the slab
    magnifies the sharp art a little (mag); within `band` px of its rounded rim the picture bends further inward,
@@ -18,6 +19,9 @@ ShaderEffect {
     property variant frostA
     property variant sharpB
     property variant frostB
+    property real shiftA: 0
+    property real shiftB: 0
+    property real direction: 0
     property real fade: 0
     property real radius: 66
     property real edge: 36
@@ -52,15 +56,19 @@ ShaderEffect {
         uniform highp float bend;
         uniform highp float mag;
 
+        uniform highp float shiftA;
+        uniform highp float shiftB;
+        uniform highp float direction;
+        " + Motion.sampling + "
         const highp vec2 SCREEN = vec2(1920.0, 1080.0);
 
         lowp vec3 sharpAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(sharpA, uv).rgb, texture2D(sharpB, uv).rgb, fade);
+            return mix(texture2D(sharpA, shelfUV(uv, shiftA)).rgb, texture2D(sharpB, shelfUV(uv, shiftB)).rgb, shelfAlpha(fade, uv.x, direction));
         }
         lowp vec3 frostAt(highp vec2 s) {
             highp vec2 uv = clamp(s / SCREEN, 0.0, 1.0);
-            return mix(texture2D(frostA, uv).rgb, texture2D(frostB, uv).rgb, fade);
+            return mix(texture2D(frostA, shelfUV(uv, shiftA)).rgb, texture2D(frostB, shelfUV(uv, shiftB)).rgb, shelfAlpha(fade, uv.x, direction));
         }
 
         void main() {

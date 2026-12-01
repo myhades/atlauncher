@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import QtGraphicalEffects 1.0
+import "ShelfMotion.js" as Motion
 
 /* One backdrop scene: the sharp art (decoded straight to 1920x1080) or a brand gradient, and its frost — the art
    shrunk to 192x108 on the GPU, blurred there, and drawn scaled up (the blur is a small pass whenever the art
@@ -11,14 +12,21 @@ Item {
     height: 1080
 
     property var scene: null
-    property string key: ''
+    property real progress: 1
+    property int direction: 0
+    property real offset: 0
+    readonly property real pictureShift: gradient ? 0 : offset / width
+    function beginEntry(dir) {
+        slide.stop();
+        direction = dir;
+        offset = 170 * dir;
+        if (dir) slide.start();
+    }
+    NumberAnimation { id: slide; target: layer; property: "offset"; to: 0; duration: 990; easing.type: Easing.OutExpo }
     property string src: ''
     property var gradient: null
-    property bool animateColors: false
     property color topColor: gradient ? gradient[0] : '#000'
     property color bottomColor: gradient ? gradient[1] : '#000'
-    Behavior on topColor { enabled: layer.animateColors; ColorAnimation { duration: 235; easing.type: Easing.Bezier; easing.bezierCurve: [0.333, 0.01, 0.667, 0.76, 1, 1] } }
-    Behavior on bottomColor { enabled: layer.animateColors; ColorAnimation { duration: 235; easing.type: Easing.Bezier; easing.bezierCurve: [0.333, 0.01, 0.667, 0.76, 1, 1] } }
     // 0..1: how much of the frost covers the sharp art (the grid, the sectioned shelf, Settings).
     property real frostLevel: 0
     // Hide the sharp art (Settings covers everything; only the frost texture is needed).
@@ -56,13 +64,12 @@ Item {
     }
     ShaderEffectSource { id: gradTex; sourceItem: gradSmall; hideSource: true; visible: false; smooth: true }
 
-    // Frost: the art shrunk on the GPU and blurred small. Once the frost covers the art (or Settings covers both),
-    // this also stops the sharp art being drawn on screen (hideSource), while it still renders into the texture.
+    // Keep the source image available as a texture. The composite below is its sole on-screen draw.
     ShaderEffectSource {
         id: smallTex
         sourceItem: sharpImg
         textureSize: Qt.size(192, 108)
-        hideSource: layer.covered || layer.frostLevel >= 1
+        hideSource: true
         visible: false
         smooth: true
     }
@@ -77,17 +84,29 @@ Item {
     }
     ShaderEffectSource { id: frostTex; sourceItem: blurred; hideSource: true; visible: false; smooth: true }
 
-    // The picture on screen: sharp art under its frost (or the gradient).
     ShaderEffect {
         anchors.fill: parent
-        property variant tex: layer.frost
-        visible: !!layer.gradient || layer.frostLevel > 0
-        opacity: layer.gradient ? 1 : layer.frostLevel
+        visible: !layer.covered
+        property variant sharpTex: layer.sharp
+        property variant frostTex: layer.frost
+        property real blurMix: layer.frostLevel
+        property real dx: layer.pictureShift
+        property real progress: layer.progress
+        property real direction: layer.direction
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform lowp float qt_Opacity;
-            uniform sampler2D tex;
-            void main() { gl_FragColor = texture2D(tex, qt_TexCoord0) * qt_Opacity; }
-        "
+            uniform sampler2D sharpTex;
+            uniform sampler2D frostTex;
+            uniform lowp float blurMix;
+            uniform highp float dx;
+            uniform lowp float progress;
+            uniform highp float direction;
+            " + Motion.sampling + "
+            void main() {
+                highp vec2 uv = shelfUV(qt_TexCoord0, dx);
+                lowp vec4 col = mix(texture2D(sharpTex, uv), texture2D(frostTex, uv), blurMix);
+                gl_FragColor = col * (qt_Opacity * shelfAlpha(progress, qt_TexCoord0.x, direction));
+            }"
     }
 }

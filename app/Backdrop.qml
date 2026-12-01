@@ -1,15 +1,8 @@
 import QtQuick 2.9
 
-/* The Top Shelf backdrop: two SceneLayers. show(scene) loads the scene into the hidden one and, once its art is
-   decoded, dissolves it in over the current one (550 ms) — so a scene is never shown half-loaded. A scene asked for
-   during a dissolve waits for it to finish (only the latest one is kept), so fast flipping never cuts a dissolve
-   short or piles up loads. Glass reads
-   the same two layers (back/front textures and `mix`) so the Dock always matches what is behind it. */
 Item {
     id: root
-    width: 1920
-    height: 1080
-
+    width: 1920; height: 1080
     property real frostLevel: 0
     property bool covered: false
     property int dissolveMs: 550
@@ -18,82 +11,89 @@ Item {
     property int frontIndex: 0
     readonly property var front: frontIndex === 0 ? l0 : l1
     readonly property var back: frontIndex === 0 ? l1 : l0
-    readonly property real mix: front.opacity
+    readonly property real mix: front.progress
     readonly property var firstScene: l0.scene
     readonly property var secondScene: l1.scene
+    readonly property real firstOffset: l0.offset
+    readonly property real secondOffset: l1.offset
     property var shownScene: null
     property var pending: null
     property var queued: null
 
     signal shown(var scene)
 
-    function show(scene) {
-        if (shownScene && shownScene.key === scene.key) {
-            queued = null;
-            if (pending) { check.stop(); pending = null; back.visible = false; }
-            return;
-        }
-        if (pending && pending.key === scene.key) return;
-        if (scene.brand && shownScene && shownScene.brand) {
-            check.stop(); pending = null; queued = null;
-            front.animateColors = true;
-            front.gradient = scene.gradient;
-            front.key = scene.key;
-            front.scene = scene;
-            shownScene = scene;
-            shown(scene);
-            return;
-        }
-        if (fade.running) { queued = shownScene && shownScene.key === scene.key ? null : scene; return; }
+    function discardPending() {
         queued = null;
-        pending = scene;
+        if (pending) {
+            pending = null;
+            back.visible = false;
+        }
+    }
+    function show(scene) {
+        if (shownScene && scene.key === shownScene.key) {
+            discardPending();
+            if (scene.items !== shownScene.items || scene.item !== shownScene.item || scene.mark !== shownScene.mark) {
+                front.scene = scene;
+                shownScene = scene;
+                shown(scene);
+            }
+            return;
+        }
+        if (fade.running) { queued = scene; return; }
+        if (pending && pending.key === scene.key) return;
+        discardPending();
         var target = back;
+        target.progress = 0;
         target.visible = true;
-        target.opacity = 0;
         target.z = 0;
-        target.animateColors = false;
-        target.key = scene.key;
         target.gradient = scene.gradient || null;
         target.src = scene.src || '';
-        check.restart();
+        pending = scene;
+        checkReady(target);
     }
-
-    // Poll the loading layer briefly (status changes arrive asynchronously).
-    Timer {
-        id: check
-        interval: 16
-        repeat: true
-        onTriggered: {
-            var target = root.back;
-            if (!root.pending || target.key !== root.pending.key) { stop(); return; }
-            if (target.failed) { stop(); root.pending = null; return; }
-            if (!target.ready) return;
-            stop();
-            var scene = root.pending;
-            root.pending = null;
-            target.z = 1;
-            root.front.z = 0;
-            target.scene = scene;
-            root.frontIndex = target === l0 ? 0 : 1;
-            root.shownScene = scene;
-            root.shown(scene);
-            fade.target = target;
-            fade.start();
+    function checkReady(target) {
+        if (!pending || target !== back) return;
+        if (target.failed) { discardPending(); return; }
+        if (!target.ready) return;
+        var scene = pending, previous = shownScene;
+        pending = null;
+        var dir = 0;
+        if (previous && scene.horizontal && previous.slot >= 0 && scene.slot >= 0) {
+            if (previous.appId === scene.appId) {
+                if (!previous.item && scene.item) dir = front.direction;
+            } else if (scene.slot !== previous.slot) dir = scene.slot > previous.slot ? 1 : -1;
         }
+        target.beginEntry(dir);
+        target.z = 1;
+        front.z = 0;
+        target.scene = scene;
+        frontIndex = target === l0 ? 0 : 1;
+        shownScene = scene;
+        if (previous) {
+            fade.target = target;
+            fade.duration = dir ? 235 : dissolveMs;
+            fade.start();
+        } else target.progress = 1;
+        shown(scene);
     }
-
     NumberAnimation {
         id: fade
-        property: 'opacity'
-        from: 0
-        to: 1
-        duration: root.dissolveMs
+        property: "progress"; from: 0; to: 1
+        easing.type: Easing.InOutSine
         onStopped: {
-            root.back.visible = false   // fully covered: stop drawing it
+            root.back.visible = false;
             if (root.queued) { var next = root.queued; root.queued = null; root.show(next); }
         }
     }
 
-    SceneLayer { id: l0; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize }
-    SceneLayer { id: l1; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize; opacity: 0; visible: false }
+    SceneLayer {
+        id: l0; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize
+        onReadyChanged: root.checkReady(l0)
+        onFailedChanged: root.checkReady(l0)
+    }
+    SceneLayer {
+        id: l1; frostLevel: root.frostLevel; covered: root.covered; artSize: root.artSize; visible: false
+        onReadyChanged: root.checkReady(l1)
+        onFailedChanged: root.checkReady(l1)
+    }
 }

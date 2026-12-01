@@ -46,7 +46,7 @@ Item {
     readonly property int tmdbRevealSecs: revealChoices.indexOf(prefs.tmdbDelay) >= 0 ? prefs.tmdbDelay : 0
     readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
     readonly property int carouselMs: 9000
-    readonly property int shelfDwellMs: 300
+    readonly property int shelfDwellMs: 350
     readonly property int longPressMs: 395
     readonly property int repeatMs: 150
 
@@ -344,16 +344,24 @@ Item {
     function sceneFor(index) {
         var app = apps[index], st = styleOf(index), items = itemsOf(index);
         var item = st === 'carousel' ? items[page % items.length] : st === 'row' ? items[Math.min(card, items.length - 1)] : null;
-        if (!item) {
-            if (app.brand && index < cols && mode !== 'grid' && !app.customShelf) {
-                return { key: 'brand|' + app.id, brand: true, gradient: app.brand.colors, mark: app.brand.mark,
-                         direction: shelfDirection, item: null, style: st };
-            }
-            var s = staticItem(app);
-            return { key: s.key, src: s.src || '', gradient: s.gradient || null, item: null, style: st };
+        var result = { appId: app.id, slot: index < cols ? index : -1, horizontal: shelfDirection !== 0,
+                       item: item, style: st };
+        if (item) {
+            result.src = st === 'row' ? item.card : item.backdrop;
+            result.key = app.id + '|' + st + '|' + result.src;
+            if (st === 'row') result.items = items;
+            else result.logo = item.logo;
+        } else if (app.brand && index < cols && mode !== 'grid' && !app.customShelf) {
+            result.key = 'brand|' + app.id;
+            result.mark = app.brand.mark;
+            result.gradient = app.brand.colors;
+        } else {
+            var art = staticItem(app);
+            result.key = app.id + '|' + art.key;
+            result.src = art.src;
+            result.gradient = art.gradient;
         }
-        var src = st === 'row' ? item.card : item.backdrop;
-        return { key: app.id + '|' + st + '|' + src, appId: app.id, src: src, gradient: null, item: item, logo: st === 'carousel' ? item.logo : '', style: st };
+        return result;
     }
 
     // ---- Modes and layout ----
@@ -371,12 +379,12 @@ Item {
         style = st;
         if (fresh) rev++;
         scheduleCarousel();
-        if (apps[shelfApp]) backdrop.show(sceneFor(shelfApp));
+        if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) backdrop.show(sceneFor(shelfApp));
     }
 
     function scheduleCarousel() {
         carouselTimer.stop();
-        if (settings.open || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
+        if (settings.open || shelfApp !== selected || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
         carouselTimer.restart();
     }
 
@@ -405,9 +413,12 @@ Item {
     function focusTile(index, dx, dy) {
         if (index === selected && mode !== 'shelf') return;
         shelfDirection = dy ? 0 : index > selected ? 1 : index < selected ? -1 : 0;
+        var oldMode = mode;
+        backdrop.discardPending();
         selected = index;
         setMode(row(selected) > 0 ? 'grid' : 'home');
-        render();
+        if (oldMode !== mode || selected === shelfApp) render();
+        else carouselTimer.stop();
         var t = tileAt(selected);
         if (t) { if (dx || dy) t.kick(dx || 0, dy || 0); t.land(); }
         followFocus();
@@ -435,17 +446,26 @@ Item {
         else if (key === Qt.Key_Down) move(0, 1);
         else if (key === Qt.Key_Up) {
             if (row(selected) > 0) move(0, -1);
-            else if (shelfApp !== selected || styleOf(selected) === 'none') openAppView();
-            else {
-                pill = 0;
-                setMode('shelf');
-                render();
-                if (styleOf(selected) === 'row') { var c = cardRepeater.itemAt(card); if (c) { c.land(); } }
-            }
+            else enterShelf();
         } else return false;
         return true;
     }
 
+    function commitShelf() {
+        shelfTimer.stop();
+        shelfApp = selected;
+        page = 0; card = 0;
+        armReveal();
+        render();
+    }
+    function enterShelf() {
+        if (shelfApp !== selected) commitShelf();
+        if (styleOf(selected) === 'none') { openAppView(); return; }
+        pill = 0;
+        setMode('shelf');
+        render();
+        if (style === 'row') { var c = shelfFaces.cardAt(card); if (c) c.land(); }
+    }
     // Up on a Dock app whose splash is showing: its name and Open take the screen; its shows don't replace the
     // splash while this is up.
     function openAppView() {
@@ -460,9 +480,9 @@ Item {
     function closeAppView() {
         appView = false;
         setMode('home');
+        armReveal();
         render();
         var t = tileAt(selected); if (t) t.land();
-        armReveal();
     }
 
     function shelfKey(key, back) {
@@ -482,9 +502,9 @@ Item {
         }
         var c;
         if (key === Qt.Key_Left) {
-            if (card > 0) { card--; render(); c = cardRepeater.itemAt(card); if (c) { c.kick(-1); c.land(); } }
+            if (card > 0) { card--; render(); c = shelfFaces.cardAt(card); if (c) { c.kick(-1); c.land(); } }
         } else if (key === Qt.Key_Right) {
-            if (card < n - 1) { card++; render(); c = cardRepeater.itemAt(card); if (c) { c.kick(1); c.land(); } }
+            if (card < n - 1) { card++; render(); c = shelfFaces.cardAt(card); if (c) { c.kick(1); c.land(); } }
         } else if (key !== Qt.Key_Up) return false;
         return true;
     }
@@ -1193,13 +1213,7 @@ Item {
     Timer {
         id: shelfTimer
         interval: home.shelfDwellMs
-        onTriggered: {
-            home.shelfApp = home.selected;
-            home.page = 0;
-            home.card = 0;
-            home.armReveal();
-            home.render();
-        }
+        onTriggered: home.commitShelf()
     }
     Timer { id: toastTimer; interval: 3200; onTriggered: toastBox.shown = false }
 
@@ -1225,45 +1239,8 @@ Item {
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         frostLevel: home.grid || home.style === 'row' || settings.open ? 1 : 0
         covered: settingsView.covering
-        onShown: { home.shownScene = scene; brandTitles.display(scene); }
+        onShown: { home.shownScene = scene; shelfFaces.display(scene, front); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
-    }
-
-    Item {
-        id: brandTitles
-        parent: homeScene; z: -1
-        anchors.fill: parent
-        visible: !settingsView.covering
-        property int current: -1
-        function display(scene) {
-            var old = current < 0 ? null : marks.itemAt(current);
-            if (old) old.active = false;
-            if (!scene || !scene.brand) return;
-            current = current === 0 ? 1 : 0;
-            var entering = marks.itemAt(current);
-            if (!entering) return;
-            entering.active = false;
-            entering.slide.stop();
-            entering.offset = 170 * scene.direction;
-            entering.source = scene.mark;
-            entering.active = true;
-            entering.slide.start();
-        }
-        Repeater {
-            id: marks
-            model: 2
-            delegate: Image {
-                id: mark
-                property bool active: false
-                property real offset: 0
-                property alias slide: motion
-                width: 780; height: 400; x: (1920 - width) / 2 + offset; y: 175
-                fillMode: Image.PreserveAspectFit; asynchronous: true; smooth: true
-                opacity: active && status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 235; easing.type: Easing.Bezier; easing.bezierCurve: [0.333, 0, 0.667, 0.86, 1, 1] } }
-                NumberAnimation { id: motion; target: mark; property: 'offset'; to: 0; duration: 990; easing.type: Easing.OutExpo }
-            }
-        }
     }
 
     Item {
@@ -1342,7 +1319,8 @@ Item {
                 screenY: status.y + status.height * (1 - sampleScale) / 2
                 sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
                 sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
-                fade: backdrop.mix
+                shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
+                direction: backdrop.front.direction; fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
                 frosted: backdrop.frostLevel
                 dark: 0.18 + home.rowShade * 0.82
@@ -1385,14 +1363,6 @@ Item {
             }
         }
 
-        // ---- Home: show title (carousel apps) and the "swipe up" chevron ----
-        Item {
-            x: 90; y: 70; width: 620; height: 220
-            opacity: home.mode === 'home' && home.style === 'carousel' && home.shownScene && home.shownScene.item ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 300 } }
-            TitleMark { anchors.fill: parent; scene: home.shownScene; maxW: 620; maxH: 220 }
-        }
         // Keep at most the Dock's first recommendations and the selected grid app decoded.
         Repeater {
             id: firstPictures
@@ -1437,50 +1407,41 @@ Item {
         MouseArea {
             width: 1920; height: 770
             enabled: home.mode === 'home' && home.style !== 'row' && !home.editing
-            onClicked: {
-                if (home.shelfApp !== home.selected || home.styleOf(home.selected) === 'none') { home.openAppView(); return; }
-                home.pill = 0;
-                home.setMode('shelf');
-                home.render();
-            }
+            onClicked: home.enterShelf()
         }
 
-        // ---- Sectioned Top Shelf ("Top Shows") ----
         Item {
-            width: 1920; height: 760
-            readonly property bool on: home.style === 'row' && !home.grid
-            opacity: on ? 1 : 0
-            transform: Translate { y: parent.on ? 0 : 20; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 350 } }
-            Text {
-                x: 90; y: 100
-                text: Ui.text('Top Shows')
-                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
-                color: Qt.rgba(1, 1, 1, 0.62)
+            id: shelfFaces
+            width: 1920; height: 770
+            property int current: -1
+            function display(scene, layer) {
+                var old = current >= 0 ? faces.itemAt(current) : null;
+                // Browsing within a wall keeps its card delegates, scroll and keyboard focus.
+                if (old && old.scene && (old.scene.key === scene.key || (scene.style === 'row' &&
+                    old.scene.style === 'row' && old.scene.appId === scene.appId))) {
+                    old.scene = scene;
+                    old.pictureLayer = layer;
+                    return;
+                }
+                if (old) old.active = false;
+                current = current === 0 ? 1 : 0;
+                var next = faces.itemAt(current);
+                if (next) next.enter(scene, layer);
             }
-            Item {
-                x: -Math.max(0, Math.min(home.card, home.itemsOf(home.shelfApp).length - 1) - 1) * (home.cardW + home.cardGap)
-                Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
-                Repeater {
-                    id: cardRepeater
-                    model: (home.rev, home.style === 'row' ? home.itemsOf(home.shelfApp) : [])
-                    delegate: Card {
-                        x: home.marginX + index * (home.cardW + home.cardGap)
-                        y: 176
-                        item: modelData
-                        focused: home.mode === 'shelf' && home.style === 'row' && index === Math.min(home.card, cardRepeater.count - 1)
-                        pressed: focused && home.pressTarget === 'card'
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: home.pointerEnabled
-                            onPositionChanged: {
-                                home.pointerLive = true;
-                                if (home.card !== index && Date.now() > home.pointerLockUntil) { home.card = index; home.setMode('shelf'); home.render(); }
-                            }
-                            onClicked: { home.card = index; home.setMode('shelf'); home.render(); home.press(); }
+            function cardAt(index) {
+                var face = current >= 0 ? faces.itemAt(current) : null;
+                return face ? face.cardAt(index) : null;
+            }
+            Repeater {
+                id: faces; model: 2
+                ShelfFace {
+                    homeView: home
+                    onCardHovered: {
+                        if (home.card !== cardIndex && Date.now() > home.pointerLockUntil) {
+                            home.card = cardIndex; home.setMode('shelf'); home.render();
                         }
                     }
+                    onCardClicked: { home.card = cardIndex; home.setMode('shelf'); home.render(); home.press(); }
                 }
             }
         }
@@ -1491,7 +1452,7 @@ Item {
             delegate: Column {
                 id: foreground
                 readonly property var scene: index === 0 ? backdrop.firstScene : backdrop.secondScene
-                x: 90
+                x: 90 + (index === 0 ? backdrop.firstOffset : backdrop.secondOffset)
                 y: 1080 - 120 - height
                 spacing: 0
                 readonly property bool on: index === backdrop.frontIndex && home.mode === 'shelf' &&
@@ -1607,7 +1568,8 @@ Item {
             height: 228
             sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
             sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
-            fade: backdrop.mix
+            shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
+            direction: backdrop.front.direction; fade: backdrop.mix
             radius: 66
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
