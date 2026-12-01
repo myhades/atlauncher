@@ -6,6 +6,7 @@ import "Store.js" as Store
 import "Tmdb.js" as Tmdb
 import "Locale.js" as Locale
 import "Messages.js" as Messages
+import "ShelfMotion.js" as Motion
 
 /* ATLauncher: a Home Screen for LG webOS TVs, inspired by Apple TV, native QtQuick (drawn on the GPU). Runs inside
    main.qml (the TV's WebOSWindow and luna calls) or preview.qml (a desktop window with stubs).
@@ -87,20 +88,33 @@ Item {
     property double pointerLockUntil: 0
 
     readonly property int focusIndex: mode === 'shelf' || restoringMenuFocus || folderGrid.blocking ? -1 : selected
+    property bool returningToDock: false
+    // Below two scene pixels the drawer is visually seated at 1080p.
+    readonly property bool dockSeated: Math.abs(dockShift) <= 2
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
-    property real gridProgress: grid ? 1 : 0
-    Behavior on gridProgress {
-        NumberAnimation {
-            // Keep the first input frame moving and let the final percent settle.
-            duration: 1160; easing.type: Easing.Bezier
-            easing.bezierCurve: [0.0158, 0.01264, 0.03161, 0.05595, 0.04741, 0.102,
-                                 0.07385, 0.17903, 0.10029, 0.40573, 0.12672, 0.5,
-                                 0.15718, 0.60862, 0.18764, 0.69878, 0.2181, 0.75,
-                                 0.26063, 0.82152, 0.30316, 0.87916, 0.34569, 0.9,
-                                 0.45489, 0.9535, 0.56408, 0.98399, 0.67328, 0.99,
-                                 0.78218, 0.996, 0.89109, 1.0, 1.0, 1.0]
+    property real gridProgress: 0
+    onGridChanged: drawerTravel.retarget(grid ? 1 : 0)
+    Timer {
+        id: drawerTravel
+        interval: 1; repeat: true
+        property real from: 0
+        property real to: 0
+        property double started: 0
+        property real duration: 1
+        function retarget(target) {
+            from = home.gridProgress;
+            to = target;
+            started = Date.now();
+            duration = Math.max(1, Motion.drawer.duration * Math.abs(to - from));
+            if (from === to) stop(); else restart();
+        }
+        onTriggered: {
+            var elapsed = Date.now() - started;
+            var fraction = elapsed < 0 ? 1 : elapsed / duration;
+            home.gridProgress = fraction >= 1 ? to : from + (to - from) * Motion.progressAt(Motion.drawer, fraction);
+            if (fraction >= 1) stop();
         }
     }
     property real scrollDepth: deep
@@ -388,7 +402,7 @@ Item {
         if (fresh) rev++;
         scheduleCarousel();
         if (editing) { backdrop.show(dragScene); return; }
-        if (grid && shownScene) return;
+        if ((grid || returningToDock) && shownScene) return;
         if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) {
             var scene = sceneFor(shelfApp);
             scene.turn = turn || null;
@@ -408,7 +422,7 @@ Item {
 
     function scheduleCarousel() {
         var items = itemsOf(shelfApp);
-        if (editing || settings.open || shelfApp !== selected || mode !== 'home' || styleOf(shelfApp) !== 'carousel' ||
+        if (editing || returningToDock || settings.open || shelfApp !== selected || mode !== 'home' || styleOf(shelfApp) !== 'carousel' ||
             items.length < 2) { carouselTimer.stop(); return; }
         var url = items[page % items.length].backdrop;
         var appId = apps[shelfApp].id;
@@ -423,7 +437,12 @@ Item {
     }
 
     function followFocus() {
-        if (grid) { shelfTimer.stop(); revealTimer.stop(); return; }
+        if (grid) { returningToDock = false; shelfTimer.stop(); revealTimer.stop(); return; }
+        if (returningToDock) {
+            shelfTimer.stop();
+            if (dockSeated) dockDwell.seatedAt = Date.now();
+            return;
+        }
         if (selected !== shelfApp) shelfTimer.restart();
         else { shelfTimer.stop(); showReadyPicture(selected); }
     }
@@ -451,6 +470,7 @@ Item {
         var oldMode = mode;
         backdrop.discardPending();
         selected = index;
+        if (oldMode === 'grid' && row(selected) === 0) returningToDock = true;
         setMode(row(selected) > 0 ? 'grid' : 'home');
         if (oldMode !== mode || selected === shelfApp) render();
         else carouselTimer.stop();
@@ -485,6 +505,7 @@ Item {
     }
 
     function commitShelf() {
+        returningToDock = false;
         shelfTimer.stop();
         shelfApp = selected;
         page = 0; card = 0;
@@ -654,6 +675,7 @@ Item {
     function startEditing() {
         var app = apps[selected];
         if (!Cat.movable(app)) return;
+        returningToDock = false;
         var current = shownScene && shownScene.appId === app.id ? shownScene : null;
         shelfTimer.stop();
         if (shelfApp !== selected) {
@@ -962,6 +984,7 @@ Item {
         return -1;
     }
     function openAt(index) {
+        returningToDock = false;
         selected = index; shelfApp = index; page = 0; card = 0; pill = 0;
         armReveal();
         setMode(row(index) > 0 ? 'grid' : 'home');
@@ -1030,6 +1053,7 @@ Item {
                 home.openAppMenu();
                 if (home.menuApp) dragHold.arm(home.menuApp.id);
             }
+            home.pressTarget = '';
         }
     }
     Timer {
@@ -1053,7 +1077,6 @@ Item {
             else if (isOk(key)) {
                 if (okGap.running) okGap.stop();
                 else if (!repeat && !okDown && !okSuppress) {
-            home.pressTarget = '';
                     okSuppress = true;
                     if (confirmDialog.shown) confirmDialog.dismiss(confirmDialog.choice === 1);
                 }
@@ -1155,6 +1178,7 @@ Item {
                 rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'pencil' });
             }
             else if (!app.input) rows.push({ id: 'move', label: Ui.text('Move to…') });
+            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
             if (deletable(app)) rows.push({ id: 'delete', label: Ui.text('Delete App'), glyph: 'delete', red: true });
             showMenu(rows);
         });
@@ -1178,7 +1202,6 @@ Item {
         appMenu.shown = false;
         menuApp = null;
         if (restoringMenuFocus && !appMenu.visible) menuFocusDelay.restart();
-            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
     }
     function menuKey(key, back) {
         if (folderMenu.shown) {
@@ -1268,6 +1291,23 @@ Item {
         }
     }
     Timer {
+        id: dockDwell
+        interval: 16; repeat: true
+        property double seatedAt: 0
+        running: home.returningToDock && home.dockSeated && home.mode === 'home'
+        onRunningChanged: if (running) seatedAt = Date.now()
+        onTriggered: {
+            var elapsed = Date.now() - seatedAt;
+            if (elapsed >= 0 && elapsed < 380) return;
+            home.returningToDock = false;
+            if (home.shelfApp !== home.selected) {
+                if (home.shownScene && home.shownScene.slot >= 0)
+                    home.shelfDirection = home.selected - home.shownScene.slot;
+                home.commitShelf();
+            } else { home.showReadyPicture(home.selected); home.render(); }
+        }
+    }
+    Timer {
         id: shelfTimer
         interval: home.shelfDwellMs
         onTriggered: home.commitShelf()
@@ -1294,6 +1334,7 @@ Item {
         parent: homeScene; z: -2
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
+        drawerProgress: home.gridProgress
         frostLevel: settings.open ? 1 : 0
         covered: settingsView.covering
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
@@ -1376,7 +1417,7 @@ Item {
                 pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
                 fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
-                frosted: backdrop.frostLevel
+                frosted: Math.max(backdrop.frostLevel, home.gridProgress)
                 dark: 0.18
             }
             Rectangle {
@@ -1468,9 +1509,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(4, home.barY - 69 + home.dockShift)
             spacing: 5
-            readonly property bool carouselVisible: home.editing
-                ? home.dragScene.style === 'carousel' && !!home.shownScene && home.shownScene.key === home.dragScene.key
-                : home.mode === 'home' && home.interactiveShelf === 'carousel'
+            readonly property bool carouselVisible: !!home.shownScene && home.shownScene.style === 'carousel' &&
+                !!home.shownScene.item && (home.mode === 'home' || home.editing)
             readonly property bool on: carouselVisible && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
             opacity: on ? 1 : 0
             visible: opacity > 0
@@ -1666,7 +1706,7 @@ Item {
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
             // Frosted wherever the backdrop is (it follows the same 400 ms fade).
-            frosted: backdrop.frostLevel
+            frosted: Math.max(backdrop.frostLevel, home.gridProgress)
         }
 
         // ---- App icons: the Dock row and the grid below it ----

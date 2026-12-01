@@ -6,6 +6,14 @@ var slideMs = 990;
 var fadeMs = 235;
 var fadeCurve = [0.333, 0, 0.667, 0.86, 1, 1];
 
+// Drawer travel measured at a fixed icon. Use elapsed time for both directions.
+var drawer = { duration: 1160, curve: [0.0158, 0.01264, 0.03161, 0.05595, 0.04741, 0.102,
+        0.07385, 0.17903, 0.10029, 0.40573, 0.12672, 0.5,
+        0.15718, 0.60862, 0.18764, 0.69878, 0.2181, 0.75,
+        0.26063, 0.82152, 0.30316, 0.87916, 0.34569, 0.9,
+        0.45489, 0.9535, 0.56408, 0.98399, 0.67328, 0.99,
+        0.78218, 0.996, 0.89109, 1.0, 1.0, 1.0] };
+
 // Within one carousel the boundary crosses the screen while each picture travels about one fifth of it.
 var pageTravel = 0.196;
 var fractions = [0, 0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1];
@@ -28,7 +36,7 @@ function pageTiming(times) {
     return { duration: duration, curve: curve };
 }
 // Each segment has evenly spaced time controls, so its x coordinate is linear.
-function pageProgressAt(timing, time) {
+function progressAt(timing, time) {
     if (time <= 0) return 0;
     if (time >= 1) return 1;
     var curve = timing.curve, start = 0, value = 0;

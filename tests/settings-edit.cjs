@@ -21,7 +21,7 @@ assert(!s.includes('editButtonFocused'));assert(!s.includes('toggleVisualEdit'))
 // Pick up a grid app over a different Dock backdrop. Navigating back to the Dock must keep that scene.
 Object.assign(c, {
     apps: [{id:'movie'}, {id:'player'}], cols:1, selected:1, shelfApp:0, mode:'grid',
-    shownScene:{appId:'movie', key:'movie|poster-2'}, rev:0, styleOf:()=>'none',
+    shownScene:{appId:'movie', key:'movie|poster-2'}, rev:0, returningToDock:false, styleOf:()=>'none',
     scheduleCarousel(){}, backdrop:{show(scene){ c.shownScene=scene; }}
 });
 Object.defineProperty(c,'grid',{get(){return this.mode==='grid';}});

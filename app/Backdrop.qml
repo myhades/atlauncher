@@ -5,6 +5,7 @@ Item {
     id: root
     width: 1920; height: 1080
     property real frostLevel: 0
+    property real drawerProgress: 0
     property bool covered: false
     property int dissolveMs: 550
     property size artSize: Qt.size(1920, 1080)
@@ -153,7 +154,7 @@ Item {
         onTriggered: {
             var elapsed = Date.now() - startedAt;
             var fraction = elapsed < 0 ? 1 : elapsed / duration;
-            root.pageProgress = from + (1 - from) * Motion.pageProgressAt(timing, fraction);
+            root.pageProgress = from + (1 - from) * Motion.progressAt(timing, fraction);
             if (fraction >= 1) { stop(); root.finishTransition(); }
         }
     }
