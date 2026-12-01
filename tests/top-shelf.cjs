@@ -156,8 +156,10 @@ const motion = vm.createContext({});
 const shelfMotion = fs.readFileSync(path.join(__dirname,'../app/ShelfMotion.js'),'utf8');
 vm.runInContext(shelfMotion.replace(/^\.pragma library/,''),motion);
 assert.equal(motion.drawerFrostAt(0), 0);
-assert.equal(motion.drawerFrostAt(0.3), 0.5);
-for (const travel of [0.60, 0.80, 1]) assert.equal(motion.drawerFrostAt(travel), 1);
+assert.equal(motion.drawerFrostAt(1), 1);
+assert(Math.abs(motion.drawerFrostAt(0.65) - 0.90) < 0.01);
+for (let step = 1; step <= 100; step++)
+    assert(motion.drawerFrostAt(step / 100) > motion.drawerFrostAt((step - 1) / 100));
 for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
     let x=0, y=0;
     for (let i=0; i<timing.curve.length; i+=2) {

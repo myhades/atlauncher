@@ -146,8 +146,7 @@ var entries = {
     "On the Home Screen. Press OK to hide it.": ["Auf dem Home-Bildschirm sichtbar. Mit OK ausblenden.", "已在主屏幕显示。按确定隐藏。", "已在主畫面顯示。按確認隱藏。"],
     "This app has no Apple TV version on the App Store, so it keeps its own icon.": ["Für diese App gibt es keine Apple-TV-Version im App Store. Ihr eigenes Symbol bleibt erhalten.", "此应用在 App Store 中没有 Apple TV 版本，将保留原有图标。", "此應用在 App Store 中沒有 Apple TV 版本，將保留原有圖示。"],
     "Using the app’s own icon. Press OK to use its Apple TV icon from the App Store.": ["Das App-Symbol wird verwendet. Mit OK das Apple-TV-Symbol aus dem App Store wählen.", "正在使用应用原有图标。按确定切换至 App Store 的 Apple TV 图标。", "正在使用應用原有圖示。按確認切換至 App Store 的 Apple TV 圖示。"],
-    "Using its Apple TV icon from the App Store. Press OK to use the app’s own icon.": ["Das Apple-TV-Symbol aus dem App Store wird verwendet. Mit OK das ursprüngliche Symbol wählen.", "正在使用 App Store 的 Apple TV 图标。按确定切换至应用原有图标。", "正在使用 App Store 的 Apple TV 圖示。按確認切換至應用原有圖示。"],
-    "Uses the TMDB API · not endorsed or certified by TMDB": ["Nutzt die TMDB-API · von TMDB weder unterstützt noch zertifiziert", "使用 TMDB API · 未经 TMDB 认可或认证", "使用 TMDB API · 未經 TMDB 認可或認證"]
+    "Using its Apple TV icon from the App Store. Press OK to use the app’s own icon.": ["Das Apple-TV-Symbol aus dem App Store wird verwendet. Mit OK das ursprüngliche Symbol wählen.", "正在使用 App Store 的 Apple TV 图标。按确定切换至应用原有图标。", "正在使用 App Store 的 Apple TV 圖示。按確認切換至應用原有圖示。"]
 }
 var languages = ['de', 'zh-Hans', 'zh-Hant']
 

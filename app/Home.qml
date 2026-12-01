@@ -1512,9 +1512,9 @@ Item {
             readonly property bool carouselVisible: !!home.shownScene && home.shownScene.style === 'carousel' &&
                 !!home.shownScene.item && (home.mode === 'home' || home.editing)
             readonly property bool on: carouselVisible && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
-            opacity: on ? 1 : 0
+            opacity: hintFade.progress
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: shelfHint.on ? 240 : 100 } }
+            TimedBlend { id: hintFade; active: shelfHint.on; inMs: 480 }
             Canvas {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 54; height: 21
@@ -1654,19 +1654,6 @@ Item {
             }
         }
 
-        // TMDB attribution, small, while a show is open full-screen (Up on a show).
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: 90
-            y: 1080 - 56 - height
-            text: Ui.text('Uses the TMDB API \u00b7 not endorsed or certified by TMDB')
-            font.family: Style.face(text); font.pixelSize: 18
-            color: Qt.rgba(1, 1, 1, 0.5)
-            opacity: home.mode === 'shelf' && home.shownScene && home.shownScene.item ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 300 } }
-        }
-
         // Carousel page dots.
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -1705,7 +1692,7 @@ Item {
             radius: 66
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
-            // Frosted wherever the backdrop is (it follows the same 400 ms fade).
+            // Sample the same frost as the backdrop throughout drawer travel.
             frosted: Math.max(backdrop.frostLevel, home.gridFrost)
         }
 
