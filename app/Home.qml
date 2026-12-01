@@ -745,7 +745,7 @@ Item {
             rows.push({ label: Ui.appName(a), image: a.tile || a.icon, glyph: 'apps',
                 act: function () { closeSettings(true); launch(a); } });
         });
-        rows.push({ label: Ui.text('Rename Folder'), glyph: 'apps', act: function () { renameFolder(folder); } });
+        rows.push({ label: Ui.text('Rename Folder'), glyph: 'pencil', act: function () { renameFolder(folder); } });
         rows.push({ label: Ui.text('Move Apps Out'), glyph: 'move', page: 'ungroup:' + id });
         return { title: folder.name, rows: rows };
     }
@@ -1140,8 +1140,7 @@ Item {
             rows.push({ id: 'edit', label: Ui.text('Edit Home Screen'), glyph: 'edit' });
             if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
             if (app.folder) {
-                rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'edit' });
-                rows.push({ id: 'manage', label: Ui.text('Manage Apps'), glyph: 'system' });
+                rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'pencil' });
             }
             else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: Ui.text('Move to…') });
             if (deletable(app)) rows.push({ id: 'delete', label: Ui.text('Delete App'), glyph: 'delete', red: true });
@@ -1190,8 +1189,6 @@ Item {
             var rowY = appMenu.y + appMenu.verticalPad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
             var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY + 6 - folderMenu.verticalPad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
-        } else if (row.id === 'manage') {
-            closeMenu(); openPage(app.id);
         } else if (row.id === 'rename') {
             closeMenu(); renameFolder(app);
         } else if (row.id === 'launcher') {

@@ -75,7 +75,6 @@ var entries = {
     "Move Apps Out": ["Apps herausbewegen", "移出应用", "移出應用"],
     "Move to Home Screen": ["Auf den Home-Bildschirm bewegen", "移到主屏幕", "移到主畫面"],
     "Edit Home Screen": ["Home-Bildschirm bearbeiten", "编辑主屏幕", "編輯主畫面"],
-    "Manage Apps": ["Apps verwalten", "管理应用", "管理應用"],
     "Move to…": ["Bewegen nach …", "移到…", "移到…"],
     "New Folder": ["Neuer Ordner", "新建文件夹", "新建資料夾"],
     "Cancel": ["Abbrechen", "取消", "取消"],

@@ -10,6 +10,7 @@ Item {
     property color color: 'white'
     property real symbolScale: 0.78
     readonly property string character: Style.symbol(name)
+    readonly property bool pencil: name === 'pencil' || name === 'menu-pencil'
 
     Text {
         anchors.centerIn: parent
@@ -21,10 +22,32 @@ Item {
     }
     Image {
         anchors.fill: parent
-        visible: glyph.character === '' && glyph.name !== ''
-        source: glyph.name ? 'glyphs/' + glyph.name + (glyph.focusVariant ? '-focus' : '') + '.png' : ''
+        visible: !glyph.pencil && glyph.character === '' && glyph.name !== ''
+        source: visible ? 'glyphs/' + glyph.name + (glyph.focusVariant ? '-focus' : '') + '.png' : ''
         sourceSize: Qt.size(Math.max(96, width * 2), Math.max(96, height * 2))
         smooth: true
         fillMode: Image.PreserveAspectFit
+    }
+    Loader {
+        active: glyph.pencil
+        anchors.centerIn: parent
+        width: Math.min(parent.width, parent.height) * 0.76; height: width
+        sourceComponent: Canvas {
+            property color ink: glyph.color
+            onInkChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext('2d');
+                ctx.clearRect(0, 0, width, height);
+                ctx.save();
+                ctx.scale(width / 24, height / 24);
+                ctx.strokeStyle = ink; ctx.lineJoin = 'round'; ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(3, 21); ctx.lineTo(4.4, 15.4); ctx.lineTo(16.6, 3.2);
+                ctx.quadraticCurveTo(18, 1.8, 19.4, 3.2); ctx.lineTo(20.8, 4.6);
+                ctx.quadraticCurveTo(22.2, 6, 20.8, 7.4); ctx.lineTo(8.6, 19.6);
+                ctx.closePath(); ctx.moveTo(14.7, 5.1); ctx.lineTo(18.9, 9.3); ctx.stroke();
+                ctx.restore();
+            }
+        }
     }
 }
