@@ -13,6 +13,7 @@ ShaderEffect {
     // Screen position of this glass (the art inside lines up with the backdrop behind it).
     property real screenX: x
     property real screenY: y
+    property real sampleScale: 1
     property variant sharpA
     property variant frostA
     property variant sharpB
@@ -41,6 +42,7 @@ ShaderEffect {
         uniform lowp float fade;
         uniform highp vec2 px;
         uniform highp vec2 origin;
+        uniform highp float sampleScale;
         uniform highp float radius;
         uniform highp float edge;
         uniform lowp float liquid;
@@ -73,8 +75,8 @@ ShaderEffect {
             if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }
             highp float d = max(0.0, -dist);              // depth inside the rim, px
 
-            highp vec2 s = origin + p;                     // screen point under this pixel
-            highp vec2 center = origin + c;
+            highp vec2 s = origin + p * sampleScale;                     // screen point under this pixel
+            highp vec2 center = origin + c * sampleScale;
             lowp vec3 col;
             if (liquid > 0.5) {
                 highp vec2 m = center + (s - center) / mag;

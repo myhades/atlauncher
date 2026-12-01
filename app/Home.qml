@@ -1275,16 +1275,32 @@ Item {
             y: 50
             width: home.prefs.showAvatar !== false ? Math.max(158, statusRow.width + 28) : statusRow.width + 40
             height: 60
-            property real exposure: home.statusShown ? 1 : 0
-            Behavior on exposure { NumberAnimation { duration: 245; easing.type: Easing.InOutQuad } }
             transformOrigin: Item.Right
-            scale: 0.77 + 0.23 * exposure
-            opacity: exposure
+            scale: 1
+            opacity: 1
             visible: opacity > 0
+            state: home.statusShown ? "" : "concealed"
+            states: State {
+                name: "concealed"
+                PropertyChanges { target: status; scale: 0.80; opacity: 0 }
+            }
+            transitions: [
+                Transition {
+                    to: "concealed"
+                    NumberAnimation { property: "scale"; duration: 260; easing.type: Easing.Bezier; easing.bezierCurve: [0.26,0.24,0.14,1,1,1] }
+                    NumberAnimation { property: "opacity"; duration: 260; easing.type: Easing.Bezier; easing.bezierCurve: [0.31,0.27,0.17,0.91,1,1] }
+                },
+                Transition {
+                    from: "concealed"
+                    NumberAnimation { property: "scale"; duration: 240; easing.type: Easing.Bezier; easing.bezierCurve: [0.19,0.02,0.22,1,1,1] }
+                    NumberAnimation { property: "opacity"; duration: 240; easing.type: Easing.Bezier; easing.bezierCurve: [0.20,0.13,0.11,1,1,1] }
+                }
+            ]
             Glass {
                 anchors.fill: parent
-                screenX: status.x
-                screenY: status.y
+                sampleScale: status.scale
+                screenX: status.x + status.width * (1 - sampleScale)
+                screenY: status.y + status.height * (1 - sampleScale) / 2
                 sharpA: backdrop.back.sharp; frostA: backdrop.back.frost
                 sharpB: backdrop.front.sharp; frostB: backdrop.front.frost
                 fade: backdrop.mix
