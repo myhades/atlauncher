@@ -95,6 +95,7 @@ Item {
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
     property real gridProgress: 0
+    readonly property real gridFrost: Motion.drawerFrostAt(gridProgress)
     onGridChanged: drawerTravel.retarget(grid ? 1 : 0)
     Timer {
         id: drawerTravel
@@ -466,7 +467,8 @@ Item {
 
     function focusTile(index, dx, dy) {
         if (index === selected && mode !== 'shelf') return;
-        shelfDirection = dy ? 0 : index > selected ? 1 : index < selected ? -1 : 0;
+        // Hold the vertical dissolve if focus moves again during the return dwell.
+        shelfDirection = dy || mode === 'grid' || returningToDock ? 0 : index > selected ? 1 : index < selected ? -1 : 0;
         var oldMode = mode;
         backdrop.discardPending();
         selected = index;
@@ -1301,8 +1303,6 @@ Item {
             if (elapsed >= 0 && elapsed < 380) return;
             home.returningToDock = false;
             if (home.shelfApp !== home.selected) {
-                if (home.shownScene && home.shownScene.slot >= 0)
-                    home.shelfDirection = home.selected - home.shownScene.slot;
                 home.commitShelf();
             } else { home.showReadyPicture(home.selected); home.render(); }
         }
@@ -1334,7 +1334,7 @@ Item {
         parent: homeScene; z: -2
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
-        drawerProgress: home.gridProgress
+        gridFrost: home.gridFrost
         frostLevel: settings.open ? 1 : 0
         covered: settingsView.covering
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
@@ -1417,7 +1417,7 @@ Item {
                 pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
                 fade: backdrop.mix
                 radius: 30; edge: 18; liquid: 0
-                frosted: Math.max(backdrop.frostLevel, home.gridProgress)
+                frosted: Math.max(backdrop.frostLevel, home.gridFrost)
                 dark: 0.18
             }
             Rectangle {
@@ -1706,7 +1706,7 @@ Item {
             edge: home.liquidGlass ? 36 : 24
             liquid: home.liquidGlass ? 1 : 0
             // Frosted wherever the backdrop is (it follows the same 400 ms fade).
-            frosted: Math.max(backdrop.frostLevel, home.gridProgress)
+            frosted: Math.max(backdrop.frostLevel, home.gridFrost)
         }
 
         // ---- App icons: the Dock row and the grid below it ----

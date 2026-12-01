@@ -50,7 +50,7 @@ PosterViewport {
     }
 
     // Blur the title/mark with its underlying image; the wall moves as a separate strip.
-    readonly property real brandFrost: !wall && hasContent ? homeView.gridProgress : 0
+    readonly property real brandFrost: !wall && hasContent ? homeView.gridFrost : 0
     Item {
         width: 1920; height: face.height
         opacity: 1 - face.brandFrost
@@ -108,7 +108,7 @@ PosterViewport {
         width: 240; height: 95
         transformOrigin: Item.TopLeft; scale: 8
         source: smallBrand
-        radius: 32
+        radius: 62
         visible: face.brandFrost > 0 && face.visible
         opacity: face.brandFrost * (1 - 0.48 * face.brandFrost)
     }

@@ -2,10 +2,7 @@ import QtQuick 2.9
 import QtGraphicalEffects 1.0
 import "ShelfMotion.js" as Motion
 
-/* One backdrop scene: the sharp art (decoded straight to 1920x1080) or a brand gradient, and its frost — the art
-   shrunk to 192x108 on the GPU, blurred there, and drawn scaled up (the blur is a small pass whenever the art
-   changes, nothing per frame; the picture is decoded only once). `sharp` and `frost` are textures for Glass. Art is assumed 16:9 (the bundled splashes and
-   TMDB backdrops are), so the texture maps straight onto the screen. */
+// Sharp art is decoded once. Blur a small GPU copy and share both textures with Glass.
 Item {
     id: layer
     width: 1920
@@ -45,7 +42,7 @@ Item {
     readonly property bool failed: !gradient && sharpImg.status === Image.Error
     // Apply a wall's tint and blur before blending it with the other scene.
     readonly property bool wall: !!scene && scene.style === 'row'
-    readonly property real drawerFrost: wall ? 0 : backdrop.drawerProgress
+    readonly property real drawerFrost: wall ? 0 : backdrop.gridFrost
     readonly property real brightness: wall ? 0.48 : 1 - 0.48 * drawerFrost
     readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
     readonly property variant frost: gradient ? gradTex : frostTex
@@ -79,17 +76,17 @@ Item {
     ShaderEffectSource {
         id: smallTex
         sourceItem: sharpImg
-        textureSize: Qt.size(192, 108)
+        textureSize: Qt.size(blurred.width, blurred.height)
         hideSource: true
         visible: false
         smooth: true
     }
     FastBlur {
         id: blurred
-        width: 192
-        height: 108
+        width: layer.wall ? 192 : 128
+        height: width * 9 / 16
         source: smallTex
-        radius: 40
+        radius: layer.wall ? 40 : 27 + 36 * layer.drawerFrost
         transparentBorder: false
         visible: !layer.gradient
     }

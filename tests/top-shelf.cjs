@@ -53,6 +53,20 @@ assert(!home.shelfTimer.running && !home.dockDwell.running);
 home.dockSeated=true; home.followFocus();
 assert(!home.shelfTimer.running && home.dockDwell.seatedAt>0);
 
+// A pointer can cross rows without a dy, then move again before the drawer is seated.
+const landing = loadMethods('Home.qml', ['focusTile'], {
+    mode: 'grid', selected: 7, shelfApp: 0, returningToDock: false, shelfDirection: 1,
+    row: i => Math.floor(i / 6), setMode(next) { landing.mode = next; },
+    backdrop: {discardPending() {}}, carouselTimer: {stop() {}}, followFocus() {}, render() {}
+});
+landing.focusTile(1);
+assert.equal(landing.shelfDirection, 0);
+landing.focusTile(2, 1, 0);
+assert.equal(landing.shelfDirection, 0);
+landing.returningToDock = false;
+landing.focusTile(3, 1, 0);
+assert.equal(landing.shelfDirection, 1);
+
 // Up has a destination only when the selected app has presented interactive artwork.
 const navigation = loadMethods('Home.qml', ['enterShelf'], {
     selected: 0, shelfApp: 0, interactiveShelf: 'none', mode: 'home', pill: 1,
@@ -141,6 +155,9 @@ scheduling.scheduleCarousel(); assert.equal(hold.running,false);
 const motion = vm.createContext({});
 const shelfMotion = fs.readFileSync(path.join(__dirname,'../app/ShelfMotion.js'),'utf8');
 vm.runInContext(shelfMotion.replace(/^\.pragma library/,''),motion);
+assert.equal(motion.drawerFrostAt(0), 0);
+assert.equal(motion.drawerFrostAt(0.3), 0.5);
+for (const travel of [0.60, 0.80, 1]) assert.equal(motion.drawerFrostAt(travel), 1);
 for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
     let x=0, y=0;
     for (let i=0; i<timing.curve.length; i+=2) {

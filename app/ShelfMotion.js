@@ -14,6 +14,12 @@ var drawer = { duration: 1160, curve: [0.0158, 0.01264, 0.03161, 0.05595, 0.0474
         0.45489, 0.9535, 0.56408, 0.98399, 0.67328, 0.99,
         0.78218, 0.996, 0.89109, 1.0, 1.0, 1.0] };
 
+// The drawer continues to move after its background reaches full frost.
+function drawerFrostAt(travel) {
+    var t = Math.min(1, Math.max(0, travel / 0.60));
+    return t * t * (3 - 2 * t);
+}
+
 // Within one carousel the boundary crosses the screen while each picture travels about one fifth of it.
 var pageTravel = 0.196;
 var fractions = [0, 0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1];
