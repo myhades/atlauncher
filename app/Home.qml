@@ -350,16 +350,9 @@ Item {
         carouselTimer.restart();
     }
 
-    property bool waitingForShelfContent: false
     function followFocus() {
-        waitingForShelfContent = mode === 'home' && shelfDirection !== 0 && !!apps[selected].brand;
-        if (waitingForShelfContent) {
-            revealTimer.stop();
-            revealedId = '';
-            shelfApp = selected; page = 0; card = 0;
-            render();
-        }
-        shelfTimer.restart();
+        if (selected !== shelfApp) shelfTimer.restart();
+        else shelfTimer.stop();
     }
 
     function tileAt(i) { return tileRepeater.itemAt(i); }
@@ -1162,11 +1155,6 @@ Item {
         id: shelfTimer
         interval: home.shelfDwellMs
         onTriggered: {
-            if (home.shelfApp === home.selected) {
-                if (home.waitingForShelfContent) home.armReveal();
-                home.waitingForShelfContent = false;
-                return;
-            }
             home.shelfApp = home.selected;
             home.page = 0;
             home.card = 0;
@@ -1306,7 +1294,7 @@ Item {
             }
             Row {
                 id: statusRow
-                x: home.prefs.showAvatar !== false ? 22 : 20
+                x: home.prefs.showAvatar !== false ? parent.width - width - 6 : 20
                 height: parent.height
                 spacing: 12
                 Text {
