@@ -135,11 +135,10 @@ Item {
         shapeW: tile.width
         shapeH: tile.height
         radius: 28
-        blur: 40
-        dy: 22
-        strength: 0.32
-        opacity: tile.focusLight
-        visible: opacity > 0
+        // Resting footprint sampled on a white backdrop. Lift the same shadow with the tile.
+        blur: 21 + (40 - 21) * tile.focusLight
+        dy: 7 + (22 - 7) * tile.focusLight
+        strength: 0.16 + (0.32 - 0.16) * tile.focusLight
     }
 
     Item {
