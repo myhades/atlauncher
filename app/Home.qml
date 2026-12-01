@@ -1061,7 +1061,7 @@ Item {
                 rows.push({ id: 'rename', label: 'Rename Folder', glyph: 'edit' });
                 rows.push({ id: 'manage', label: 'Manage Apps', glyph: 'system' });
             }
-            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…', mark: '›' });
+            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…' });
             if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
             showMenu('actions', '', rows);
         });
@@ -1101,8 +1101,8 @@ Item {
             var target = folderMenu.rows[folderMenu.index].id;
             closeMenu(); moveToFolder(app, target);
         } else if (row.id === 'move') {
-            folderMenu.rows = [{ id: 'new', label: 'New Folder', mark: '+' }].concat((prefs.folders || []).map(function (f) {
-                return { id: f.id, label: f.name, mark: '›' };
+            folderMenu.rows = [{ id: 'new', label: 'New Folder' }].concat((prefs.folders || []).map(function (f) {
+                return { id: f.id, label: f.name };
             }));
             folderMenu.index = 0;
             var overlap = appMenu.width * 0.10;
