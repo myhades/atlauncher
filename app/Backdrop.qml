@@ -13,6 +13,7 @@ Item {
     readonly property var front: frontIndex === 0 ? l0 : l1
     readonly property var back: frontIndex === 0 ? l1 : l0
     readonly property real mix: front.progress
+    property bool wallDissolve: false
     property int pageDirection: 0
     property real pageProgress: 1
     property real pathStart: 0
@@ -111,6 +112,7 @@ Item {
             pageProgress = 0;
             pageDirection = turn.direction;
         }
+        wallDissolve = !!previous && !scene.horizontal && !turn && scene.style === 'row' && previous.appId !== scene.appId;
         target.beginEntry(turn ? 0 : dir);
         target.z = 1;
         front.z = 0;
@@ -140,6 +142,7 @@ Item {
     }
     function finishTransition() {
         back.visible = false;
+        wallDissolve = false;
         pageDirection = 0;
         if (queued) { var next = queued; queued = null; show(next); }
     }

@@ -10,8 +10,8 @@ var shader = [
     "    highp float light = dot(normal, vec2(-0.707107));",
     "    highp float lit = max(light, 0.0), far = max(-light, 0.0);",
     "    lowp float rim = 1.0 - smoothstep(0.5, 2.5, depth);",
-    "    col += vec3(0.76 * rim * (0.10 + 0.80 * lit * lit + 0.42 * far * far));",
-    "    col += vec3(0.76 * exp(-depth / 10.0) * (0.02 + 0.14 * lit));",
+    "    col += vec3(0.60 * rim * (0.10 + 0.80 * lit * lit + 0.42 * far * far));",
+    "    col += vec3(0.60 * exp(-depth / 10.0) * (0.02 + 0.14 * lit));",
     "    return col * (1.0 - exp(-depth / 8.0) * 0.14 * far);",
     "}"
 ].join("\n");

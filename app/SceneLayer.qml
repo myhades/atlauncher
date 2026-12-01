@@ -4,7 +4,7 @@ import "ShelfMotion.js" as Motion
 
 // Sharp art is decoded once. Blur a small GPU copy and share both textures with Glass.
 Item {
-    id: layer
+    id: picture
     width: 1920
     height: 1080
 
@@ -13,8 +13,11 @@ Item {
     property int direction: 0
     property var backdrop
     property real dockOffset: 0
+    readonly property bool compositeWall: backdrop.wallDissolve && entering
+    layer.enabled: compositeWall
+    opacity: compositeWall ? progress : 1
     readonly property bool paging: backdrop.pageDirection !== 0
-    readonly property bool entering: backdrop.front === layer
+    readonly property bool entering: backdrop.front === picture
     readonly property real offset: paging ? backdrop.pageOffset(entering) : dockOffset
     readonly property bool onRight: (backdrop.pageDirection > 0) === entering
     readonly property real clipLeft: paging && onRight ? width * backdrop.pageEdge : 0
@@ -26,7 +29,7 @@ Item {
         dockOffset = Motion.travel * dir;
         if (dir) slide.start();
     }
-    NumberAnimation { id: slide; target: layer; property: "dockOffset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
+    NumberAnimation { id: slide; target: picture; property: "dockOffset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
     property string src: ''
     property var gradient: null
     property color topColor: gradient ? gradient[0] : '#000'
@@ -49,12 +52,12 @@ Item {
     Image {
         id: sharpImg
         anchors.fill: parent
-        source: layer.gradient ? '' : layer.src
-        sourceSize: layer.artSize
+        source: picture.gradient ? '' : picture.src
+        sourceSize: picture.artSize
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        visible: !layer.gradient
+        visible: !picture.gradient
     }
 
     // Gradient scenes: drawn small (a smooth gradient loses nothing) and scaled up, both as picture and as texture.
@@ -62,10 +65,10 @@ Item {
         id: gradSmall
         width: 192
         height: 108
-        visible: !!layer.gradient
+        visible: !!picture.gradient
         gradient: Gradient {
-            GradientStop { position: 0; color: layer.topColor }
-            GradientStop { position: 0.78; color: layer.bottomColor }
+            GradientStop { position: 0; color: picture.topColor }
+            GradientStop { position: 0.78; color: picture.bottomColor }
         }
     }
     ShaderEffectSource { id: gradTex; sourceItem: gradSmall; hideSource: true; visible: false; smooth: true }
@@ -81,25 +84,25 @@ Item {
     }
     FastBlur {
         id: blurred
-        width: layer.wall ? 192 : 128
+        width: picture.wall ? 192 : 128
         height: width * 9 / 16
         source: smallTex
-        radius: layer.wall ? 40 : 27 + 36 * layer.drawerFrost
+        radius: picture.wall ? 40 : 27 + 36 * picture.drawerFrost
         transparentBorder: false
-        visible: !layer.gradient
+        visible: !picture.gradient
     }
     ShaderEffectSource { id: frostTex; sourceItem: blurred; hideSource: true; visible: false; smooth: true }
 
     ShaderEffect {
         anchors.fill: parent
-        property variant sharpTex: layer.sharp
-        property variant frostTex: layer.frost
-        property real blurMix: Math.max(layer.frostLevel, layer.drawerFrost)
-        property real light: layer.brightness
-        property real dx: layer.pictureShift
-        property real progress: layer.progress
-        property real wipeDirection: layer.entering ? layer.backdrop.pageDirection : 0
-        property real wipeEdge: layer.backdrop.pageEdge
+        property variant sharpTex: picture.sharp
+        property variant frostTex: picture.frost
+        property real blurMix: Math.max(picture.frostLevel, picture.drawerFrost)
+        property real light: picture.brightness
+        property real dx: picture.pictureShift
+        property real progress: picture.compositeWall ? 1 : picture.progress
+        property real wipeDirection: picture.entering ? picture.backdrop.pageDirection : 0
+        property real wipeEdge: picture.backdrop.pageEdge
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform lowp float qt_Opacity;
@@ -118,5 +121,9 @@ Item {
                 col.rgb *= light;
                 gl_FragColor = col * (qt_Opacity * shelfBlend(qt_TexCoord0.x, progress, wipeEdge, wipeDirection));
             }"
+    }
+    ShelfScrim {
+        visible: picture.backdrop.wallDissolve && !(picture.scene && picture.scene.darkSettingsShelf)
+        z: 1
     }
 }

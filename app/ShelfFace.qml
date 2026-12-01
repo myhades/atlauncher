@@ -12,10 +12,11 @@ PosterViewport {
     readonly property bool heading: !!scene && scene.style === 'carousel' && homeView.mode !== 'shelf'
     y: wall ? homeView.dockShift : 0
     height: 760
-    z: active ? 1 : 0
+    property bool groupWithPicture: false
+    z: groupWithPicture ? 2 : active ? 1 : 0
     readonly property bool hasContent: wall || heading || !!(scene && scene.mark)
     property real faceOpacity: active && hasContent ? 1 : 0
-    opacity: paging && hasContent ? 1 : faceOpacity
+    opacity: (paging || groupWithPicture) && hasContent ? 1 : faceOpacity
     visible: opacity > 0 && !!pictureLayer && pictureLayer.visible
     enabled: active
     Behavior on faceOpacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
@@ -52,69 +53,95 @@ PosterViewport {
     // Blur the title/mark with its underlying image; the wall moves as a separate strip.
     readonly property real brandFrost: !wall && hasContent ? homeView.gridFrost : 0
     Item {
+        id: branding
         width: 1920; height: face.height
-        opacity: 1 - face.brandFrost
         Item {
-            id: branding
-            anchors.fill: parent
-            Item {
-                id: shelfMark
-                readonly property bool flat: !!(face.scene && face.scene.flatMark)
-                anchors.horizontalCenter: parent.horizontalCenter; y: 375 - height / 2
-                height: flat ? 480 : 400; width: flat ? height * 5 / 3 : 780
-                Image {
-                    id: markImage
-                    anchors.fill: parent
-                    source: face.scene && face.scene.mark || ''
-                    asynchronous: true; smooth: true; fillMode: Image.PreserveAspectFit
-                    visible: !shelfMark.flat
-                }
-                ShaderEffect {
-                    anchors.fill: parent
-                    visible: shelfMark.flat && markImage.status === Image.Ready
-                    property variant source: markImage
-                    // Separate the matte first so softening the metal does not erode the tooth edges.
-                    fragmentShader: "
-                        varying highp vec2 qt_TexCoord0;
-                        uniform sampler2D source;
-                        uniform lowp float qt_Opacity;
-                        void main() {
-                            highp vec3 pixel = texture2D(source, qt_TexCoord0).rgb;
-                            highp vec3 matte = texture2D(source, vec2(0.01, qt_TexCoord0.y)).rgb;
-                            highp vec3 diff = abs(pixel - matte);
-                            highp float alpha = smoothstep(0.012, 0.085, max(diff.r, max(diff.g, diff.b)));
-                            highp vec3 rgb = clamp(pixel - matte * (1.0 - alpha), vec3(0.0), vec3(alpha));
-                            highp vec3 metal = rgb / max(alpha, 0.001);
-                            highp float luminance = dot(metal, vec3(0.2126, 0.7152, 0.0722));
-                            highp float gain = 0.85 * luminance + 0.10 * smoothstep(0.96, 1.0, luminance);
-                            gl_FragColor = qt_Opacity * vec4(rgb * gain, alpha);
-                        }"
-                }
+            id: shelfMark
+            readonly property bool flat: !!(face.scene && face.scene.flatMark)
+            anchors.horizontalCenter: parent.horizontalCenter; y: 375 - height / 2
+            height: flat ? 480 : 400; width: flat ? height * 5 / 3 : 780
+            Image {
+                id: markImage
+                anchors.fill: parent
+                source: face.scene && face.scene.mark || ''
+                asynchronous: true; smooth: true; fillMode: Image.PreserveAspectFit
+                visible: !shelfMark.flat
             }
-            TitleMark {
-                x: 90; y: 70; width: 620; height: 220; maxW: 620; maxH: 220
-                visible: !!face.scene && face.scene.style === 'carousel'
-                scene: visible ? face.scene : null
+            ShaderEffect {
+                anchors.fill: parent
+                visible: shelfMark.flat && markImage.status === Image.Ready
+                property variant source: markImage
+                // Separate the matte first so softening the metal does not erode the tooth edges.
+                fragmentShader: "
+                    varying highp vec2 qt_TexCoord0;
+                    uniform sampler2D source;
+                    uniform lowp float qt_Opacity;
+                    void main() {
+                        highp vec3 pixel = texture2D(source, qt_TexCoord0).rgb;
+                        highp vec3 matte = texture2D(source, vec2(0.01, qt_TexCoord0.y)).rgb;
+                        highp vec3 diff = abs(pixel - matte);
+                        highp float alpha = smoothstep(0.012, 0.085, max(diff.r, max(diff.g, diff.b)));
+                        highp vec3 rgb = clamp(pixel - matte * (1.0 - alpha), vec3(0.0), vec3(alpha));
+                        highp vec3 metal = rgb / max(alpha, 0.001);
+                        highp float luminance = dot(metal, vec3(0.2126, 0.7152, 0.0722));
+                        highp float gain = 0.85 * luminance + 0.10 * smoothstep(0.96, 1.0, luminance);
+                        gl_FragColor = qt_Opacity * vec4(rgb * gain, alpha);
+                    }"
             }
         }
+        TitleMark {
+            x: 90; y: 70; width: 620; height: 220; maxW: 620; maxH: 220
+            visible: !!face.scene && face.scene.style === 'carousel'
+            scene: visible ? face.scene : null
+        }
+    }
+    // Capture the mark before applying opacity. One composite controls its sharp and diffuse contributions.
+    readonly property bool hasBrand: !!scene && (!!scene.mark || scene.style === 'carousel')
+    ShaderEffectSource {
+        id: sharpBrand
+        sourceItem: face.hasBrand ? branding : null
+        hideSource: true; visible: false; smooth: true
     }
     ShaderEffectSource {
         id: smallBrand
-        sourceItem: face.visible && face.brandFrost > 0 ? branding : null
-        textureSize: Qt.size(240, 95)
-        smooth: true; visible: false
+        sourceItem: face.hasBrand ? branding : null
+        width: 160; height: 64
+        textureSize: Qt.size(160, 64)
+        hideSource: true; visible: false; smooth: true
     }
     FastBlur {
-        width: 240; height: 95
-        transformOrigin: Item.TopLeft; scale: 8
-        source: smallBrand
-        radius: 62
-        visible: face.brandFrost > 0 && face.visible
-        opacity: face.brandFrost * (1 - 0.48 * face.brandFrost)
+        id: diffuseBrand
+        width: smallBrand.width; height: smallBrand.height
+        source: smallBrand; radius: 63
+        visible: false
+    }
+    ShaderEffectSource {
+        id: diffuseTexture
+        sourceItem: face.hasBrand ? diffuseBrand : null
+        visible: false; smooth: true
+    }
+    ShaderEffect {
+        width: branding.width; height: branding.height
+        visible: face.hasBrand
+        property variant sharp: sharpBrand
+        property variant diffuse: diffuseTexture
+        property real frost: face.brandFrost
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D sharp;
+            uniform sampler2D diffuse;
+            uniform lowp float frost;
+            uniform lowp float qt_Opacity;
+            void main() {
+                lowp float clear = (1.0 - frost) * (1.0 - frost);
+                lowp vec4 col = mix(texture2D(diffuse, qt_TexCoord0), texture2D(sharp, qt_TexCoord0), clear);
+                col.rgb *= 1.0 - 0.48 * frost;
+                gl_FragColor = col * qt_Opacity;
+            }"
     }
     Text {
         visible: face.wall
-        x: 90; y: 114 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
+        x: homeView.marginX + 24; y: 107 + (strip.firstCard ? strip.firstCard.topOffset : 0); text: Ui.text('Top Shows')
         font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
         color: Qt.rgba(1, 1, 1, 0.35)
     }
