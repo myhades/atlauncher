@@ -79,8 +79,10 @@ def main():
     if collection.is_file():
         font_id = QFontDatabase.addApplicationFont(str(collection))
         families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
+    font_files = {p.name: p.as_uri() for p in fonts.glob("*") if p.is_file()}
+    font_files.update({p.name: p.as_uri() for p in (CACHE / "fonts").glob("ShelfUI*.ttf")})
     engine.rootContext().setContextProperty("launcherFonts", {
-        "files": {p.name: p.as_uri() for p in fonts.glob("*") if p.is_file()},
+        "files": font_files,
         "fullChinese": {"PingFang SC", "PingFang TC"}.issubset(families),
     })
     engine.rootContext().setContextProperty("tvSnapshot", snapshot)

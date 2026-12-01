@@ -14,21 +14,26 @@ QtObject {
     readonly property bool sfPro: sfRegularOtf.status === FontLoader.Ready || sfRegularTtf.status === FontLoader.Ready
     readonly property string font: sfPro ? (sfRegularOtf.status === FontLoader.Ready ? sfRegularOtf.name : sfRegularTtf.name) : inter.name
 
-    readonly property bool chinese: Ui.language === "zh-Hans" || Ui.language === "zh-Hant"
     readonly property string chineseFamily: Ui.language === "zh-Hant" ? "PingFangTC" : "PingFangSC"
     function privateFont(file) {
         return hostFonts ? (hostFonts.files[file] || '') : userFonts + file;
     }
+    // Match mixed text by glyph. Latin letters and digits retain their UI font and weight.
     function face(value) {
-        if (/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(String(value))) {
-            if (hostFonts && hostFonts.fullChinese)
-                return Ui.language === "zh-Hant" ? "PingFang TC" : "PingFang SC";
-            if (chinese && chineseRegular.status === FontLoader.Ready) return chineseRegular.name;
-        }
-        return font;
+        if (!/[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(String(value))) return font;
+        var family = chineseRegular.status === FontLoader.Ready ? chineseRegular.name :
+            (Ui.language === "zh-Hant" ? "PingFang TC" : "PingFang SC");
+        var families = [font];
+        if (chineseUIRegular.status === FontLoader.Ready) families.push(chineseUIRegular.name);
+        families.push(family);
+        return families.join(", ");
+    }
+    function chineseUISource(weight) {
+        var region = Ui.language === "zh-Hant" ? "TC" : "SC";
+        return privateFont("ShelfUI" + region + "-" + weight + ".ttf");
     }
     function chineseSource(weight) {
-        return chinese && !(hostFonts && hostFonts.fullChinese) ? privateFont(chineseFamily + "-" + weight + ".ttf") : "";
+        return !(hostFonts && hostFonts.fullChinese) ? privateFont(chineseFamily + "-" + weight + ".ttf") : "";
     }
 
     /* SF Symbols, drawn from the SF Pro font you installed (its private-use characters), in place of the bundled Lucide
@@ -59,6 +64,10 @@ QtObject {
     }
 
     property list<QtObject> loaders: [
+        FontLoader { id: chineseUIRegular; source: style.chineseUISource("Regular") },
+        FontLoader { source: style.chineseUISource("Medium") },
+        FontLoader { source: style.chineseUISource("Semibold") },
+        FontLoader { source: style.chineseUISource("Bold") },
         FontLoader { id: chineseRegular; source: style.chineseSource("Regular") },
         FontLoader { source: style.chineseSource("Medium") },
         FontLoader { source: style.chineseSource("Semibold") },
