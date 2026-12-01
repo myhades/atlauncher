@@ -38,10 +38,11 @@ def load_snapshot():
                     media_path = PurePosixPath(value)
                     if ".." in media_path.parts:
                         raise ValueError("Invalid relative media path")
-                    item[field] = (CACHE / media_path).as_uri()
+                    # Image.source is a Qt URL; use the same spelling for cache-ready checks.
+                    item[field] = QUrl.fromLocalFile(str(CACHE / media_path)).toString()
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
     layers = data / "custom/layers/index.json"
-    model.update(id=name, mediaRoot=(CACHE / "media").as_uri(), dataPath=data.as_uri().removeprefix("file://"),
+    model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(), dataPath=data.as_uri().removeprefix("file://"),
                  installed={app["id"]: app for app in apps},
                  layers=json.loads(layers.read_text("utf-8")) if layers.exists() else {})
     return model
