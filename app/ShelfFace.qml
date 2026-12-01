@@ -34,17 +34,32 @@ PosterViewport {
         homeView.apps[homeView.shelfApp] && homeView.apps[homeView.shelfApp].id === scene.appId ?
         Math.min(homeView.card, scene.items.length - 1) : -1
 
-    function stripPosition(index) { return -Math.max(0, index - 1) * (homeView.cardW + homeView.cardGap); }
-    onFollowedCardChanged: {
+    property int firstVisibleCard: 0
+    readonly property int wallCount: wall ? scene.items.length : 0
+    // Two whole posters fit. Keep their positions until focus crosses either edge.
+    function windowStart(first, index, count) {
+        var lastStart = Math.max(0, count - 2);
+        return Math.min(lastStart, index, Math.max(first, index - 1));
+    }
+    function stripPosition(first) { return -first * (homeView.cardW + homeView.cardGap); }
+    function followCard() {
+        if (followedCard < 0 || !wallCount) { scroll.stop(); return; }
+        firstVisibleCard = windowStart(firstVisibleCard, followedCard, wallCount);
+        var target = stripPosition(firstVisibleCard);
+        if (scroll.running && scroll.to === target) return;
         scroll.stop();
-        if (followedCard >= 0 && strip.x !== stripPosition(followedCard)) {
-            scroll.to = stripPosition(followedCard);
+        if (strip.x !== target) {
+            scroll.to = target;
             scroll.start();
         }
     }
+    onFollowedCardChanged: followCard()
+    onWallCountChanged: followCard()
     function enter(next, layer) {
         scroll.stop();
-        strip.x = next.style === 'row' ? stripPosition(Math.min(homeView.card, next.items.length - 1)) : 0;
+        firstVisibleCard = next.style === 'row' && next.items.length ?
+            windowStart(0, homeView.card, next.items.length) : 0;
+        strip.x = stripPosition(firstVisibleCard);
         scene = next;
         pictureLayer = layer;
         active = true;

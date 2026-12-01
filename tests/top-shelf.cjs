@@ -95,6 +95,16 @@ assert.equal(textures.wallTexture(2,3,'second.jpg'),null);
 second.status=2;
 assert.equal(textures.wallTexture(2,1,'second.jpg'),null);
 
+// The same poster can occupy either slot, depending on which pair is already visible.
+const wallWindow = loadMethods('ShelfFace.qml', ['windowStart'], {});
+let firstVisible = 0;
+for (const [focus, expected] of [[0,0],[1,0],[2,1],[1,1],[2,1],[3,2],[2,2],[1,1],[0,0]]) {
+    firstVisible = wallWindow.windowStart(firstVisible, focus, 4);
+    assert.equal(firstVisible, expected);
+}
+assert.equal(wallWindow.windowStart(2, 1, 2), 0); // A shorter list still fills both slots.
+assert.equal(wallWindow.windowStart(1, 0, 1), 0);
+
 const back={ready:false,failed:false};
 const source={key:'initial',appId:'a'};
 const bg=loadMethods('Backdrop.qml',['discardPending','show','checkReady'],{
