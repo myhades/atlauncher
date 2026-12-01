@@ -306,7 +306,7 @@ Item {
             return { key: s.key, src: s.src || '', gradient: s.gradient || null, item: null, style: st };
         }
         var src = st === 'row' ? item.card : item.backdrop;
-        return { key: st + '|' + src, src: src, gradient: null, item: item, logo: st === 'carousel' ? item.logo : '', style: st };
+        return { key: app.id + '|' + st + '|' + src, appId: app.id, src: src, gradient: null, item: item, logo: st === 'carousel' ? item.logo : '', style: st };
     }
 
     // ---- Modes and layout ----
@@ -329,7 +329,7 @@ Item {
 
     function scheduleCarousel() {
         carouselTimer.stop();
-        if (settings.open || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
+        if (details.item || settings.open || mode === 'grid' || styleOf(shelfApp) !== 'carousel' || itemsOf(shelfApp).length < 2) return;
         carouselTimer.restart();
     }
 
@@ -368,11 +368,26 @@ Item {
         var app = mode === 'shelf' ? apps[shelfApp] : apps[selected];
         if (!app || app.gap) return;
         pressTarget = mode === 'shelf' ? (appView ? 'open' : style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
+        if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
+        pressTimer.detail = mode === 'shelf' && style === 'carousel' && pill === 1 ? shownScene.item : null;
         pressTimer.app = app;
         pressTimer.restart();
     }
     property string pressTarget: ''
-    Timer { id: pressTimer; interval: 110; property var app: null; onTriggered: { home.pressTarget = ''; home.launch(app); } }
+    Timer {
+        id: pressTimer
+        interval: 110
+        property var app: null
+        property var detail: null
+        onTriggered: {
+            home.pressTarget = '';
+            if (detail) {
+                carouselTimer.stop();
+                details.item = detail;
+                detailsScroll.contentY = 0;
+            } else home.launch(app);
+        }
+    }
 
     function gridKey(key) {
         if (key === Qt.Key_Left) move(-1, 0);
@@ -898,6 +913,7 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
+        details.item = null;
         if (nameDialog.visible) nameDialog.finish(false);
         launchParams = p;
         var wasAway = away;
@@ -950,6 +966,11 @@ Item {
     function keyDown(key, repeat) {
         var back = isBack(key), handled = true;
         pointerLive = false;
+        if (details.item) {
+            if (back || isOk(key)) { details.item = null; scheduleCarousel(); if (isOk(key)) okSuppress = true; }
+            else if (key === Qt.Key_Up || key === Qt.Key_Down) detailsScroll.scrollBy(key === Qt.Key_Up ? -150 : 150);
+            return true;
+        }
         if (!settings.open && !appMenu.shown && visualEdit) {
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }  // a repeat pair: still held
@@ -1360,7 +1381,7 @@ Item {
             x: 90
             y: 1080 - 120 - height
             spacing: 0
-            readonly property bool on: home.mode === 'shelf' && home.style === 'carousel'
+            readonly property bool on: home.mode === 'shelf' && home.style === 'carousel' && !!home.shownScene && !!home.shownScene.item && home.shownScene.appId === (home.apps[home.shelfApp] || {}).id
             opacity: on ? 1 : 0
             visible: opacity > 0
             transform: Translate { y: parent.on ? 0 : 30; Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } } }
@@ -1382,7 +1403,7 @@ Item {
             Row {
                 spacing: 20
                 Repeater {
-                    model: [{ label: 'Play', icon: true }, { label: 'More Info', icon: false }]
+                    model: [{ label: 'Open App', icon: false }, { label: 'More Info', icon: false }]
                     Pill {
                         label: modelData.label
                         playIcon: modelData.icon
@@ -1625,6 +1646,38 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    Rectangle {
+        id: details
+        property var item: null
+        visible: !!item
+        anchors.fill: parent
+        color: '#ec181a20'
+        MouseArea { anchors.fill: parent; onClicked: { details.item = null; home.scheduleCarousel(); } }
+        Text {
+            id: detailTitle
+            x: 200; y: 144; width: 1500
+            text: details.item ? details.item.name : ''
+            color: 'white'; font.family: Style.font; font.weight: Font.Bold; font.pixelSize: 58
+            wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+        }
+        Flickable {
+            id: detailsScroll
+            x: 200; y: detailTitle.y + detailTitle.height + 42; width: 1460; height: 830 - y
+            clip: true; contentHeight: synopsis.height; boundsBehavior: Flickable.StopAtBounds
+            function scrollBy(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)); }
+            Text {
+                id: synopsis
+                width: parent.width; wrapMode: Text.Wrap
+                text: details.item ? details.item.overview || 'No synopsis available.' : ''
+                color: '#e3e6eb'; font.family: Style.font; font.pixelSize: 36
+            }
+        }
+        Pill {
+            x: 200; y: 880; label: 'Back'; focused: true
+            MouseArea { anchors.fill: parent; onClicked: { details.item = null; home.scheduleCarousel(); } }
         }
     }
 
