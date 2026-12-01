@@ -15,28 +15,35 @@ Item {
     property point pivot
     property bool primary: false
     property real zoom: 0.52
-    property real reveal: shown ? 1 : 0
-    Behavior on reveal {
-        NumberAnimation { duration: menu.primary && menu.shown ? 155 : 245; easing.type: Easing.InOutSine }
-    }
-    // Expose the lower rows as the glass grows. The text retains its own proportions.
-    property real exposed: shown || !primary ? 1 : 0.54
-    Behavior on exposed {
-        NumberAnimation { duration: menu.shown ? 225 : 245; easing.type: menu.shown ? Easing.OutQuad : Easing.InOutSine }
-    }
+    property real reveal: 0
+    property real exposed: 1
     readonly property real surfaceHeight: height * exposed
     onShownChanged: {
-        zoomMotion.stop();
-        if (shown && primary && opacity < 0.001) zoom = 0.15;
-        zoomMotion.duration = primary && shown ? 350 : 245;
-        zoomMotion.easing.type = primary && shown ? Easing.Bezier : Easing.InOutSine;
+        panelMotion.stop();
+        var openingPrimary = primary && shown;
+        if (openingPrimary && reveal < 0.001) {
+            zoom = 0.15;
+            exposed = 0.54;
+        }
+        // Set each leg before starting: a Behavior bound to shown can use the previous leg's timing.
+        zoomMotion.duration = openingPrimary ? 315 : 245;
+        zoomMotion.easing.type = openingPrimary ? Easing.Bezier : Easing.InOutSine;
         zoomMotion.to = shown ? 1 : 0.52;
-        zoomMotion.start();
+        fadeMotion.duration = openingPrimary ? 145 : 245;
+        fadeMotion.to = shown ? 1 : 0;
+        heightMotion.duration = openingPrimary ? 210 : 245;
+        heightMotion.easing.type = openingPrimary ? Easing.OutQuad : Easing.InOutSine;
+        heightMotion.to = shown || !primary ? 1 : 0.54;
+        panelMotion.start();
     }
-    NumberAnimation {
-        id: zoomMotion
-        target: menu; property: "zoom"
-        easing.bezierCurve: [0.36, 0.76, 0.34, 1.10, 1, 1]
+    ParallelAnimation {
+        id: panelMotion
+        NumberAnimation {
+            id: zoomMotion; target: menu; property: "zoom"
+            easing.bezierCurve: [0.36, 0.76, 0.34, 1.10, 1, 1]
+        }
+        NumberAnimation { id: fadeMotion; target: menu; property: "reveal"; easing.type: Easing.InOutSine }
+        NumberAnimation { id: heightMotion; target: menu; property: "exposed" }
     }
     function place(left, top, startX, startY) {
         x = left; y = top; pivot = Qt.point(startX - left, startY - top);

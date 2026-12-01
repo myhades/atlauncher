@@ -41,15 +41,24 @@ Item {
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
-    scale: menuSelected ? 1.17 : holding ? 1.09 : pressed ? 1.09 : focused ? 1.2 : 1
+    scale: pressed ? 1.09 : focused ? 1.2 : 1
     Behavior on scale {
         NumberAnimation {
-            duration: tile.menuSelected ? 220 : tile.holding ? 310 : tile.pressed ? 100 : 250
-            easing.type: tile.holding && !tile.menuSelected ? Easing.OutQuart : Easing.Bezier
-            easing.bezierCurve: tile.menuSelected ? [0.18, 0.75, 0.34, 1.12, 1, 1] : [0.2, 0.9, 0.3, 1.15, 1, 1]
+            duration: tile.pressed ? 100 : 250
+            easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1]
         }
     }
-
+    states: [
+        State { name: "menu"; when: tile.menuSelected; PropertyChanges { target: tile; scale: 1.17 } },
+        State { name: "held"; when: tile.holding && !tile.menuSelected; PropertyChanges { target: tile; scale: 1.09 } }
+    ]
+    transitions: [
+        Transition { to: "held"; NumberAnimation { property: "scale"; duration: 305; easing.type: Easing.OutCubic } },
+        Transition { to: "menu"; NumberAnimation {
+            property: "scale"; duration: 210; easing.type: Easing.Bezier
+            easing.bezierCurve: [0.18, 0.75, 0.34, 1.12, 1, 1]
+        } }
+    ]
 
     // Centre travel and roll have different phases. The second harmonic bends the return path.
     readonly property bool wiggling: editing && focused
