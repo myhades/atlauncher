@@ -46,7 +46,7 @@ Item {
     readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
     readonly property int carouselMs: 9000
     readonly property int shelfDwellMs: 300
-    readonly property int longPressMs: 420
+    readonly property int longPressMs: 395
     readonly property int repeatMs: 150
 
     // ---- State ----

@@ -68,7 +68,7 @@ Item {
             break;
         case "menu":
             resize.duration = 235;
-            resize.easing.bezierCurve = [0.12, 0.71, 0.29, 1.17, 1, 1];
+            resize.easing.bezierCurve = [0.14, 0.70, 0.30, 1.32, 1, 1];
             break;
         case "focus":
             resize.duration = 245;
