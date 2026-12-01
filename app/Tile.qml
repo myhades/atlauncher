@@ -12,6 +12,7 @@ Item {
     property bool focused: false
     property bool inGrid: false
     property real labelWidth: width + 120
+    property bool suppressLabel: false
     property bool menuSelected: false
     property bool holding: false
     property bool pressed: false
@@ -245,7 +246,7 @@ Item {
         font.pixelSize: 29
         color: 'white'
         elide: Text.ElideRight
-        property real menuFade: tile.menuSelected ? 0 : 1
+        property real menuFade: tile.menuSelected || tile.suppressLabel ? 0 : 1
         Behavior on menuFade { NumberAnimation { duration: 185 } }
         readonly property real focusAmount: tile.holding || tile.menuSelected ? 1 : Math.max(0, Math.min(1, (tile.scale - 1) / (tile.focusScale - 1)))
         opacity: tile.inGrid ? menuFade * focusAmount : 0

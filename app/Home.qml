@@ -84,7 +84,7 @@ Item {
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
     property double pointerLockUntil: 0
 
-    readonly property int focusIndex: mode === 'shelf' ? -1 : selected
+    readonly property int focusIndex: mode === 'shelf' || restoringMenuFocus || folderGrid.blocking ? -1 : selected
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
@@ -109,7 +109,8 @@ Item {
     readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
     readonly property string interactiveShelf: selected === shelfApp && row(selected) === 0 && shownScene &&
         apps[selected] && shownScene.appId === apps[selected].id && shownScene.item && shownScene.style === style ? style : 'none'
-    readonly property bool statusShown: (mode === 'home' || (mode === 'shelf' && style === 'row')) && !menuApp && !settings.open && !folderGrid.shown && !confirmDialog.blocking
+    readonly property bool statusShown: (mode === 'home' || (mode === 'shelf' && style === 'row')) &&
+        !menuApp && !restoringMenuFocus && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
 
     function row(i) { return Math.floor(i / cols); }
 
@@ -1029,7 +1030,13 @@ Item {
                 confirmDialog.choice = key === Qt.Key_Right ? 1 : 0;
             return true;
         }
-        if (folderGrid.shown) {
+        if (restoringMenuFocus) {
+            if (appMenu.visible || repeat) return true;
+            menuFocusDelay.stop();
+            restoringMenuFocus = false;
+        }
+        if (folderGrid.blocking) {
+            if (!folderGrid.membersFocused && !back) return true;
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }
                 if (!repeat && !okSuppress && !okDown) { okDown = true; holdTimer.restart(); }
@@ -1093,6 +1100,12 @@ Item {
 
     // ---- App menu (hold OK on an app): Quit App (if running), Edit Home Screen, Delete App ----
     property var menuApp: null
+    property bool restoringMenuFocus: false
+    Timer {
+        id: menuFocusDelay
+        interval: 650
+        onTriggered: home.restoringMenuFocus = false
+    }
     function deletable(app) {
         var info = installed && installed[app.id];
         return !!info && !app.builtin && !info.systemApp && app.id.indexOf('com.webos.') !== 0 && app.id !== 'airplay';
@@ -1127,7 +1140,14 @@ Item {
         appMenu.place(left, Math.max(24, Math.min(height - 24 - appMenu.height, top)),
                       onRight ? left : left + appMenu.width, top + 12);
     }
-    function closeMenu() { folderMenu.shown = false; appMenu.shown = false; menuApp = null; }
+    function closeMenu(restoreFocus) {
+        menuFocusDelay.stop();
+        restoringMenuFocus = !!restoreFocus && appMenu.shown;
+        folderMenu.shown = false;
+        appMenu.shown = false;
+        menuApp = null;
+        if (restoringMenuFocus && !appMenu.visible) menuFocusDelay.restart();
+    }
     function menuKey(key, back) {
         if (folderMenu.shown) {
             if (back || key === Qt.Key_Left) folderMenu.shown = false;
@@ -1135,7 +1155,7 @@ Item {
             else if (key === Qt.Key_Down) folderMenu.index = Math.min(folderMenu.rows.length - 1, folderMenu.index + 1);
             return true;
         }
-        if (back) { closeMenu(); return true; }
+        if (back) { closeMenu(true); return true; }
         if (key === Qt.Key_Right && appMenu.rows[appMenu.index].id === 'move') { menuActivate(); return true; }
         if (key === Qt.Key_Up) appMenu.index = Math.max(0, appMenu.index - 1);
         else if (key === Qt.Key_Down) appMenu.index = Math.min(appMenu.rows.length - 1, appMenu.index + 1);
@@ -1225,9 +1245,9 @@ Item {
         Item { id: homeScene; anchors.fill: parent }
         MouseArea {
             anchors.fill: parent; z: 1
-            visible: appMenu.shown
+            visible: appMenu.shown || (home.restoringMenuFocus && appMenu.visible)
             acceptedButtons: Qt.AllButtons
-            onClicked: home.closeMenu()
+            onClicked: if (appMenu.shown) home.closeMenu(true)
             onWheel: wheel.accepted = true
         }
     }
@@ -1470,7 +1490,7 @@ Item {
             id: shelfPointer
             width: home.width; height: 770
             enabled: (home.mode === 'home' || (home.mode === 'shelf' && home.style === 'row')) &&
-                !home.menuApp && !home.settingsOpenNow() && !home.visualEdit
+                !home.menuApp && !home.restoringMenuFocus && !home.settingsOpenNow() && !home.visualEdit
             hoverEnabled: home.pointerEnabled
             property point last: Qt.point(-1, -1)
             onEntered: last = Qt.point(mouseX, mouseY)
@@ -1633,6 +1653,7 @@ Item {
                 focused: index === home.focusIndex
                 editing: home.editing
                 iconScale: home.iconScale
+                suppressLabel: home.restoringMenuFocus
                 menuSelected: focused && !!home.menuApp && home.menuApp.id === app.id
                 holding: focused && (home.pressTarget === 'held' || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
                 pressed: focused && home.pressTarget === 'tile'
@@ -1643,7 +1664,7 @@ Item {
                     pressAndHoldInterval: home.longPressMs
                     hoverEnabled: home.pointerEnabled
                     onPressAndHold: {
-                        if (home.editing || home.visualEdit || home.settingsOpenNow() || home.menuApp) return;
+                        if (home.editing || home.visualEdit || home.settingsOpenNow() || home.menuApp || home.restoringMenuFocus) return;
                         home.focusTile(index);
                         home.openAppMenu();
                     }
@@ -1654,10 +1675,10 @@ Item {
                         last = g;
                         home.touchEditTimer();
                         home.pointerLive = true;
-                        if (!home.editing && !home.menuApp && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
+                        if (!home.editing && !home.menuApp && !home.restoringMenuFocus && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
                     }
                     onClicked: {
-                        if (home.settingsOpenNow() || home.menuApp) return;
+                        if (home.settingsOpenNow() || home.menuApp || home.restoringMenuFocus) return;
                         home.touchEditTimer();
                         if (home.editing) { home.placeEditApp(index); return; }
                         if (home.visualEdit) { home.chooseEditApp(index); return; }
@@ -1680,7 +1701,7 @@ Item {
         property double at: 0
         onWheel: {
             home.touchEditTimer();
-            if (Date.now() - at < 280 || !wheel.angleDelta.y || home.editing) return;
+            if (Date.now() - at < 280 || !wheel.angleDelta.y || home.editing || home.restoringMenuFocus) return;
             at = Date.now();
             var down = wheel.angleDelta.y < 0;
             if (settings.open) { home.settingsKey(down ? Qt.Key_Down : Qt.Key_Up, false); return; }
@@ -1707,7 +1728,10 @@ Item {
         parent: menuScene; z: 2
         inactive: folderMenu.shown
         sceneSource: homeScene
-        onVisibleChanged: if (!visible) confirmDialog.present(true)
+        onVisibleChanged: if (!visible) {
+            if (home.restoringMenuFocus) menuFocusDelay.restart();
+            confirmDialog.present(true);
+        }
         onHovered: index = row
         onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }
     }
