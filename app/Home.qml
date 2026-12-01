@@ -1181,7 +1181,7 @@ Item {
             if (!entering) return;
             entering.active = false;
             entering.slide.stop();
-            entering.offset = 72 * scene.direction;
+            entering.offset = 170 * scene.direction;
             entering.source = scene.mark;
             entering.active = true;
             entering.slide.start();
@@ -1197,8 +1197,8 @@ Item {
                 width: 780; height: 400; x: (1920 - width) / 2 + offset; y: 175
                 fillMode: Image.PreserveAspectFit; asynchronous: true; smooth: true
                 opacity: active && status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 180 } }
-                NumberAnimation { id: motion; target: mark; property: 'offset'; to: 0; duration: 260; easing.type: Easing.OutCubic }
+                Behavior on opacity { NumberAnimation { duration: 235; easing.type: Easing.Bezier; easing.bezierCurve: [0.333, 0, 0.667, 0.86, 1, 1] } }
+                NumberAnimation { id: motion; target: mark; property: 'offset'; to: 0; duration: 990; easing.type: Easing.OutExpo }
             }
         }
     }
