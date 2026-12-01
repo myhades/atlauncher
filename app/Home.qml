@@ -1318,7 +1318,7 @@ Item {
             id: status
             x: 1920 - 50 - width
             y: 50
-            width: home.prefs.showAvatar !== false ? Math.max(158, statusRow.width + 28) : statusRow.width + 40
+            width: Math.ceil(statusRow.implicitWidth) + (home.prefs.showAvatar !== false ? 26 : 40)
             height: 60
             transformOrigin: Item.Right
             scale: 1
@@ -1355,16 +1355,20 @@ Item {
                 frosted: backdrop.frostLevel
                 dark: 0.18
             }
+            Rectangle {
+                anchors.fill: parent; radius: height / 2
+                color: Qt.rgba(0.46, 0.46, 0.48, 0.21)
+            }
             Row {
                 id: statusRow
                 x: home.prefs.showAvatar !== false ? parent.width - width - 6 : 20
                 height: parent.height
-                spacing: 12
+                spacing: 10
                 Text {
                     id: clock
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 26
-                    color: 'white'
+                    color: Qt.rgba(1, 1, 1, 0.60)
                     function update() {
                         text = home.formatClock(new Date());
                     }
@@ -1379,8 +1383,8 @@ Item {
                     gradient: Gradient { GradientStop { position: 0; color: '#8e8e93' } GradientStop { position: 1; color: '#48484a' } }
                     Item {
                         anchors.centerIn: parent; width: 32; height: 36; visible: !home.initial
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: 16; height: 17; radius: 8; color: '#eeeeef' }
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 23; width: 30; height: 12; radius: 7; color: '#eeeeef' }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 4; width: 15; height: 16; radius: 8; color: '#eeeeef' }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 23; width: 28; height: 12; radius: 7; color: '#eeeeef' }
                     }
                     Text {
                         anchors.centerIn: parent
