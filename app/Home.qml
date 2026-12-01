@@ -1285,7 +1285,7 @@ Item {
             id: status
             x: 1920 - 50 - width
             y: 50
-            width: statusRow.width + (home.prefs.showAvatar !== false ? 28 : 40)
+            width: home.prefs.showAvatar !== false ? Math.max(158, statusRow.width + 28) : statusRow.width + 40
             height: 60
             property real exposure: home.statusShown ? 1 : 0
             Behavior on exposure { NumberAnimation { duration: 245; easing.type: Easing.InOutQuad } }
