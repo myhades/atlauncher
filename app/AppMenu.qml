@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import "."
+import "MenuBlur.js" as MenuBlur
 
 /* The app menu (hold OK on an app), as on tvOS 26: a frosted glass panel beside the icon, one row per action with
    its SF Symbol; the focused row is a white pill. Delete is system red. Home places it (x, y) and handles the keys; this only draws. */
@@ -76,12 +77,33 @@ Item {
         sourceRect: Qt.rect(menu.x + cropX, menu.y + cropY,
                             Math.max(menu.width, menu.pivot.x) + bleed - cropX,
                             Math.max(menu.height, menu.pivot.y) + bleed - cropY)
-        textureSize: Qt.size(Math.ceil(sourceRect.width / 2), Math.ceil(sourceRect.height / 2))
+        textureSize: Qt.size(Math.ceil(sourceRect.width), Math.ceil(sourceRect.height))
         visible: false; live: true; smooth: true
+    }
+    // Decimate only the horizontally filtered axis; keep every row for the vertical pass.
+    ShaderEffect {
+        id: horizontal
+        width: underlay.sourceRect.width; height: underlay.sourceRect.height
+        visible: false
+        property variant source: underlay
+        property real texel: 1 / Math.max(1, underlay.textureSize.width)
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D source;
+            uniform highp float texel;
+            uniform lowp float qt_Opacity;
+            " + MenuBlur.shader + "
+            void main() { gl_FragColor = vec4(blurMenu(qt_TexCoord0, vec2(texel, 0.0)), 1.0) * qt_Opacity; }"
+    }
+    ShaderEffectSource {
+        id: filtered
+        sourceItem: menu.visible ? horizontal : null
+        textureSize: Qt.size(Math.ceil(horizontal.width / 2), Math.ceil(horizontal.height))
+        visible: false; smooth: true; live: true
     }
     ShaderEffect {
         width: menu.width; height: menu.surfaceHeight
-        property variant source: underlay
+        property variant source: filtered
         property size panel: Qt.size(width, height)
         property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
@@ -98,6 +120,7 @@ Item {
             uniform highp float zoom;
             uniform highp vec2 captureOffset;
             uniform highp vec2 captureSize;
+            " + MenuBlur.shader + "
             void main() {
                 highp vec2 p = qt_TexCoord0 * panel;
                 highp vec2 q = abs(p - panel * 0.5) - (panel * 0.5 - corner);
@@ -108,14 +131,7 @@ Item {
                 highp float bevel = smoothstep(-15.0, 0.0, d);
                 highp vec2 normal = normalize(p - panel * 0.5 + vec2(0.001));
                 highp vec2 uv = (pos - captureOffset - 8.0 * bevel * normal) / captureSize;
-                highp vec2 stepUV = vec2(6.0) / captureSize;
-                lowp vec3 color = vec3(0.0);
-                for (int x = -2; x <= 2; ++x)
-                    for (int y = -2; y <= 2; ++y) {
-                        highp vec2 tap = vec2(float(x), float(y));
-                        highp vec2 weight = (3.0 - abs(tap)) / 9.0;
-                        color += texture2D(source, uv + tap * stepUV).rgb * weight.x * weight.y;
-                    }
+                lowp vec3 color = blurMenu(uv, vec2(0.0, 1.0 / captureSize.y));
                 color = mix(color, vec3(0.10,0.11,0.13), 0.46);
                 color += vec3(0.11 * smoothstep(-2.0, 0.0, d) * (1.0 - 0.45 * normal.y));
                 gl_FragColor = vec4(color * alpha, alpha);

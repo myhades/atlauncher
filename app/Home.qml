@@ -1151,7 +1151,6 @@ Item {
             var rows = [];
             if (running && !app.builtin) rows.push({ id: 'quit', label: Ui.text('Quit App'), glyph: 'quit' });
             rows.push({ id: 'edit', label: Ui.text('Edit Home Screen'), glyph: 'edit' });
-            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
             if (app.folder) {
                 rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'pencil' });
             }
@@ -1179,6 +1178,7 @@ Item {
         appMenu.shown = false;
         menuApp = null;
         if (restoringMenuFocus && !appMenu.visible) menuFocusDelay.restart();
+            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
     }
     function menuKey(key, back) {
         if (folderMenu.shown) {
