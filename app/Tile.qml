@@ -40,8 +40,8 @@ Item {
     transform: [
         Translate { id: bumpT },
         Translate {
-            x: tile.wiggling ? 1.5 * Math.sin(tile.phase) : 0
-            y: tile.wiggling ? 0.85 * Math.sin(2 * tile.phase) : 0
+            x: tile.wiggling ? -0.81 * Math.cos(tile.phase) + 0.40 * Math.cos(2 * tile.phase) : 0
+            y: tile.wiggling ? -0.39 * Math.sin(tile.phase) - 0.43 * Math.cos(tile.phase) - 0.80 * Math.cos(2 * tile.phase) : 0
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
@@ -64,13 +64,13 @@ Item {
         }
     }
 
-    // Only the selected tile moves in edit mode.
+    // Centre travel and roll have different phases. The second harmonic bends the return path.
     readonly property bool wiggling: editing && focused
     property real phase: 0
-    rotation: wiggling ? 0.65 * Math.sin(phase) : 0
+    rotation: wiggling ? 1.31 * Math.sin(phase) - 0.14 * Math.sin(3 * phase) : 0
     NumberAnimation on phase {
         running: tile.wiggling
-        from: 0; to: 2 * Math.PI; duration: 320
+        from: 0; to: 2 * Math.PI; duration: 325
         loops: Animation.Infinite
     }
 
