@@ -5,9 +5,10 @@
 """Open the working tree's QML against the latest private LG snapshot."""
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import sys
+from urllib.parse import unquote, urlsplit
 
 from PyQt5.QtCore import QObject, QProcess, Qt, QUrl, pyqtSlot
 from PyQt5.QtGui import QFontDatabase, QGuiApplication
@@ -23,9 +24,24 @@ def load_snapshot():
         raise ValueError("Invalid preview snapshot ID")
     data = CACHE / "snapshots" / name
     model = json.loads((data / "snapshot.json").read_text("utf-8"))
+    # Older snapshots store file URLs from the machine that performed the sync.
+    for group in model["state"].get("tmdb", {}).get("items", {}).values():
+        for item in group:
+            for field in ("backdrop", "card", "logo"):
+                value = item.get(field, "")
+                if value.startswith("file:"):
+                    _, marker, suffix = unquote(urlsplit(value).path).rpartition("/.preview/media/")
+                    if not marker:
+                        raise ValueError("Unrecognized local poster URL")
+                    value = "media/" + suffix
+                if value.startswith("media/"):
+                    name = PurePosixPath(value)
+                    if ".." in name.parts:
+                        raise ValueError("Invalid relative media path")
+                    item[field] = (CACHE / name).as_uri()
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
     layers = data / "custom/layers/index.json"
-    model.update(id=name, dataPath=data.as_uri().removeprefix("file://"),
+    model.update(id=name, mediaRoot=(CACHE / "media").as_uri(), dataPath=data.as_uri().removeprefix("file://"),
                  installed={app["id"]: app for app in apps},
                  layers=json.loads(layers.read_text("utf-8")) if layers.exists() else {})
     return model

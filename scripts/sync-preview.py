@@ -23,7 +23,7 @@ def cache_image(url):
         raise ValueError("Unexpected TMDB image address")
     dest = CACHE / "media" / match[1] / match[2]
     if dest.is_file() and dest.stat().st_size:
-        return dest.as_uri()
+        return dest.relative_to(CACHE).as_posix()
     dest.parent.mkdir(parents=True, exist_ok=True)
     for attempt in range(3):
         try:
@@ -41,7 +41,7 @@ def cache_image(url):
                     temp.unlink(missing_ok=True)
                     raise
             os.replace(temp, dest)
-            return dest.as_uri()
+            return dest.relative_to(CACHE).as_posix()
         except OSError:
             if attempt == 2:
                 raise

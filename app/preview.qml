@@ -119,7 +119,11 @@ Window {
             if (Store.get('previewSeed', '') !== snapshot.id) {
                 Object.keys(snapshot.state).forEach(function(key) { Store.set(key, snapshot.state[key]); });
                 Store.set('previewSeed', snapshot.id);
+            } else if (snapshot.state.tmdb && Store.get('previewMediaRoot', '') !== snapshot.mediaRoot) {
+                Store.set('tmdb', snapshot.state.tmdb);
             }
+            if (Store.get('previewMediaRoot', '') !== snapshot.mediaRoot)
+                Store.set('previewMediaRoot', snapshot.mediaRoot);
         }
         player.active = true;
         var env = Qt.application.arguments.filter(function (a) { return a.indexOf('--steps=') === 0; })[0];
