@@ -1638,55 +1638,11 @@ Item {
         onOpacityChanged: covering = opacity >= 1
     }
 
-    Rectangle {
+    RenameDialog {
         id: nameDialog
         anchors.fill: parent
-        color: '#da111116'
-        visible: false
-        property string heading: ''
-        property var commit: null
-        function edit(title, label, limit, callback) {
-            heading = title; commit = callback; field.maximumLength = limit; field.text = label; visible = true;
-            field.forceActiveFocus(); field.selectAll(); Qt.inputMethod.show();
-        }
-        function finish(save) {
-            var callback = commit; commit = null;
-            if (save && callback) callback(field.text.trim());
-            Qt.inputMethod.hide(); visible = false; home.forceActiveFocus();
-        }
-        MouseArea { anchors.fill: parent; onClicked: nameDialog.finish(false) }
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.2
-            spacing: 20
-            Text { text: nameDialog.heading; color: 'white'; font.family: Style.font; font.pixelSize: 48 }
-            Rectangle {
-                width: 760; height: 90; radius: 18; color: 'white'
-                TextInput {
-                    id: field
-                    anchors.fill: parent; anchors.margins: 18
-                    font.pixelSize: 38; color: '#17171c'; clip: true
-                    maximumLength: 64; selectByMouse: true
-                    onAccepted: nameDialog.finish(true)
-                    Keys.onPressed: {
-                        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back || home.backKeys.indexOf(event.key) >= 0) {
-                            event.accepted = true; nameDialog.finish(false);
-                        }
-                    }
-                }
-            }
-            Row {
-                spacing: 28
-                Repeater {
-                    model: ['Save', 'Cancel']
-                    delegate: Rectangle {
-                        width: 170; height: 64; radius: 18; color: '#393940'
-                        Text { anchors.centerIn: parent; text: modelData; color: 'white'; font.pixelSize: 30 }
-                        MouseArea { anchors.fill: parent; onClicked: nameDialog.finish(index === 0) }
-                    }
-                }
-            }
-        }
+        backKeys: home.backKeys
+        onClosed: home.forceActiveFocus()
     }
 
     // ---- Toast ----
