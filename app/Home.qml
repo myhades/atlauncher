@@ -88,10 +88,21 @@ Item {
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && (style === 'carousel' || style === 'app')
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
-    property real dockShift: grid ? -723 - deep : carouselFull ? 440 : 0
-    property real gridShift: grid ? -694 - deep : carouselFull ? 440 : 0
-    Behavior on dockShift { NumberAnimation { duration: 420; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
-    Behavior on gridShift { NumberAnimation { duration: 420; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
+    property real gridProgress: grid ? 1 : 0
+    Behavior on gridProgress {
+        NumberAnimation {
+            duration: 1080; easing.type: Easing.Bezier
+            easing.bezierCurve: [0.028, 0, 0.066, 0.14, 0.10, 0.28,
+                                 0.17, 0.60, 0.27, 0.82, 0.37, 0.90,
+                                 0.54, 0.985, 0.78, 1, 1, 1]
+        }
+    }
+    property real scrollDepth: deep
+    property real shelfShift: carouselFull ? 440 : 0
+    Behavior on scrollDepth { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    Behavior on shelfShift { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    readonly property real dockShift: -723 * gridProgress - scrollDepth + shelfShift
+    readonly property real gridShift: -694 * gridProgress - scrollDepth + shelfShift
     readonly property real rowShade: style === 'row' && !grid ? 0.52 : 0
 
     function row(i) { return Math.floor(i / cols); }
