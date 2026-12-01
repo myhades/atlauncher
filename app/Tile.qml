@@ -67,7 +67,7 @@ Item {
     // Only the selected tile moves in edit mode.
     readonly property bool wiggling: editing && focused
     property real phase: 0
-    rotation: wiggling ? 0.18 * Math.cos(phase) : 0
+    rotation: wiggling ? 0.65 * Math.sin(phase) : 0
     NumberAnimation on phase {
         running: tile.wiggling
         from: 0; to: 2 * Math.PI; duration: 320
