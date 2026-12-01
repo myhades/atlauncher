@@ -36,7 +36,7 @@ Item {
     ]
     // One owner for scale. Retarget from the value currently on screen, including mid-flight reversals.
     readonly property string pose: menuSelected ? "menu" : holding ? "held" : pressed ? "pressed" : focused ? "focus" : "rest"
-    readonly property real focusScale: 1.22
+    readonly property real focusScale: 1.224
     function poseScale() {
         switch (pose) {
         case "menu": return 1.188;
@@ -51,6 +51,13 @@ Item {
     onPoseChanged: {
         if (!poseReady) return;
         resize.stop();
+        focusMotion.stop();
+        if (pose === "focus" || pose === "rest") {
+            focusMotion.startScale = scale;
+            focusMotion.startedAt = Date.now();
+            if (scale !== poseScale()) focusMotion.start();
+            return;
+        }
         resize.from = scale;
         resize.to = poseScale();
         resize.easing.type = Easing.Bezier;
@@ -63,21 +70,27 @@ Item {
             resize.duration = 235;
             resize.easing.bezierCurve = [0.14, 0.70, 0.30, 1.32, 1, 1];
             break;
-        case "focus":
-            resize.duration = FocusMotion.enterMs;
-            resize.easing.bezierCurve = FocusMotion.enterCurve;
-            break;
         case "pressed":
             resize.duration = 100;
             resize.easing.type = Easing.OutQuad;
             break;
-        default:
-            resize.duration = FocusMotion.leaveMs;
-            resize.easing.bezierCurve = FocusMotion.leaveCurve;
         }
         resize.start();
     }
     NumberAnimation { id: resize; target: tile; property: "scale" }
+    Timer {
+        id: focusMotion
+        property double startedAt: 0
+        property real startScale: 1
+        // Sample elapsed time on animation ticks. Missed swaps must not stretch the spring.
+        interval: 1; repeat: true
+        onTriggered: {
+            var elapsed = Date.now() - startedAt;
+            var progress = elapsed < 0 ? 1 : FocusMotion.tileProgress(tile.pose === "focus", elapsed);
+            tile.scale = startScale + (tile.poseScale() - startScale) * progress;
+            if (progress === 1) stop();
+        }
+    }
 
     // Centre travel and roll have different phases. The second harmonic bends the return path.
     readonly property bool wiggling: editing && focused
