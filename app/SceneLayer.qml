@@ -45,7 +45,7 @@ Item {
     readonly property bool failed: !gradient && sharpImg.status === Image.Error
     // Apply a wall's tint and blur before blending it with the other scene.
     readonly property bool wall: !!scene && scene.style === 'row'
-    readonly property real brightness: (wall ? 0.48 : 1) * (1 - backdrop.gridDim) + 0.58 * backdrop.gridDim
+    readonly property real brightness: wall ? 0.48 : 1
     readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
     readonly property variant frost: gradient ? gradTex : frostTex
 

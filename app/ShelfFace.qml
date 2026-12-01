@@ -9,9 +9,10 @@ PosterViewport {
     property bool active: false
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property bool heading: !!scene && scene.style === 'carousel' && homeView.mode === 'home'
+    y: wall ? homeView.dockShift : 0
     height: 760
     z: active ? 1 : 0
-    readonly property bool hasContent: !homeView.grid && (wall || heading || !!(scene && scene.mark))
+    readonly property bool hasContent: wall || (!homeView.grid && (heading || !!(scene && scene.mark)))
     property real faceOpacity: active && hasContent ? 1 : 0
     opacity: paging && hasContent ? 1 : faceOpacity
     visible: opacity > 0 && !!pictureLayer && pictureLayer.visible
@@ -94,23 +95,22 @@ PosterViewport {
     }
     Item {
         id: strip
-        // During a handoff both cards can be in motion. Follow the higher painted edge.
+        // The section heading sits over its leading card. Interpolate that edge while the strip scrolls.
         readonly property real topOffset: {
-            var top = 0;
-            for (var i = 0; i < cards.count; ++i) {
-                var card = cards.itemAt(i);
-                if (card) top = Math.min(top, card.topOffset);
-            }
-            return top;
+            if (!cards.count) return 0;
+            var position = Math.min(cards.count - 1, Math.max(0, -x / (homeView.cardW + homeView.cardGap)));
+            var index = Math.floor(position), fraction = position - index;
+            var first = cards.itemAt(index), next = cards.itemAt(index + 1);
+            return first ? first.topOffset + (next ? (next.topOffset - first.topOffset) * fraction : 0) : 0;
         }
         NumberAnimation { id: scroll; target: strip; property: "x"; duration: 400; easing.type: Easing.OutCubic }
         Repeater {
             id: cards
-            model: face.wall ? face.scene.items : []
+            model: face.wall ? face.scene.items.length : 0
             Card {
                 x: homeView.marginX + index * (homeView.cardW + homeView.cardGap); y: 176
-                item: modelData
-                readyTexture: face.homeView.wallTexture(face.scene.slot, index, modelData.card)
+                item: face.scene.items[index]
+                readyTexture: face.homeView.wallTexture(face.scene.slot, index, item.card)
                 focused: homeView.mode === 'shelf' && index === face.followedCard
                 pressed: focused && homeView.pressTarget === 'card'
             }

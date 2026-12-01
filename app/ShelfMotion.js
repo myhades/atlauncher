@@ -27,6 +27,22 @@ function pageTiming(times) {
     }
     return { duration: duration, curve: curve };
 }
+// Each segment has evenly spaced time controls, so its x coordinate is linear.
+function pageProgressAt(timing, time) {
+    if (time <= 0) return 0;
+    if (time >= 1) return 1;
+    var curve = timing.curve, start = 0, value = 0;
+    for (var i = 0; i < curve.length; i += 6) {
+        var end = curve[i + 4];
+        if (time <= end) {
+            var u = (time - start) / (end - start), v = 1 - u;
+            return v*v*v*value + 3*v*v*u*curve[i+1] + 3*v*u*u*curve[i+3] + u*u*u*curve[i+5];
+        }
+        start = end;
+        value = curve[i + 5];
+    }
+    return 1;
+}
 var manualPage = pageTiming([0, 36, 108, 168, 240, 355, 500, 607, 875, 1240]);
 var automaticPage = pageTiming([0, 64, 179, 278, 417, 603, 782, 906, 1168, 1550]);
 var wrapPage = pageTiming([0, 18, 54, 96, 167, 286, 405, 491, 684, 940]);

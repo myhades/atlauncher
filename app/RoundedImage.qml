@@ -10,6 +10,7 @@ ShaderEffect {
     property alias status: img.status
     property real radius: 28
     property real lit: 0
+    property real posterLight: 0
     property variant alternateTexture: null
     property variant tex: alternateTexture || img
     property size px: Qt.size(width, height)
@@ -30,6 +31,7 @@ ShaderEffect {
         uniform highp vec2 px;
         uniform highp float radius;
         uniform lowp float lit;
+        uniform lowp float posterLight;
 
         void main() {
             highp vec2 p = qt_TexCoord0 * px;
@@ -45,9 +47,13 @@ ShaderEffect {
             // How much this part of the rim faces up (the top edge is lit a little more).
             highp float face = max(-n.y, 0.0);   // tvOS 27: a thin rim all round, a little brighter along the top
             lowp float rim = (1.0 - smoothstep(0.6, 2.4, d)) * (0.30 + 0.25 * face) * mix(0.35, 1.0, lit);
-            lowp float glow = 0.0;   // no light falling onto the face
-            lowp float gloss = 0.0;
-            lowp float w = clamp(rim + glow + gloss, 0.0, 1.0);
+            lowp float w = rim;
+            if (posterLight > 0.0) {
+                highp vec2 delta = (qt_TexCoord0 - vec2(0.50, 0.06)) / vec2(0.40, 0.52);
+                lowp float lobe = exp(-dot(delta, delta));
+                lowp float edge = 1.0 - smoothstep(1.0, 4.0, d);
+                w = clamp(w + posterLight * lobe * (0.21 + 0.23 * edge), 0.0, 1.0);
+            }
             col.rgb += (col.a - col.rgb) * w;
             gl_FragColor = col * a * qt_Opacity;
         }

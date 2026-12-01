@@ -13,20 +13,29 @@ Item {
     property bool pressed: false
     z: focused ? 2 : 0
 
-    property real focusAmount: focused ? 1 : 0
-    Behavior on focusAmount {
-        NumberAnimation {
-            duration: card.focused ? FocusMotion.enterMs : FocusMotion.leaveMs
-            easing.type: Easing.Bezier
-            easing.bezierCurve: card.focused ? FocusMotion.enterCurve : FocusMotion.leaveCurve
+    property real focusAmount: 0
+    onFocusedChanged: {
+        motion.from = focusAmount;
+        motion.started = Date.now();
+        motion.restart();
+    }
+    Timer {
+        id: motion
+        interval: 1; repeat: true
+        property real from: 0
+        property double started: 0
+        onTriggered: {
+            var progress = FocusMotion.posterProgress(card.focused, Date.now() - started);
+            card.focusAmount = from + ((card.focused ? 1 : 0) - from) * progress;
+            if (progress === 1) stop();
         }
     }
     property real pressAmount: pressed ? 1 : 0
     Behavior on pressAmount { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
-    readonly property real liftY: -4 * focusAmount
+    readonly property real liftY: -7 * focusAmount
     readonly property real topOffset: liftY - (scale - 1) * height / 2
     transform: Translate { y: card.liftY }
-    scale: 1 + focusAmount * (0.06 - 0.025 * pressAmount)
+    scale: 1 + focusAmount * (0.063 - 0.025 * pressAmount)
 
     Shadow {
         shapeW: card.width
@@ -35,9 +44,8 @@ Item {
         blur: 46
         dy: 26
         strength: 0.5
-        opacity: card.focused ? 1 : 0
+        opacity: card.focusAmount
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
     }
 
     Rectangle { anchors.fill: parent; radius: 34; antialiasing: true; color: '#26262c'; visible: !card.readyTexture && art.status !== Image.Ready }
@@ -48,8 +56,8 @@ Item {
         radius: 34
         alternateTexture: card.readyTexture
         source: card.readyTexture ? '' : card.item.card || ''
-        lit: card.focused ? 1 : 0
-        Behavior on lit { NumberAnimation { duration: 250 } }
+        lit: card.focusAmount
+        posterLight: card.focusAmount
     }
 
     Text {

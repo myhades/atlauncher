@@ -5,7 +5,6 @@ Item {
     id: root
     width: 1920; height: 1080
     property real frostLevel: 0
-    property real gridDim: 0
     property bool covered: false
     property int dissolveMs: 550
     property size artSize: Qt.size(1920, 1080)
@@ -19,7 +18,6 @@ Item {
     property real pathStart: 0
     property real incomingStart: 0
     property real outgoingStart: 0
-    property bool retimingPage: false
     readonly property real pageEdge: pageDirection > 0 ? 1 - pageProgress : pageProgress
     function layerAt(index) { return index === 0 ? l0 : l1; }
     function pageOffset(entering) {
@@ -54,7 +52,7 @@ Item {
         if (pageDirection && scene.turn && back.scene && back.scene.key === scene.key) {
             // Both images are still resident. Reverse the boundary from the displayed frame.
             var remaining = pageProgress, returnFrom = back.offset, leaveFrom = front.offset;
-            stopPageMotion();
+            pages.stop();
             queued = null;
             front.z = 0;
             back.z = 1;
@@ -75,7 +73,7 @@ Item {
             if (pageDirection && firstRequest) {
                 // Make room for a third image without jumping either visible panel.
                 var current = pageProgress;
-                stopPageMotion();
+                pages.stop();
                 animatePage(Motion.manualPage, current, Math.min(180, (1 - current) * Motion.manualPage.duration));
             }
             return;
@@ -132,27 +130,32 @@ Item {
         } else target.progress = 1;
         shown(scene);
     }
-    function stopPageMotion() {
-        retimingPage = true;
-        pages.stop();
-        retimingPage = false;
-    }
     function animatePage(timing, from, duration) {
         pageProgress = from;
         pages.from = from;
-        pages.duration = Math.max(1, Math.round(duration));
-        pages.easing.bezierCurve = timing.curve;
-        pages.start();
+        pages.duration = Math.max(1, duration);
+        pages.timing = timing;
+        pages.startedAt = Date.now();
+        pages.restart();
     }
     function finishTransition() {
         back.visible = false;
         pageDirection = 0;
         if (queued) { var next = queued; queued = null; show(next); }
     }
-    NumberAnimation {
-        id: pages; target: root; property: "pageProgress"; to: 1
-        easing.type: Easing.Bezier
-        onStopped: if (!root.retimingPage) root.finishTransition()
+    Timer {
+        id: pages
+        interval: 1; repeat: true
+        property real from: 0
+        property real duration: 1
+        property double startedAt: 0
+        property var timing
+        onTriggered: {
+            var elapsed = Date.now() - startedAt;
+            var fraction = elapsed < 0 ? 1 : elapsed / duration;
+            root.pageProgress = from + (1 - from) * Motion.pageProgressAt(timing, fraction);
+            if (fraction >= 1) { stop(); root.finishTransition(); }
+        }
     }
     NumberAnimation {
         id: fade

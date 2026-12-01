@@ -45,7 +45,7 @@ Item {
     readonly property var revealChoices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30]
     readonly property int tmdbRevealSecs: revealChoices.indexOf(prefs.tmdbDelay) >= 0 ? prefs.tmdbDelay : 0
     readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
-    readonly property int carouselMs: 9000
+    readonly property int carouselMs: 11500
     readonly property int shelfDwellMs: 350
     readonly property int longPressMs: 395
     readonly property int repeatMs: 150
@@ -385,6 +385,7 @@ Item {
         if (style === 'none' && mode === 'shelf') setMode('home');
         if (fresh) rev++;
         scheduleCarousel();
+        if (grid && shownScene) return;
         if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) {
             var scene = sceneFor(shelfApp);
             scene.turn = turn || null;
@@ -404,7 +405,7 @@ Item {
 
     function scheduleCarousel() {
         var items = itemsOf(shelfApp);
-        if (settings.open || shelfApp !== selected || mode === 'grid' || styleOf(shelfApp) !== 'carousel' ||
+        if (settings.open || shelfApp !== selected || mode !== 'home' || styleOf(shelfApp) !== 'carousel' ||
             items.length < 2) { carouselTimer.stop(); return; }
         var url = items[page % items.length].backdrop;
         var appId = apps[shelfApp].id;
@@ -413,10 +414,13 @@ Item {
         var key = JSON.stringify([appId, page, url, ready, mode, pill]);
         if (carouselTimer.running && carouselTimer.heldPage === key) return;
         carouselTimer.heldPage = key;
+        carouselTimer.deadline = Date.now() + carouselMs;
+        carouselTimer.interval = Math.min(500, carouselMs);
         carouselTimer.restart();
     }
 
     function followFocus() {
+        if (grid) { shelfTimer.stop(); revealTimer.stop(); return; }
         if (selected !== shelfApp) shelfTimer.restart();
         else { shelfTimer.stop(); showReadyPicture(selected); }
     }
@@ -1226,8 +1230,14 @@ Item {
     Timer {
         id: carouselTimer
         property string heldPage: ''
-        interval: home.carouselMs
-        onTriggered: home.turnPage(1, true)
+        property double deadline: 0
+        onTriggered: {
+            var remaining = deadline - Date.now();
+            if (remaining > 0 && remaining <= home.carouselMs) {
+                interval = Math.min(500, remaining);
+                restart();
+            } else home.turnPage(1, true);
+        }
     }
     Timer {
         id: shelfTimer
@@ -1256,9 +1266,7 @@ Item {
         parent: homeScene; z: -2
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
-        frostLevel: home.grid || settings.open ? 1 : 0
-        gridDim: home.grid ? 1 : 0
-        Behavior on gridDim { NumberAnimation { duration: 400 } }
+        frostLevel: settings.open ? 1 : 0
         covered: settingsView.covering
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }

@@ -22,7 +22,7 @@ const wall = {appIndex:2, source:'wall.jpg', status:1};
 const scenes = [];
 const timer = {running:false, restart(){this.running=true;}, stop(){this.running=false;}};
 const home = loadMethods('Home.qml', ['itemsOf','firstPicture','pictureReady','armReveal','showReadyPicture','commitShelf','followFocus'], {
-    apps, tmdbItems:items, cols:6, prefs:{}, firstPictures:{itemAt:i => [movie,null,wall][i]},
+    grid:false, apps, tmdbItems:items, cols:6, prefs:{}, firstPictures:{itemAt:i => [movie,null,wall][i]},
     Image:{Ready:1}, selected:0, shelfApp:0, revealedId:'', page:0, card:0,
     shelfTimer:{...timer}, revealTimer:{...timer}, render(){scenes.push(home.revealedId);}
 });
@@ -44,6 +44,9 @@ home.tmdbItems.movie=[{backdrop:'new.jpg'}]; home.armReveal();
 assert.equal(home.revealedId,''); // An old ready image cannot satisfy a refreshed recommendation.
 home.prefs.tmdbOff=true; home.armReveal();
 assert(!home.revealTimer.running);
+home.grid=true; home.selected=1; home.followFocus();
+assert.equal(home.shelfApp,0);
+assert(!home.shelfTimer.running && !home.revealTimer.running);
 
 // Up has a destination only when the selected app has presented interactive artwork.
 const navigation = loadMethods('Home.qml', ['enterShelf'], {
@@ -106,7 +109,7 @@ assert.equal(turns.length,3);
 const hold = { running:false, heldPage:'', starts:0,
     restart(){ this.running=true; this.starts++; }, stop(){ this.running=false; } };
 const scheduling = loadMethods('Home.qml',['scheduleCarousel'],{
-    settings:{open:false}, selected:0, shelfApp:0, mode:'home', page:0, pill:0, apps:[{id:'a'}],
+    carouselMs:11500, settings:{open:false}, selected:0, shelfApp:0, mode:'home', page:0, pill:0, apps:[{id:'a'}],
     itemsOf:() => [{backdrop:'a.jpg'},{backdrop:'b.jpg'}], styleOf:() => 'carousel',
     shownScene:{key:'a1',appId:'a',style:'carousel',src:'a.jpg'}, carouselTimer:hold
 });
@@ -116,6 +119,10 @@ scheduling.page=1; scheduling.scheduleCarousel();
 assert.equal(hold.starts,2); // A failed download must not block subsequent automatic pages.
 scheduling.shownScene={key:'a2',appId:'a',style:'carousel',src:'b.jpg'};
 scheduling.scheduleCarousel(); assert.equal(hold.starts,3);
+scheduling.mode='shelf'; scheduling.scheduleCarousel();
+assert.equal(hold.running,false);
+scheduling.mode='home'; scheduling.scheduleCarousel();
+assert.equal(hold.running,true);
 scheduling.settings.open=true;
 scheduling.scheduleCarousel(); assert.equal(hold.running,false);
 
@@ -129,6 +136,14 @@ for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
         x=timing.curve[i]; y=timing.curve[i+1];
     }
     assert.equal(x,1); assert.equal(y,1);
+    for (let i=4; i<timing.curve.length; i+=6)
+        assert(Math.abs(motion.pageProgressAt(timing,timing.curve[i])-timing.curve[i+1])<1e-9);
+    let previous = 0;
+    for (let step=1; step<=100; step++) {
+        const value = motion.pageProgressAt(timing,step/100);
+        assert(value>=previous && value<=1);
+        previous=value;
+    }
 }
 const geometry = loadMethods('Backdrop.qml',['pageOffset'],{
     width:1920, pageDirection:1, pageProgress:0.4, pathStart:0, outgoingStart:0, incomingStart:1920*motion.pageTravel, Motion:motion
