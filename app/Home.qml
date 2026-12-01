@@ -1438,6 +1438,8 @@ Item {
         // ---- Clock + avatar pill ----
         Item {
             id: status
+            parent: homeScene
+            z: 1 // Above the entire moving shelf and drawer, including during the pill's exit.
             x: 1920 - 50 - width
             y: 50
             width: Math.ceil(statusRow.implicitWidth) + (home.prefs.showAvatar !== false ? 26 : 40)
