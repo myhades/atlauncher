@@ -63,7 +63,9 @@ Item {
     property int card: 0
     property int pill: 0
     property bool visualEdit: false
-    property bool editing: false
+    // The artwork belongs to the grabbed app for the entire move, including across the Dock boundary.
+    property var dragScene: null
+    readonly property bool editing: !!dragScene
     property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
     property var tmdbItems: ({})
     property string revealedId: ''
@@ -348,8 +350,8 @@ Item {
         return typeof shelf === 'string' ? { key: shelf, src: shelf } : { key: 'g:' + shelf.join(','), gradient: shelf };
     }
 
-    function sceneFor(index) {
-        var app = apps[index], st = styleOf(index), items = itemsOf(index);
+    function sceneFor(index, forDrag) {
+        var app = apps[index], st = forDrag ? tmdbStyle(index) : styleOf(index), items = itemsOf(index);
         var item = st === 'carousel' ? items[page % items.length] : st === 'row' ? items[Math.min(card, items.length - 1)] : null;
         var result = { appId: app.id, slot: index < cols ? index : -1, horizontal: shelfDirection !== 0,
                        item: item, style: st };
@@ -358,7 +360,7 @@ Item {
             result.key = app.id + '|' + st + '|' + result.src;
             if (st === 'row') result.items = items;
             else result.logo = item.logo;
-        } else if (app.brand && index < cols && mode !== 'grid' && !app.customShelf) {
+        } else if (app.brand && (forDrag || (index < cols && mode !== 'grid')) && !app.customShelf) {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;
             result.flatMark = !!app.brand.flatMark;
@@ -381,10 +383,11 @@ Item {
 
     // Apply the derived state: the Top Shelf style, the scene, the carousel timer.
     function render(fresh, turn) {
-        style = styleOf(shelfApp);
+        style = editing ? dragScene.style : styleOf(shelfApp);
         if (style === 'none' && mode === 'shelf') setMode('home');
         if (fresh) rev++;
         scheduleCarousel();
+        if (editing) { backdrop.show(dragScene); return; }
         if (grid && shownScene) return;
         if (apps[shelfApp] && (shelfApp === selected || mode === 'shelf')) {
             var scene = sceneFor(shelfApp);
@@ -405,7 +408,7 @@ Item {
 
     function scheduleCarousel() {
         var items = itemsOf(shelfApp);
-        if (settings.open || shelfApp !== selected || mode !== 'home' || styleOf(shelfApp) !== 'carousel' ||
+        if (editing || settings.open || shelfApp !== selected || mode !== 'home' || styleOf(shelfApp) !== 'carousel' ||
             items.length < 2) { carouselTimer.stop(); return; }
         var url = items[page % items.length].backdrop;
         var appId = apps[shelfApp].id;
@@ -579,6 +582,7 @@ Item {
         var ids = apps.map(function (a) { return a.id; }), same = ids.length === appModel.count;
         for (var i = 0; same && i < ids.length; i++) same = appModel.get(i).aid === ids[i];
         if (!same) { appModel.clear(); ids.forEach(function (id) { appModel.append({ aid: id }); }); }
+        if (editing && ids.indexOf(dragScene.appId) < 0) dragScene = null;
         var last = Math.max(0, apps.length - 1);
         selected = ids.indexOf(focusId) >= 0 ? ids.indexOf(focusId) : Math.min(selected, last);
         shelfApp = ids.indexOf(shelfId) >= 0 ? ids.indexOf(shelfId) : Math.min(shelfApp, last);
@@ -644,23 +648,26 @@ Item {
         selected = index;
         shelfApp = index;
         if (revealTimer.running) revealTimer.index = index;
+        setMode(row(index) > 0 ? 'grid' : 'home');
         finishEditing();
-        render();
     }
     function startEditing() {
-        if (!Cat.movable(apps[selected])) return;
-        editing = true;
+        var app = apps[selected];
+        if (!Cat.movable(app)) return;
+        var current = shownScene && shownScene.appId === app.id ? shownScene : null;
         shelfTimer.stop();
         if (shelfApp !== selected) {
             shelfApp = selected;
             page = 0; card = 0;
             armReveal();
-            render(true);
         }
+        dragScene = current || sceneFor(selected, true);
+        render(true);
     }
     function finishEditing() {
-        editing = false;
+        dragScene = null;
         saveOrder();
+        render();
     }
     function editKey(key, back) {
         if (back) { finishEditing(); return true; }
@@ -974,7 +981,7 @@ Item {
         launchParams = p;
         var wasAway = away;
         away = false;
-        if (editing) { editing = false; saveOrder(); }
+        if (editing) finishEditing();
         visualEdit = false;
         if (p.activateType === 'settings') { if (!settings.open) openSettings(); return; }
         if (settings.open) closeSettings(true);
@@ -1459,10 +1466,12 @@ Item {
             id: shelfHint
             z: 0.5
             anchors.horizontalCenter: parent.horizontalCenter
-            y: home.barY - 69 + home.dockShift
+            y: Math.max(4, home.barY - 69 + home.dockShift)
             spacing: 5
-            readonly property bool on: home.mode === 'home' && home.interactiveShelf === 'carousel' &&
-                !home.visualEdit && !home.editing && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
+            readonly property bool carouselVisible: home.editing
+                ? home.dragScene.style === 'carousel' && !!home.shownScene && home.shownScene.key === home.dragScene.key
+                : home.mode === 'home' && home.interactiveShelf === 'carousel'
+            readonly property bool on: carouselVisible && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
             opacity: on ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: shelfHint.on ? 240 : 100 } }
@@ -1519,7 +1528,7 @@ Item {
             id: shelfPointer
             width: home.width; height: 770
             enabled: (home.mode === 'home' || (home.mode === 'shelf' && home.style === 'row')) &&
-                !home.menuApp && !home.restoringMenuFocus && !home.settingsOpenNow() && !home.visualEdit
+                !home.menuApp && !home.restoringMenuFocus && !home.settingsOpenNow() && !home.editing && !home.visualEdit
             hoverEnabled: home.pointerEnabled
             property point last: Qt.point(-1, -1)
             onEntered: last = Qt.point(mouseX, mouseY)

@@ -109,7 +109,7 @@ assert.equal(turns.length,3);
 const hold = { running:false, heldPage:'', starts:0,
     restart(){ this.running=true; this.starts++; }, stop(){ this.running=false; } };
 const scheduling = loadMethods('Home.qml',['scheduleCarousel'],{
-    carouselMs:11500, settings:{open:false}, selected:0, shelfApp:0, mode:'home', page:0, pill:0, apps:[{id:'a'}],
+    editing:false, carouselMs:11500, settings:{open:false}, selected:0, shelfApp:0, mode:'home', page:0, pill:0, apps:[{id:'a'}],
     itemsOf:() => [{backdrop:'a.jpg'},{backdrop:'b.jpg'}], styleOf:() => 'carousel',
     shownScene:{key:'a1',appId:'a',style:'carousel',src:'a.jpg'}, carouselTimer:hold
 });
@@ -122,6 +122,10 @@ scheduling.scheduleCarousel(); assert.equal(hold.starts,3);
 scheduling.mode='shelf'; scheduling.scheduleCarousel();
 assert.equal(hold.running,false);
 scheduling.mode='home'; scheduling.scheduleCarousel();
+assert.equal(hold.running,true);
+scheduling.editing=true; scheduling.scheduleCarousel();
+assert.equal(hold.running,false);
+scheduling.editing=false; scheduling.scheduleCarousel();
 assert.equal(hold.running,true);
 scheduling.settings.open=true;
 scheduling.scheduleCarousel(); assert.equal(hold.running,false);
