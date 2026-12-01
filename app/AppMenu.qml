@@ -1,6 +1,7 @@
 import QtQuick 2.9
 import "."
 import "MenuBlur.js" as MenuBlur
+import "GlassLighting.js" as Lighting
 
 /* The app menu (hold OK on an app), as on tvOS 26: a frosted glass panel beside the icon, one row per action with
    its SF Symbol; the focused row is a white pill. Delete is system red. Home places it (x, y) and handles the keys; this only draws. */
@@ -13,6 +14,8 @@ Item {
     property Item sceneSource
     property point pivot
     property bool primary: false
+    property real blurScale: 1
+    property real refraction: 8
     property real zoom: 0.52
     property real reveal: 0
     // The submenu takes focus from its parent without restarting the parent's entrance.
@@ -74,7 +77,8 @@ Item {
     // Capture only the covered area. The submenu's source includes the parent menu.
     GlassSample {
         id: underlay
-        readonly property int bleed: 36
+        blurScale: menu.blurScale
+        readonly property int bleed: Math.ceil(14 * blurScale + Math.abs(menu.refraction) + 14)
         readonly property real cropX: Math.min(0, menu.pivot.x) - bleed
         readonly property real cropY: Math.min(0, menu.pivot.y) - bleed
         sceneSource: menu.visible ? menu.sceneSource : null
@@ -85,6 +89,9 @@ Item {
     ShaderEffect {
         width: menu.width; height: menu.surfaceHeight
         property variant source: underlay
+        property variant sharp: underlay.sharp
+        property real blurScale: underlay.blurScale
+        property real bend: menu.refraction
         property size panel: Qt.size(width, height)
         property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
@@ -94,6 +101,9 @@ Item {
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform sampler2D source;
+            uniform sampler2D sharp;
+            uniform highp float blurScale;
+            uniform highp float bend;
             uniform lowp float qt_Opacity;
             uniform highp vec2 panel;
             uniform highp vec2 pivot;
@@ -101,7 +111,7 @@ Item {
             uniform highp float zoom;
             uniform highp vec2 captureOffset;
             uniform highp vec2 captureSize;
-            " + MenuBlur.shader + "
+            " + MenuBlur.shader + Lighting.shader + "
             void main() {
                 highp vec2 p = qt_TexCoord0 * panel;
                 highp vec2 q = abs(p - panel * 0.5) - (panel * 0.5 - corner);
@@ -109,12 +119,12 @@ Item {
                 highp float alpha = clamp(0.5 - d, 0.0, 1.0) * qt_Opacity;
                 if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }
                 highp vec2 pos = pivot + zoom * (p - pivot);
-                highp float bevel = smoothstep(-15.0, 0.0, d);
-                highp vec2 normal = normalize(p - panel * 0.5 + vec2(0.001));
-                highp vec2 uv = (pos - captureOffset - 8.0 * bevel * normal) / captureSize;
-                lowp vec3 color = blurMenu(uv, vec2(0.0, 1.0 / captureSize.y));
+                highp float depth = max(-d, 0.0);
+                highp vec2 normal = glassNormal(q, sign(p - panel * 0.5));
+                highp vec2 uv = (pos - captureOffset - zoom * glassBend(depth, 15.0, bend) * normal) / captureSize;
+                lowp vec3 color = blurMenu(uv, vec2(0.0, blurScale / captureSize.y));
                 color = mix(color, vec3(0.10,0.11,0.13), 0.46);
-                color += vec3(0.11 * smoothstep(-2.0, 0.0, d) * (1.0 - 0.45 * normal.y));
+                if (depth < glassLipDepth) color = glassRim(color, texture2D(sharp, uv).rgb, normal, depth);
                 gl_FragColor = vec4(color * alpha, alpha);
             }"
     }

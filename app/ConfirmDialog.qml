@@ -6,6 +6,8 @@ import "GlassLighting.js" as Lighting
 Item {
     id: dialog
     property Item sceneSource
+    property real blurScale: 1
+    property real refraction: 5
     property real reveal: 0
     property real zoom: 0.93
     property bool showFocus: false
@@ -86,7 +88,8 @@ Item {
         scale: dialog.zoom; transformOrigin: Item.Center
         GlassSample {
             id: sample
-            readonly property int bleed: 42
+            blurScale: dialog.blurScale
+            readonly property int bleed: Math.ceil(34 * blurScale + Math.abs(dialog.refraction) + 3)
             kernel: MenuBlur.dialogShader
             sceneSource: dialog.blocking ? dialog.sceneSource : null
             captureRect: Qt.rect(panel.x - bleed, panel.y - bleed, panel.width + 2 * bleed, panel.height + 2 * bleed)
@@ -95,6 +98,9 @@ Item {
         ShaderEffect {
             anchors.fill: parent
             property variant source: sample
+            property variant sharp: sample.sharp
+            property real blurScale: sample.blurScale
+            property real bend: dialog.refraction
             property size sizePx: Qt.size(width, height)
             property real bleed: sample.bleed
             property real zoom: panel.scale
@@ -102,6 +108,9 @@ Item {
             fragmentShader: "
                 varying highp vec2 qt_TexCoord0;
                 uniform sampler2D source;
+                uniform sampler2D sharp;
+                uniform highp float blurScale;
+                uniform highp float bend;
                 uniform highp vec2 sizePx;
                 uniform highp float bleed;
                 uniform highp float zoom;
@@ -118,10 +127,11 @@ Item {
                     if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
                     highp vec2 normal = glassNormal(q, sign(p));
                     highp vec2 extent = sizePx + 2.0 * bleed;
-                    highp vec2 uv = 0.5 + (p * zoom - normal * (5.0 * smoothstep(-10.0, 0.0, d))) / extent;
-                    lowp vec3 ground = blurMenu(uv, vec2(0.0, 1.0 / extent.y));
+                    highp float depth = max(-d, 0.0);
+                    highp vec2 uv = 0.5 + zoom * (p - normal * glassBend(depth, 10.0, bend)) / extent;
+                    lowp vec3 ground = blurMenu(uv, vec2(0.0, blurScale / extent.y));
                     lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
-                    body = mix(body, glassRim(body, normal, max(-d, 0.0)), 0.78);
+                    if (depth < glassLipDepth) body = glassRim(body, texture2D(sharp, uv).rgb * (1.0 - dimmer), normal, depth);
                     gl_FragColor = vec4(clamp(body, 0.0, 1.0) * a, a);
                 }"
         }

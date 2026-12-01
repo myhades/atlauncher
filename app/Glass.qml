@@ -31,6 +31,7 @@ ShaderEffect {
     property real rightRadius: radius
     property real edge: 36
     property real liquid: 1
+    property real bodyFrost: 0.55
     property real frosted: 0
     property real dark: 0
     property real band: 40
@@ -58,6 +59,7 @@ ShaderEffect {
         uniform highp float rightRadius;
         uniform highp float edge;
         uniform lowp float liquid;
+        uniform lowp float bodyFrost;
         uniform lowp float frosted;
         uniform lowp float dark;
         uniform highp float band;
@@ -97,23 +99,24 @@ ShaderEffect {
 
             highp vec2 s = origin + p * sampleScale;                     // screen point under this pixel
             highp vec2 center = origin + c * sampleScale;
-            lowp vec3 col;
+            highp vec2 ray;
             if (liquid > 0.5) {
                 highp vec2 m = center + (s - center) / mag;
-                highp float t = max(0.0, 1.0 - d / band);
-                col = sharpAt(m - n * bend * t * t);
+                ray = m - n * glassBend(d, band, bend) * sampleScale;
             } else {
-                col = sharpAt(center + (s - center) / 1.035);
+                ray = center + (s - center) / 1.035;
             }
-            lowp vec3 fr = frostAt(s);
-            lowp float body = mix(0.55 * smoothstep(0.0, edge, d), 1.0, frosted);
+            lowp vec3 col = sharpAt(ray);
+            lowp vec3 fr = frostAt(mix(s, ray, liquid * frosted));
+            lowp vec3 transmitted = mix(col, fr, frosted);
+            lowp float body = mix(bodyFrost * smoothstep(0.0, edge, d), 1.0, frosted);
             col = mix(col, fr, body);
             // The art's own colour, from the frost at the glass centre (the web version's average-colour tint).
             col = mix(col, frostAt(center), 0.14);
             col = mix(col, vec3(0.0), dark);
 
             if (liquid > 0.5) {
-                col = glassRim(col, n, d);
+                col = glassRim(col, transmitted * (1.0 - dark), n, d);
             } else {
                 highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
                 col += vec3(0.05 * (1.0 - smoothstep(0.0, px.y * 0.4, p.y)));

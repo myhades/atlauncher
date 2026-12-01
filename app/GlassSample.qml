@@ -7,6 +7,8 @@ ShaderEffectSource {
     id: glass
     property Item sceneSource
     property string kernel: MenuBlur.shader
+    property real blurScale: 1
+    readonly property alias sharp: raw
     property rect captureRect
     sourceItem: sceneSource ? horizontal : null
     textureSize: Qt.size(Math.max(1, Math.ceil(captureRect.width / 2)), Math.max(1, Math.ceil(captureRect.height)))
@@ -24,7 +26,7 @@ ShaderEffectSource {
         width: glass.captureRect.width; height: glass.captureRect.height
         visible: false
         property variant source: raw
-        property real texel: 1 / raw.textureSize.width
+        property real texel: glass.blurScale / raw.textureSize.width
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform sampler2D source;
