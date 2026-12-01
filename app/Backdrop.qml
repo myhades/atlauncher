@@ -32,7 +32,7 @@ Item {
             return;
         }
         if (pending && pending.key === scene.key) return;
-        if (scene.brand && shownScene && shownScene.brand && !fade.running) {
+        if (scene.brand && shownScene && shownScene.brand) {
             check.stop(); pending = null; queued = null;
             front.animateColors = true;
             front.gradient = scene.gradient;
