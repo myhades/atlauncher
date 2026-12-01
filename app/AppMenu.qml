@@ -68,48 +68,25 @@ Item {
 
     Shadow { shapeW: menu.width; shapeH: menu.surfaceHeight; radius: menu.radius; blur: 50; dy: 24; strength: 0.4 }
     // Capture only the covered area. The submenu's source includes the parent menu.
-    ShaderEffectSource {
+    GlassSample {
         id: underlay
         readonly property int bleed: 36
-        sourceItem: menu.visible ? menu.sceneSource : null
         readonly property real cropX: Math.min(0, menu.pivot.x) - bleed
         readonly property real cropY: Math.min(0, menu.pivot.y) - bleed
-        sourceRect: Qt.rect(menu.x + cropX, menu.y + cropY,
-                            Math.max(menu.width, menu.pivot.x) + bleed - cropX,
-                            Math.max(menu.height, menu.pivot.y) + bleed - cropY)
-        textureSize: Qt.size(Math.ceil(sourceRect.width), Math.ceil(sourceRect.height))
-        visible: false; live: true; smooth: true
-    }
-    // Decimate only the horizontally filtered axis; keep every row for the vertical pass.
-    ShaderEffect {
-        id: horizontal
-        width: underlay.sourceRect.width; height: underlay.sourceRect.height
-        visible: false
-        property variant source: underlay
-        property real texel: 1 / Math.max(1, underlay.textureSize.width)
-        fragmentShader: "
-            varying highp vec2 qt_TexCoord0;
-            uniform sampler2D source;
-            uniform highp float texel;
-            uniform lowp float qt_Opacity;
-            " + MenuBlur.shader + "
-            void main() { gl_FragColor = vec4(blurMenu(qt_TexCoord0, vec2(texel, 0.0)), 1.0) * qt_Opacity; }"
-    }
-    ShaderEffectSource {
-        id: filtered
-        sourceItem: menu.visible ? horizontal : null
-        textureSize: Qt.size(Math.ceil(horizontal.width / 2), Math.ceil(horizontal.height))
-        visible: false; smooth: true; live: true
+        sceneSource: menu.visible ? menu.sceneSource : null
+        captureRect: Qt.rect(menu.x + cropX, menu.y + cropY,
+                             Math.max(menu.width, menu.pivot.x) + bleed - cropX,
+                             Math.max(menu.height, menu.pivot.y) + bleed - cropY)
     }
     ShaderEffect {
         width: menu.width; height: menu.surfaceHeight
-        property variant source: filtered
+        property variant source: underlay
         property size panel: Qt.size(width, height)
         property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
         property real zoom: menu.zoom
         property point captureOffset: Qt.point(underlay.cropX, underlay.cropY)
-        property size captureSize: Qt.size(underlay.sourceRect.width, underlay.sourceRect.height)
+        property size captureSize: Qt.size(underlay.captureRect.width, underlay.captureRect.height)
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
             uniform sampler2D source;

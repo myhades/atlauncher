@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import "."
+import "MenuBlur.js" as MenuBlur
 
 Item {
     id: dialog
@@ -82,46 +83,45 @@ Item {
         // Under one output code value, the panel is visually transparent but participates in Qt's render pass.
         opacity: dialog.acceptAction ? Math.max(0.002, dialog.reveal) : dialog.reveal
         scale: dialog.zoom; transformOrigin: Item.Center
-        layer.enabled: dialog.blocking
-        ShaderEffectSource {
+        GlassSample {
             id: sample
-            sourceItem: dialog.blocking ? dialog.sceneSource : null
-            sourceRect: Qt.rect(panel.x + widthOffset - 24, panel.y + heightOffset - 24,
-                                panel.width * panel.scale + 48, panel.height * panel.scale + 48)
-            readonly property real widthOffset: panel.width * (1 - panel.scale) / 2
-            readonly property real heightOffset: panel.height * (1 - panel.scale) / 2
-            textureSize: Qt.size(Math.ceil(sourceRect.width / 14), Math.ceil(sourceRect.height / 14))
-            visible: false; live: true; smooth: true
+            readonly property int bleed: 24
+            sceneSource: dialog.blocking ? dialog.sceneSource : null
+            captureRect: Qt.rect(panel.x - bleed, panel.y - bleed, panel.width + 2 * bleed, panel.height + 2 * bleed)
         }
+        // Only the backdrop is filtered. Text and button edges render at window resolution.
         ShaderEffect {
             anchors.fill: parent
             property variant source: sample
             property size sizePx: Qt.size(width, height)
+            property real bleed: sample.bleed
             property real zoom: panel.scale
             property real dimmer: veil.opacity
             fragmentShader: "
                 varying highp vec2 qt_TexCoord0;
                 uniform sampler2D source;
                 uniform highp vec2 sizePx;
+                uniform highp float bleed;
                 uniform highp float zoom;
                 uniform lowp float dimmer;
                 uniform lowp float qt_Opacity;
+                " + MenuBlur.shader + "
                 void main() {
-                    highp vec2 p = qt_TexCoord0 * sizePx;
-                    highp vec2 q = abs(p - sizePx / 2.0) - sizePx / 2.0 + 32.0;
-                    highp float d = length(max(q, 0.0)) + min(max(q.x,q.y), 0.0) - 32.0;
-                    highp vec2 extent = sizePx * zoom + 48.0;
-                    highp vec2 uv = (p * zoom + 24.0) / extent;
-                    lowp vec3 ground = vec3(0.0);
-                    for (int x=-1; x<=1; ++x) for (int y=-1; y<=1; ++y) {
-                        highp vec2 tap = vec2(float(x),float(y));
-                        highp vec2 w = (2.0 - abs(tap)) * 0.25;
-                        ground += texture2D(source,uv+16.0*tap/extent).rgb * w.x*w.y;
-                    }
-                    lowp vec3 body = mix(ground * (1.0 - dimmer),vec3(0.102),0.54);
-                    body += 0.08 * smoothstep(-2.0,0.0,d);
-                    lowp float a = clamp(0.5-d,0.0,1.0)*qt_Opacity;
-                    gl_FragColor = vec4(body*a,a);
+                    highp vec2 halfSize = sizePx * 0.5;
+                    highp vec2 p = (qt_TexCoord0 - 0.5) * sizePx;
+                    const highp float corner = 48.0;
+                    highp vec2 q = abs(p) - halfSize + corner;
+                    highp float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+                    lowp float a = clamp(0.5 - d, 0.0, 1.0) * qt_Opacity;
+                    if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
+                    highp vec2 normal = sign(p) * max(q, 0.001);
+                    normal /= max(length(normal), 0.001);
+                    highp vec2 extent = sizePx + 2.0 * bleed;
+                    highp vec2 uv = 0.5 + (p * zoom - normal * (5.0 * smoothstep(-10.0, 0.0, d))) / extent;
+                    lowp vec3 ground = blurMenu(uv, vec2(0.0, 1.0 / extent.y));
+                    lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
+                    body += 0.075 * smoothstep(-1.75, 0.0, d);
+                    gl_FragColor = vec4(body * a, a);
                 }"
         }
         Column {
@@ -144,25 +144,65 @@ Item {
                 width: parent.width; spacing: 16; topPadding: 12
                 Repeater {
                     model: [Ui.text("Cancel"), dialog.actionLabel]
-                    delegate: Rectangle {
+                    delegate: Item {
+                        id: button
                         readonly property bool action: index === 1
                         readonly property bool neutral: !action || dialog.actionRole === "normal"
                         readonly property color accent: dialog.actionRole === "destructive" ? "#ff4245" : "#0091ff"
                         readonly property color ink: dialog.actionRole === "destructive" ? "#ff4f53" : "#00aeff"
-                        readonly property bool focused: dialog.choice === index
-                        width: (content.width - 16) / 2; height: 66; radius: 22
-                        color: neutral ? Qt.rgba(1,1,1,0.10) : Qt.rgba(accent.r,accent.g,accent.b,0.20)
+                        readonly property bool highlighted: dialog.showFocus && dialog.choice === index
+                        property real emphasis: 0
+                        onHighlightedChanged: focusMotion.begin(highlighted)
+                        Timer {
+                            id: focusMotion
+                            interval: 8; repeat: true
+                            property double startedAt
+                            property real startAmount
+                            property real targetAmount
+                            property real durationMs
+                            function begin(gain) {
+                                startAmount = button.emphasis;
+                                targetAmount = gain ? 1 : 0;
+                                durationMs = (gain ? 96 : 200) * Math.abs(targetAmount - startAmount);
+                                if (!dialog.shown || durationMs < 1) {
+                                    stop();
+                                    button.emphasis = targetAmount;
+                                    return;
+                                }
+                                startedAt = Date.now();
+                                restart();
+                            }
+                            onTriggered: {
+                                var t = Math.max(0, Math.min(1, (Date.now() - startedAt) / durationMs));
+                                var eased = (1 - Math.cos(Math.PI * t)) / 2;
+                                button.emphasis = startAmount + (targetAmount - startAmount) * eased;
+                                if (t >= 1) stop();
+                            }
+                        }
+                        width: (content.width - 16) / 2; height: 66
                         Rectangle {
-                            anchors.fill: parent; radius: parent.radius
-                            color: parent.neutral ? "white" : parent.accent
-                            opacity: parent.focused && dialog.showFocus ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 85 } }
+                            anchors.centerIn: parent
+                            width: parent.width + 8 * button.emphasis
+                            height: parent.height + 8 * button.emphasis
+                            radius: height / 2; antialiasing: true
+                            color: button.neutral ? Qt.rgba(1,1,1,0.10) : Qt.rgba(button.accent.r,button.accent.g,button.accent.b,0.20)
+                            Rectangle {
+                                anchors.fill: parent; radius: parent.radius; antialiasing: true
+                                color: button.neutral ? "white" : button.accent
+                                opacity: button.emphasis
+                            }
                         }
                         Text {
                             anchors.centerIn: parent; text: modelData
                             font.family: Style.face(text); font.pixelSize: 26; font.weight: Font.Medium
-                            color: parent.focused && dialog.showFocus ? (parent.neutral ? "black" : "white")
-                                                                     : (parent.neutral ? "white" : parent.ink)
+                            scale: 1 + 0.025 * button.emphasis
+                            color: {
+                                var idle = button.neutral ? Qt.rgba(1,1,1,1) : button.ink;
+                                var on = button.neutral ? 0 : 1;
+                                return Qt.rgba(idle.r + (on-idle.r) * button.emphasis,
+                                               idle.g + (on-idle.g) * button.emphasis,
+                                               idle.b + (on-idle.b) * button.emphasis, 1);
+                            }
                         }
                         MouseArea {
                             anchors.fill: parent; enabled: dialog.shown; hoverEnabled: true
