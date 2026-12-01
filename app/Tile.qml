@@ -39,6 +39,10 @@ Item {
     // Focus: scale + lift (around the centre); the bump moves it on top of that.
     transform: [
         Translate { id: bumpT },
+        Translate {
+            x: tile.wiggling ? 1.5 * Math.sin(tile.phase) : 0
+            y: tile.wiggling ? 1.1 * Math.sin(2 * tile.phase) : 0
+        },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
     scale: pressed ? 1.09 : focused ? 1.2 : 1
@@ -61,18 +65,13 @@ Item {
     }
 
     // Only the selected tile moves in edit mode.
-    property real jiggle: 0
-    rotation: jiggle
-    SequentialAnimation on jiggle {
-        running: tile.editing && tile.focused
+    readonly property bool wiggling: editing && focused
+    property real phase: 0
+    rotation: wiggling ? 0.85 * Math.cos(phase) : 0
+    NumberAnimation on phase {
+        running: tile.wiggling
+        from: 0; to: 2 * Math.PI; duration: 320
         loops: Animation.Infinite
-
-        SequentialAnimation {
-            loops: Animation.Infinite
-            NumberAnimation { from: -1.3; to: 1.3; duration: 260; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 1.3; to: -1.3; duration: 260; easing.type: Easing.InOutQuad }
-        }
-        onRunningChanged: if (!running) tile.jiggle = 0
     }
 
     // tvOS 27: the focused icon glows in its average colour (Glow, from a 4x4 copy of the icon), evenly on every
@@ -246,7 +245,7 @@ Item {
         text: tile.app.name || ''
         font.family: Style.font
         font.weight: Font.Medium
-        font.pixelSize: 23
+        font.pixelSize: 29
         color: 'white'
         elide: Text.ElideRight
         opacity: tile.inGrid ? Math.max(0, Math.min(1, (tile.scale - 1) / 0.2)) : 0
