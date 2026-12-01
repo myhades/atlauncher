@@ -6,6 +6,7 @@ import "MenuBlur.js" as MenuBlur
 ShaderEffectSource {
     id: glass
     property Item sceneSource
+    property string kernel: MenuBlur.shader
     property rect captureRect
     sourceItem: sceneSource ? horizontal : null
     textureSize: Qt.size(Math.max(1, Math.ceil(captureRect.width / 2)), Math.max(1, Math.ceil(captureRect.height)))
@@ -29,7 +30,7 @@ ShaderEffectSource {
             uniform sampler2D source;
             uniform highp float texel;
             uniform lowp float qt_Opacity;
-            " + MenuBlur.shader + "
+            " + glass.kernel + "
             void main() { gl_FragColor = vec4(blurMenu(qt_TexCoord0, vec2(texel, 0.0)), 1.0) * qt_Opacity; }"
     }
 }

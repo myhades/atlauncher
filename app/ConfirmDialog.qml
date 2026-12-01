@@ -1,6 +1,7 @@
 import QtQuick 2.9
 import "."
 import "MenuBlur.js" as MenuBlur
+import "GlassLighting.js" as Lighting
 
 Item {
     id: dialog
@@ -85,7 +86,8 @@ Item {
         scale: dialog.zoom; transformOrigin: Item.Center
         GlassSample {
             id: sample
-            readonly property int bleed: 24
+            readonly property int bleed: 42
+            kernel: MenuBlur.dialogShader
             sceneSource: dialog.blocking ? dialog.sceneSource : null
             captureRect: Qt.rect(panel.x - bleed, panel.y - bleed, panel.width + 2 * bleed, panel.height + 2 * bleed)
         }
@@ -105,7 +107,7 @@ Item {
                 uniform highp float zoom;
                 uniform lowp float dimmer;
                 uniform lowp float qt_Opacity;
-                " + MenuBlur.shader + "
+                " + MenuBlur.dialogShader + Lighting.shader + "
                 void main() {
                     highp vec2 halfSize = sizePx * 0.5;
                     highp vec2 p = (qt_TexCoord0 - 0.5) * sizePx;
@@ -114,14 +116,13 @@ Item {
                     highp float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
                     lowp float a = clamp(0.5 - d, 0.0, 1.0) * qt_Opacity;
                     if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
-                    highp vec2 normal = sign(p) * max(q, 0.001);
-                    normal /= max(length(normal), 0.001);
+                    highp vec2 normal = glassNormal(q, sign(p));
                     highp vec2 extent = sizePx + 2.0 * bleed;
                     highp vec2 uv = 0.5 + (p * zoom - normal * (5.0 * smoothstep(-10.0, 0.0, d))) / extent;
                     lowp vec3 ground = blurMenu(uv, vec2(0.0, 1.0 / extent.y));
                     lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
-                    body += 0.075 * smoothstep(-1.75, 0.0, d);
-                    gl_FragColor = vec4(body * a, a);
+                    body = glassRim(body, normal, max(-d, 0.0));
+                    gl_FragColor = vec4(clamp(body, 0.0, 1.0) * a, a);
                 }"
         }
         Column {
@@ -130,14 +131,14 @@ Item {
             spacing: 18
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                font.family: Style.face(text); font.pixelSize: 32; font.weight: Font.DemiBold
+                font.family: Style.face(text); font.pixelSize: 32; font.weight: Font.Bold
                 color: "white"; text: dialog.heading; textFormat: Text.PlainText
                 wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                font.family: Style.face(text); font.pixelSize: 24
-                color: "#d1d3da"; text: dialog.message; textFormat: Text.PlainText
+                font.family: Style.face(text); font.pixelSize: 25; font.weight: Font.Medium
+                color: Qt.rgba(1, 1, 1, 0.65); text: dialog.message; textFormat: Text.PlainText
                 wrapMode: Text.Wrap
             }
             Row {
@@ -151,33 +152,12 @@ Item {
                         readonly property color accent: dialog.actionRole === "destructive" ? "#ff4245" : "#0091ff"
                         readonly property color ink: dialog.actionRole === "destructive" ? "#ff4f53" : "#00aeff"
                         readonly property bool highlighted: dialog.showFocus && dialog.choice === index
-                        property real emphasis: 0
-                        onHighlightedChanged: focusMotion.begin(highlighted)
-                        Timer {
+                        readonly property real emphasis: focusMotion.progress
+                        TimedBlend {
                             id: focusMotion
-                            interval: 8; repeat: true
-                            property double startedAt
-                            property real startAmount
-                            property real targetAmount
-                            property real durationMs
-                            function begin(gain) {
-                                startAmount = button.emphasis;
-                                targetAmount = gain ? 1 : 0;
-                                durationMs = (gain ? 96 : 200) * Math.abs(targetAmount - startAmount);
-                                if (!dialog.shown || durationMs < 1) {
-                                    stop();
-                                    button.emphasis = targetAmount;
-                                    return;
-                                }
-                                startedAt = Date.now();
-                                restart();
-                            }
-                            onTriggered: {
-                                var t = Math.max(0, Math.min(1, (Date.now() - startedAt) / durationMs));
-                                var eased = (1 - Math.cos(Math.PI * t)) / 2;
-                                button.emphasis = startAmount + (targetAmount - startAmount) * eased;
-                                if (t >= 1) stop();
-                            }
+                            active: button.highlighted
+                            animated: dialog.shown
+                            inMs: 96; outMs: 200
                         }
                         width: (content.width - 16) / 2; height: 66
                         Rectangle {
@@ -194,7 +174,7 @@ Item {
                         }
                         Text {
                             anchors.centerIn: parent; text: modelData
-                            font.family: Style.face(text); font.pixelSize: 26; font.weight: Font.Medium
+                            font.family: Style.face(text); font.pixelSize: 29; font.weight: Font.DemiBold
                             scale: 1 + 0.025 * button.emphasis
                             color: {
                                 var idle = button.neutral ? Qt.rgba(1,1,1,1) : button.ink;

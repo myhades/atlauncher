@@ -20,3 +20,4 @@ function buildKernel(radius, sigma) {
     return lines.join("\n");
 }
 var shader = buildKernel(14, 5.8);
+var dialogShader = buildKernel(34, 13.5);
