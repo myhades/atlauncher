@@ -57,9 +57,9 @@ Item {
     // sits in the panel with an even margin, as on tvOS.
     readonly property int rowH: 66
     readonly property int verticalPad: 19
-    readonly property int pad: 16
+    readonly property int pad: primary ? 22 : 16
     readonly property real radius: rowH / 2 + pad
-    width: primary ? 460 : 438
+    width: primary ? 472 : 438
     height: verticalPad * 2 + Math.min(rows.length, 10) * rowH
 
     signal activated(int row)
@@ -191,17 +191,31 @@ Item {
                                 }
                             }
                             Text {
-                                width: menu.width - 148; elide: Text.ElideRight
+                                width: rowItem.width - 116; elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: rowItem.info.label || ''
                                 font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 25
                                 color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
                         }
-                        Text {
-                            anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                            visible: rowItem.info.id === 'move'; text: '›'; font.pixelSize: 30
-                            color: rowItem.focused ? '#1c1c1e' : 'white'
+                        Item {
+                            id: disclosure
+                            anchors.right: parent.right; anchors.rightMargin: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: 0.5
+                            width: 12; height: 22
+                            visible: rowItem.info.id === 'move'
+                            Repeater {
+                                model: disclosure.visible ? 2 : 0
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: index === 0 ? -4.5 : 4.5
+                                    width: 15.6; height: 2.9; radius: height / 2
+                                    rotation: index === 0 ? 45 : -45
+                                    antialiasing: true
+                                    color: rowItem.focused ? '#030303' : '#f4f4f4'
+                                }
+                            }
                         }
                     }
                     MouseArea {
