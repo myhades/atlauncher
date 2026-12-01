@@ -25,6 +25,7 @@ Item {
     readonly property int pitch: 84
     readonly property int visibleRows: 10
 
+    property real iconScale: 1.67
     property bool pointerEnabled: true
     // Magic Remote: hovering a row focuses it, clicking it activates it.
     signal hovered(int row)
@@ -69,13 +70,14 @@ Item {
             visible: !!view.row.image
             y: 96; width: 480; height: 288
             Rectangle { anchors.fill: parent; radius: 56; antialiasing: true; color: view.row.color || 'transparent' }
-            RoundedImage { anchors.fill: parent; radius: 56; source: view.row.image || ''; visible: !view.row.generic }
-            Image {
-                visible: !!view.row.generic
-                anchors.centerIn: parent
-                width: 288; height: 207
-                fillMode: Image.PreserveAspectFit
-                source: view.row.generic ? view.row.image : ''
+            RoundedImage {
+                anchors.fill: parent; radius: 56; visible: !view.row.generic
+                loadAsync: false; source: visible ? view.row.image || '' : ''
+            }
+            IconTile {
+                anchors.fill: parent; radius: 56; visible: !!view.row.generic
+                loadAsync: false; source: visible ? view.row.image || '' : ''
+                color: view.row.color || '#3a3c46'; iconScale: view.iconScale
             }
         }
     }

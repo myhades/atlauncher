@@ -6,6 +6,7 @@ import QtQuick 2.9
 ShaderEffect {
     id: root
     property alias source: img.source
+    property alias loadAsync: img.asynchronous
     property alias status: img.status
     property real radius: 28
     property real lit: 0

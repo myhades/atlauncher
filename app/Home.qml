@@ -714,7 +714,7 @@ Item {
         if (id === 'lg-apps') return { title: 'More System Apps', rows: candidates.filter(function (a) {
             return a.systemEntry;
         }).map(function (a) {
-            return { label: a.name, image: a.tile || a.icon, glyph: 'tv', value: isHidden(a.id) ? 'Hidden' : 'Shown',
+            return { label: a.name, image: a.tile || a.icon, generic: !a.tile, color: a.color, glyph: 'tv', value: isHidden(a.id) ? 'Hidden' : 'Shown',
                 page: 'app:' + a.id, note: a.id };
         }) };
         if (id === 'apps') {
@@ -1626,6 +1626,7 @@ Item {
     // ---- Settings ----
     SettingsView {
         id: settingsView
+        iconScale: home.iconScale
         frost: backdrop.front.frost
         pointerEnabled: home.pointerEnabled
         onHovered: if (settings.open) { var level = settings.stack[settings.stack.length - 1]; level.index = row; settingsView.index = row; }

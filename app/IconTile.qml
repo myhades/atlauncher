@@ -8,6 +8,7 @@ import QtQuick 2.9
 ShaderEffect {
     id: root
     property alias source: img.source
+    property alias loadAsync: img.asynchronous
     property alias status: img.status
     property color color: '#3a3c46'
     property real iconScale: 1.67
