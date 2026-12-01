@@ -41,7 +41,7 @@ Item {
         Translate { id: bumpT },
         Translate {
             x: tile.wiggling ? 1.5 * Math.sin(tile.phase) : 0
-            y: tile.wiggling ? 0.6 * Math.sin(2 * tile.phase) : 0
+            y: tile.wiggling ? 0.85 * Math.sin(2 * tile.phase) : 0
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
