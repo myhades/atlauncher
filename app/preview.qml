@@ -31,6 +31,13 @@ Window {
                 done({returnValue: true, devices: inventory.map(function(d) {
                     return { appId: d.id, label: d.label, id: d.port, connected: d.connected };
                 })});
+            } else if (win.snapshot && (uri === 'luna://com.webos.appInstallService/remove' ||
+                                        uri === 'luna://com.webos.appInstallService/dev/remove')) {
+                // Simulate an inventory notification for this preview session only.
+                var map = {}, installedApps = win.home.pendingInventory || win.home.installed;
+                Object.keys(installedApps).forEach(function (id) { if (id !== payload.id) map[id] = installedApps[id]; });
+                done({returnValue: true});
+                win.home.receiveInventory(map);
             } else {
                 // The preview reads locale and clock from its snapshot; system actions stay local.
                 done({returnValue: false});
@@ -56,6 +63,7 @@ Window {
                 tvLanguage: win.snapshot ? win.snapshot.language : Qt.locale().name.replace('_', '-')
                 tvRegion: win.snapshot && win.snapshot.region || 'US'
                 tvTimeFormat: win.snapshot && win.snapshot.timeFormat || 'HH12'
+                watchInventory: false
                 installed: win.snapshot ? win.snapshot.installed : null
                 layerCatalog: win.snapshot ? win.snapshot.layers : ({})
                 pointerEnabled: !win.scripted

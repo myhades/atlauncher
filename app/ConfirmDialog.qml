@@ -70,7 +70,7 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
-        enabled: dialog.blocking
+        enabled: dialog.active
         acceptedButtons: Qt.AllButtons
         onClicked: if (mouse.button === Qt.RightButton) dialog.dismiss(false)
         onWheel: wheel.accepted = true

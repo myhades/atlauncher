@@ -105,7 +105,7 @@ var entries = {
     "Could not delete %1.": ["%1 konnte nicht gelöscht werden.", "无法删除 %1。", "無法刪除 %1。"],
     "Could not quit %1.": ["%1 konnte nicht beendet werden.", "无法退出 %1。", "無法退出 %1。"],
     "%1 quit.": ["%1 wurde beendet.", "已退出 %1。", "已退出 %1。"],
-    "Deleting %1…": ["%1 wird gelöscht …", "正在删除 %1…", "正在刪除 %1…"],
+    "Removal of %1 could not be confirmed.": ["Das Löschen von %1 konnte nicht bestätigt werden.", "未能确认 %1 已卸载。", "未能確認 %1 已解除安裝。"],
     "Restarting into LG Home… The restart after that brings ATLauncher back.": ["Neustart mit LG Home … Beim nächsten Neustart wird ATLauncher wieder geöffnet.", "正在重启至 LG 主页。下次重启将回到 ATLauncher。", "正在重新啟動至 LG 主頁。下次重新啟動將回到 ATLauncher。"],
     "Imported your Home Screen arrangement.": ["Anordnung des Home-Bildschirms importiert.", "已导入主屏幕布局。", "已匯入主畫面布局。"],
     "Updating App Store icons… They change as each one downloads.": ["App-Store-Symbole werden aktualisiert, sobald der jeweilige Download abgeschlossen ist.", "正在更新 App Store 图标，下载后会逐个替换。", "正在更新 App Store 圖示，下載後會逐個替換。"],

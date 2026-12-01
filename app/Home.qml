@@ -87,7 +87,8 @@ Item {
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
     property double pointerLockUntil: 0
 
-    readonly property int focusIndex: mode === 'shelf' || restoringMenuFocus || folderGrid.blocking ? -1 : selected
+    readonly property int focusIndex: mode === 'shelf' || restoringMenuFocus || confirmDialog.active ||
+        folderGrid.blocking || (apps[selected] && fadingRemovals[apps[selected].id]) ? -1 : selected
     property bool returningToDock: false
     // Below two scene pixels the drawer is visually seated at 1080p.
     readonly property bool dockSeated: Math.abs(dockShift) <= 2
@@ -127,7 +128,7 @@ Item {
     readonly property string interactiveShelf: selected === shelfApp && row(selected) === 0 && shownScene &&
         apps[selected] && shownScene.appId === apps[selected].id && shownScene.item && shownScene.style === style ? style : 'none'
     readonly property bool statusShown: (mode === 'home' || (mode === 'shelf' && style === 'row')) &&
-        !editing && !menuApp && !restoringMenuFocus && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
+        !editing && !menuApp && !restoringMenuFocus && !settings.open && !folderGrid.blocking && !confirmDialog.active
 
     function row(i) { return Math.floor(i / cols); }
 
@@ -616,27 +617,29 @@ Item {
 
     // The installed-app list: tools/apps-watch.sh (root, started at boot) follows SAM's list and writes it as
     // apps.json into Cat.DATA_DIR; read it here every 10 s (parsed only when it changed).
+    property bool watchInventory: onTv
+    property int inventoryRead: 0
     property string appsText: ''
     function readApps() {
-        if (!onTv) return;
+        if (!watchInventory) return;
+        var sequence = ++inventoryRead;
         var xhr = new XMLHttpRequest();
         xhr.onreadystatechange = function () {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            if (xhr.readyState !== XMLHttpRequest.DONE || sequence !== inventoryRead) return;
             var text = xhr.responseText;
             if (!text || text === appsText) return;
-            appsText = text;
             var r;
             try { r = JSON.parse(text); } catch (e) { return; }
             if (!r || !r.apps) return;
             var map = {};
             r.apps.forEach(function (a) { map[a.id] = a; });
-            installed = map;
-            updateApps();
+            appsText = text;
+            receiveInventory(map);
         };
         xhr.open('GET', 'file://' + Cat.DATA_DIR + '/apps.json');
         try { xhr.send(); } catch (e) {}
     }
-    Timer { interval: 10000; repeat: true; running: home.onTv; onTriggered: home.readApps() }
+    Timer { interval: 10000; repeat: true; running: home.watchInventory; onTriggered: home.readApps() }
 
     // ---- Edit mode (hold OK on an icon) ----
     Timer {
@@ -1090,6 +1093,7 @@ Item {
                 confirmDialog.choice = key === Qt.Key_Right ? 1 : 0;
             return true;
         }
+        if (confirmDialog.active) return true;
         if (restoringMenuFocus) {
             if (appMenu.visible || repeat) return true;
             menuFocusDelay.stop();
@@ -1270,17 +1274,71 @@ Item {
         });
         if (!afterMenu) confirmDialog.present(false);
     }
+    property var removalRequests: ({})
+    property var fadingRemovals: ({})
+    property var pendingInventory: null
+    readonly property int removalFadeMs: 220
+
     function deleteApp(app) {
         var info = installed && installed[app.id];
-        var dev = !!info && (info.folderPath || '').indexOf('/media/developer/') === 0;
+        if (!info || !deletable(app) || removalRequests[app.id]) return;
+        var request = { name: Ui.appName(app), deadline: Date.now() + 15000 };
+        removalRequests[app.id] = request;
+        appsRefresh.start();
+        var dev = (info.folderPath || '').indexOf('/media/developer/') === 0;
         call(dev ? 'luna://com.webos.appInstallService/dev/remove' : 'luna://com.webos.appInstallService/remove', { id: app.id }, function (r) {
-            if (r && r.returnValue === false) { toast(Ui.text('Could not delete %1.', Ui.appName(app)) + (r.errorText ? ' ' + r.errorText : '')); return; }
-            toast(Ui.text('Deleting %1…', Ui.appName(app)));
-            appsRefresh.restart();
+            if (removalRequests[app.id] !== request) return;
+            if (!r || r.returnValue !== true) {
+                delete removalRequests[app.id];
+                toast(Ui.text('Could not delete %1.', request.name) + (r && r.errorText ? ' ' + r.errorText : ''));
+            } else readApps();
         });
     }
-    // apps-watch.sh rewrites apps.json after an uninstall; read it a few times rather than waiting for the poll.
-    Timer { id: appsRefresh; interval: 3000; repeat: true; property int n: 0; onTriggered: { home.readApps(); if (++n >= 4) { n = 0; stop(); } } }
+    // An installer acknowledgement is not an inventory change. Animate only confirmed removals.
+    function receiveInventory(map) {
+        var fading = {}, newFade = false;
+        Object.keys(removalRequests).forEach(function (id) {
+            if (!map[id] && installed && installed[id]) {
+                fading[id] = true;
+                if (!fadingRemovals[id]) newFade = true;
+            }
+        });
+        if (Object.keys(fading).length) {
+            pendingInventory = map;
+            fadingRemovals = fading;
+            if (newFade) removalFinish.restart();
+        } else {
+            removalFinish.stop();
+            pendingInventory = null;
+            fadingRemovals = {};
+            installed = map;
+            updateApps();
+        }
+    }
+    Timer {
+        id: removalFinish; interval: home.removalFadeMs
+        onTriggered: {
+            Object.keys(home.fadingRemovals).forEach(function (id) { delete home.removalRequests[id]; });
+            home.installed = home.pendingInventory;
+            home.pendingInventory = null;
+            home.updateApps();
+            home.fadingRemovals = {};
+        }
+    }
+    Timer {
+        id: appsRefresh; interval: 850; repeat: true
+        onTriggered: {
+            var requests = home.removalRequests;
+            Object.keys(requests).forEach(function (id) {
+                if (Date.now() >= requests[id].deadline && !home.fadingRemovals[id]) {
+                    home.toast(Ui.text('Removal of %1 could not be confirmed.', requests[id].name));
+                    delete requests[id];
+                }
+            });
+            if (Object.keys(requests).length) home.readApps();
+            else stop();
+        }
+    }
 
     // ---- Timers ----
     Timer { id: revealTimer; interval: home.tmdbRevealMs; property int index: -1; onTriggered: home.reveal(index) }
@@ -1728,6 +1786,9 @@ Item {
                 readonly property int r: Math.floor(index / home.cols)
                 app: (home.rev, home.appById[aid] || ({}))
                 visible: !app.gap
+                enabled: !home.fadingRemovals[aid]
+                opacity: enabled ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
                 x: home.marginX + (index % home.cols) * (home.tileW + home.gap)
                 y: r === 0 ? home.dockTop + home.dockShift : home.gridTop + (r - 1) * home.rowPitch + home.gridShift
                 inGrid: r > 0
@@ -1850,6 +1911,10 @@ Item {
 
     ConfirmDialog {
         id: confirmDialog
+        onActiveChanged: if (!active && !settings.open) {
+            home.restoringMenuFocus = true;
+            menuFocusDelay.restart();
+        }
         sceneSource: settings.open ? settingsView : menuScene
         anchors.fill: parent
     }

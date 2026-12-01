@@ -89,3 +89,32 @@ assert.equal(dialog.actionRole, 'primary');
 dialog.dismiss(true);
 assert.equal(primaryAccepted, false);
 console.log('PASS: modal handoff, cancel, navigation and single explicit delete');
+
+// An acknowledgement alone cannot remove a tile. System inventory decides whether to fade it.
+const inventory = {Player: {folderPath: '/media/developer/apps/Player'}, Other: {}};
+let reply, uri, updates = 0, lastToast;
+const removal = vm.createContext({
+    installed: inventory, removalRequests: {}, fadingRemovals: {}, pendingInventory: null,
+    appsRefresh: {start() {}}, removalFinish: {restart() { this.running = true; }, stop() { this.running = false; }},
+    Ui: {text: s => s, appName: a => a.id}, deletable: () => true,
+    call(address, payload, cb) { uri = address; reply = cb; }, readApps() {},
+    toast(s) { lastToast = s; }, updateApps() { updates++; }
+});
+methods('Home.qml', ['deleteApp', 'receiveInventory'], removal);
+removal.deleteApp({id: 'Player'});
+assert.match(uri, /dev\/remove$/);
+reply({returnValue: false, errorText: 'denied'});
+assert.match(lastToast, /denied/);
+assert(!removal.removalRequests.Player && !removal.fadingRemovals.Player);
+removal.deleteApp({id: 'Other'});
+assert.match(uri, /Service\/remove$/);
+reply({returnValue: true});
+removal.receiveInventory(inventory);
+assert.equal(updates, 1);
+assert(!removal.fadingRemovals.Other);
+removal.receiveInventory({Player: inventory.Player});
+assert(removal.removalFinish.running && removal.fadingRemovals.Other);
+assert(removal.installed.Other && !removal.pendingInventory.Other);
+removal.receiveInventory(inventory);
+assert(!removal.removalFinish.running && removal.installed.Other && !removal.fadingRemovals.Other);
+console.log('PASS: installer denial, acknowledgement, confirmed removal and inventory reversal');
