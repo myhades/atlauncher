@@ -19,6 +19,14 @@ PosterViewport {
     Behavior on faceOpacity { NumberAnimation { duration: Motion.fadeMs; easing.type: Easing.Bezier; easing.bezierCurve: Motion.fadeCurve } }
     signal cardHovered(int cardIndex)
     signal cardClicked(int cardIndex)
+    property point lastHoverPosition: Qt.point(-1, -1)
+    function hoverCard(index, area) {
+        var point = area.mapToItem(homeView, area.mouseX, area.mouseY);
+        if (homeView.mode === 'shelf' && Math.abs(point.x - lastHoverPosition.x) < 1 &&
+                Math.abs(point.y - lastHoverPosition.y) < 1) return;
+        lastHoverPosition = point;
+        cardHovered(index);
+    }
 
     readonly property int followedCard: active && wall && homeView.selected === homeView.shelfApp &&
         homeView.apps[homeView.shelfApp] && homeView.apps[homeView.shelfApp].id === scene.appId ?
@@ -80,12 +88,21 @@ PosterViewport {
     }
     Text {
         visible: face.wall
-        x: 90; y: 100; text: Ui.text('Top Shows')
+        x: 90; y: 100 + strip.topOffset; text: Ui.text('Top Shows')
         font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
         color: Qt.rgba(1, 1, 1, 0.62)
     }
     Item {
         id: strip
+        // During a handoff both cards can be in motion. Follow the higher painted edge.
+        readonly property real topOffset: {
+            var top = 0;
+            for (var i = 0; i < cards.count; ++i) {
+                var card = cards.itemAt(i);
+                if (card) top = Math.min(top, card.topOffset);
+            }
+            return top;
+        }
         NumberAnimation { id: scroll; target: strip; property: "x"; duration: 400; easing.type: Easing.OutCubic }
         Repeater {
             id: cards
@@ -97,8 +114,10 @@ PosterViewport {
                 focused: homeView.mode === 'shelf' && index === face.followedCard
                 pressed: focused && homeView.pressTarget === 'card'
                 MouseArea {
+                    id: pointer
                     anchors.fill: parent; hoverEnabled: homeView.pointerEnabled
-                    onPositionChanged: { homeView.pointerLive = true; face.cardHovered(index); }
+                    onEntered: if (homeView.pointerLive) face.hoverCard(index, pointer)
+                    onPositionChanged: { homeView.pointerLive = true; face.hoverCard(index, pointer); }
                     onClicked: face.cardClicked(index)
                 }
             }

@@ -1,7 +1,8 @@
 import QtQuick 2.9
 import "."
+import "FocusMotion.js" as FocusMotion
 
-// A show in the sectioned "Top Shows" shelf: 840x472 art, its name under it; focus lifts it 4px and scales 1.06.
+// Poster, section heading and caption follow the same animated edges.
 Item {
     id: card
     width: 840
@@ -15,12 +16,20 @@ Item {
     function kick(dx) { kickAnim.dir = dx < 0 ? -1 : 1; kickAnim.restart(); }
     function land() { }
 
-    transform: [
-        Translate { y: card.focused ? -4 : 0; Behavior on y { NumberAnimation { duration: 250 } } }
-    ]
-    scale: pressed ? 1.035 : focused ? 1.06 : 1
-    Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
-
+    property real focusAmount: focused ? 1 : 0
+    Behavior on focusAmount {
+        NumberAnimation {
+            duration: card.focused ? FocusMotion.enterMs : FocusMotion.leaveMs
+            easing.type: Easing.Bezier
+            easing.bezierCurve: card.focused ? FocusMotion.enterCurve : FocusMotion.leaveCurve
+        }
+    }
+    property real pressAmount: pressed ? 1 : 0
+    Behavior on pressAmount { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
+    readonly property real liftY: -4 * focusAmount
+    readonly property real topOffset: liftY - (scale - 1) * height / 2
+    transform: Translate { y: card.liftY }
+    scale: 1 + focusAmount * (0.06 - 0.025 * pressAmount)
 
     Shadow {
         shapeW: card.width
@@ -64,7 +73,9 @@ Item {
     }
 
     Text {
-        y: 502
+        transformOrigin: Item.Top
+        scale: 1 / card.scale
+        y: card.height + 19 / card.scale
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
@@ -72,7 +83,8 @@ Item {
         font.family: Style.face(text)
         font.weight: Font.Medium
         font.pixelSize: 30
-        color: card.focused ? 'white' : Qt.rgba(1, 1, 1, 0.45)
-        Behavior on color { ColorAnimation { duration: 200 } }
+        color: 'white'
+        opacity: Math.max(0, Math.min(1, card.focusAmount))
+        visible: opacity > 0
     }
 }

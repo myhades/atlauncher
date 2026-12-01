@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import "FocusMotion.js" as FocusMotion
 import "."
 
 /* An app icon: depth, never outlines. Focus lifts and scales it 1.2 with a spring, tilts it toward the move (kick),
@@ -72,16 +73,16 @@ Item {
             resize.easing.bezierCurve = [0.14, 0.70, 0.30, 1.32, 1, 1];
             break;
         case "focus":
-            resize.duration = 245;
-            resize.easing.bezierCurve = [0.10, 0.04, 0.27, 1.08, 0.48, 1.07, 0.65, 1.06, 0.76, 1, 1, 1];
+            resize.duration = FocusMotion.enterMs;
+            resize.easing.bezierCurve = FocusMotion.enterCurve;
             break;
         case "pressed":
             resize.duration = 100;
             resize.easing.type = Easing.OutQuad;
             break;
         default:
-            resize.duration = 280;
-            resize.easing.bezierCurve = [0.25, 0.31, 0.27, 0.94, 1, 1];
+            resize.duration = FocusMotion.leaveMs;
+            resize.easing.bezierCurve = FocusMotion.leaveCurve;
         }
         resize.start();
     }

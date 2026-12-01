@@ -1485,7 +1485,9 @@ Item {
                 ShelfFace {
                     homeView: home
                     onCardHovered: {
-                        if (home.card !== cardIndex && Date.now() > home.pointerLockUntil) {
+                        if ((home.mode !== 'shelf' || home.card !== cardIndex) && home.selected === home.shelfApp &&
+                                !home.editing && !home.menuApp && !home.settingsOpenNow() &&
+                                (home.mode === 'shelf' || Date.now() > home.pointerLockUntil)) {
                             home.card = cardIndex; home.setMode('shelf'); home.render();
                         }
                     }
