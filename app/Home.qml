@@ -1659,7 +1659,7 @@ Item {
     FolderGrid {
         id: folderGrid
         anchors.fill: parent
-        backgroundItem: homeLayer
+        backgroundItem: homeScene
         folder: home.appById[folderId] || null
         onLaunchMember: { shown = false; home.launch(member); }
         onRenameRequested: home.renameFolder(folder)

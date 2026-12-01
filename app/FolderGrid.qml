@@ -37,27 +37,36 @@ Item {
         if (shown && !members.length) shown = false;
         if (members.length && selected >= members.length) selected = members.length - 1;
     }
-    opacity: shown ? 1 : 0
-    visible: opacity > 0
+    property real expansion: 0
+    onShownChanged: {
+        expand.stop();
+        expand.to = shown ? 1 : 0;
+        expand.duration = shown ? 420 : 380;
+        expand.easing.bezierCurve = shown ? [0.2,0.54,0.29,1,1,1] : [0.28,0.16,0.24,1,1,1];
+        expand.start();
+    }
+    NumberAnimation { id: expand; target: grid; property: "expansion"; easing.type: Easing.Bezier }
+    visible: shown || expansion > 0
     enabled: shown
-    Behavior on opacity { NumberAnimation { duration: 285; easing.type: Easing.InOutQuad } }
     Loader {
         anchors.fill: parent; active: grid.visible
-        sourceComponent: Component { FastBlur { source: grid.backgroundItem; radius: 40; cached: true } }
+        opacity: grid.expansion
+        sourceComponent: Component { FastBlur { source: grid.backgroundItem; radius: 46; cached: false } }
     }
-    Rectangle { anchors.fill: parent; color: '#55212833' }
+    Rectangle { anchors.fill: parent; color: '#55212833'; opacity: grid.expansion }
     MouseArea {
         anchors.fill: parent; onClicked: grid.shown = false
         onWheel: { grid.navigate(wheel.angleDelta.y < 0 ? Qt.Key_Down : Qt.Key_Up); wheel.accepted = true; }
     }
     Rectangle {
         id: panel
-        x: 320; y: 212; width: 1280; height: 710; radius: 40; color: '#93444c59'
+        width: 1240; height: 738; radius: 40; color: '#93444c59'
         border.width: 1; border.color: '#45ffffff'
-        transform: Scale {
-            origin.x: grid.origin.x - panel.x; origin.y: grid.origin.y - panel.y
-            xScale: 0.55 + 0.45 * grid.opacity; yScale: xScale
-        }
+        scale: 0.235 + 0.765 * grid.expansion
+        opacity: Math.min(1, grid.expansion * 5)
+        transformOrigin: Item.Center
+        x: grid.origin.x + (grid.width / 2 - grid.origin.x) * grid.expansion - width / 2
+        y: grid.origin.y + (grid.height / 2 - grid.origin.y) * grid.expansion - height / 2
         MouseArea { anchors.fill: parent }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: -96; width: Math.min(1120, heading.implicitWidth + 52); height: 72; radius: 17
@@ -71,7 +80,7 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: grid.renameRequested() }
         }
         Item {
-            x: 52; y: 32; width: 1176; height: 658; clip: true
+            x: 32; y: 32; width: parent.width - 64; height: 658; clip: true
             Item {
                 width: parent.width
                 y: 22 - Math.max(0, Math.floor(grid.selected / grid.columns) - 2) * 214
