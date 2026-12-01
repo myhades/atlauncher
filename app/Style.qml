@@ -8,7 +8,7 @@ import "."
    the desktop preview. Style.face selects the text family. Glyph.qml uses the installed SF Pro symbols. */
 QtObject {
     id: style
-    readonly property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
+    property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
     // SF Pro is used only when its regular weight loaded (the others are optional).
     readonly property bool sfPro: sfRegularOtf.status === FontLoader.Ready || sfRegularTtf.status === FontLoader.Ready
     readonly property string font: sfPro ? (sfRegularOtf.status === FontLoader.Ready ? sfRegularOtf.name : sfRegularTtf.name) : inter.name

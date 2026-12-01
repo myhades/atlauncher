@@ -2,13 +2,23 @@
 
 The dev-lg branch follows v1.0.5 with Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default).
 
-## Iterate on the backdrop
+## Preview on Windows
 
-Set the SSH destination once with git config --local atlauncher.tv root@YOUR_TV. From the repository root, edit app/Backdrop.qml (transitions between the two layers) or app/SceneLayer.qml (rendering within each layer). Run:
+Open `preview.cmd` from the repository root. It runs the working tree's QML using a private copy of the TV's layout, settings, artwork, fonts and cached recommendations. The fullscreen preview fits a 16:9 picture up to 2560 × 1440 physical pixels. Use the arrow keys to move, Enter to select, hold Enter for the app menu and Esc to go back. F5 reloads your edits and returns to the focused app. F11 switches between fullscreen and a window.
+
+Initial setup requires Python 3.12+, uv and the Git setting `atlauncher.tv` (for example, `git config --local atlauncher.tv root@YOUR_TV`). To refresh the snapshot:
+
+    python scripts/sync-preview.py
+
+Sync reads the TV and downloads the images referenced by its recommendation cache. After the first setup, the preview runs offline. Local layout and settings changes persist within each snapshot. A new sync starts from the TV's current settings. Private data under .preview stays outside Git and the IPK.
+
+## Check the finished change on webOS
+
+Use the LG for hardware performance, remote input and webOS service actions. Deploy the changed runtime files together, for example:
 
     python scripts/dev.py deploy Backdrop.qml SceneLayer.qml
 
-List each additional changed runtime QML or JavaScript file by filename. The command connects to the LG over SSH, backs up replaced files under /var/lib/atlauncher/backups/qml-*, reopens ATLauncher and checks the foreground application. Check the visual result in the relay. A successful launch check does not validate every scene or animation.
+The command backs up the replaced files under /var/lib/atlauncher/backups/qml-*, reopens ATLauncher and checks the foreground application.
 
 ## Build an installable package
 
@@ -20,4 +30,4 @@ Requires Python, Git, Node.js and npm on the laptop. The first build downloads t
 
 Launcher Preferences → Interface Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf has an independent TMDB language option. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
 
-The TV looks for optional private Chinese typefaces under `/var/lib/atlauncher/fonts/`. Use the TrueType outlines this webOS Qt renderer supports. Filenames are `PingFangSC-Regular.ttf`, `PingFangSC-Medium.ttf`, `PingFangSC-Semibold.ttf` and the corresponding three `PingFangTC` files. The local install uses subsets containing the launcher strings. New Chinese text may need additional glyphs. Keep these files on the device and outside the IPK.
+The TV looks for optional private Chinese typefaces under `/var/lib/atlauncher/fonts/`. Use the TrueType outlines this webOS Qt renderer supports. Filenames are `PingFangSC-Regular.ttf`, `PingFangSC-Medium.ttf`, `PingFangSC-Semibold.ttf` and the corresponding three `PingFangTC` files. The local install uses subsets containing the launcher strings. New Chinese text may need additional glyphs. The device and private preview snapshot hold these files outside the IPK.

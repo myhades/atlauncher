@@ -1,0 +1,80 @@
+# /// script
+# requires-python = ">=3.11,<3.14"
+# dependencies = ["PyQt5==5.15.11"]
+# ///
+"""Open the working tree's QML against the latest private LG snapshot."""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+from PyQt5.QtCore import QObject, QProcess, Qt, QUrl, pyqtSlot
+from PyQt5.QtGui import QGuiApplication
+from PyQt5.QtQml import QQmlApplicationEngine
+
+ROOT = Path(__file__).resolve().parents[1]
+CACHE = ROOT / ".preview"
+
+
+def load_snapshot():
+    name = (CACHE / "current.txt").read_text("ascii").strip()
+    if not re.fullmatch(r"[0-9a-f]{32}", name):
+        raise ValueError("Invalid preview snapshot ID")
+    data = CACHE / "snapshots" / name
+    model = json.loads((data / "snapshot.json").read_text("utf-8"))
+    apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
+    layers = data / "custom/layers/index.json"
+    model.update(id=name, dataPath=data.as_uri().removeprefix("file://"), fontUrl=(data / "fonts").as_uri() + "/",
+                 installed={app["id"]: app for app in apps},
+                 layers=json.loads(layers.read_text("utf-8")) if layers.exists() else {})
+    return model
+
+
+class Host(QObject):
+    @pyqtSlot(str)
+    def reload(self, focus):
+        window = QGuiApplication.focusWindow()
+        if window:
+            rect = window.geometry()
+            os.environ["ATLAUNCHER_PREVIEW_GEOMETRY"] = json.dumps(
+                [rect.x(), rect.y(), rect.width(), rect.height(), int(window.windowState())])
+        os.environ["ATLAUNCHER_PREVIEW_FOCUS"] = focus
+        if QProcess.startDetached(sys.executable, [str(Path(__file__).resolve()), *sys.argv[1:]]):
+            QGuiApplication.quit()
+
+
+def main():
+    snapshot = load_snapshot()
+    os.environ["QML_XHR_ALLOW_FILE_READ"] = "1"
+    snapshot["focus"] = os.environ.pop("ATLAUNCHER_PREVIEW_FOCUS", "")
+    QGuiApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    app = QGuiApplication(sys.argv)
+    app.setOrganizationName("ATLauncher")
+    app.setApplicationName("Desktop Preview")
+    engine = QQmlApplicationEngine()
+    engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
+    host = Host()
+    engine.rootContext().setContextProperty("tvSnapshot", snapshot)
+    engine.rootContext().setContextProperty("previewHost", host)
+    engine.quit.connect(app.quit)
+    engine.load(QUrl.fromLocalFile(str(ROOT / "app/preview.qml")))
+    if not engine.rootObjects():
+        return 1
+    geometry = os.environ.pop("ATLAUNCHER_PREVIEW_GEOMETRY", "")
+    if geometry:
+        x, y, width, height, state = json.loads(geometry)
+        window = engine.rootObjects()[0]
+        if state == Qt.WindowNoState:
+            window.showNormal()
+            window.setGeometry(x, y, width, height)
+        if state & Qt.WindowFullScreen:
+            window.showFullScreen()
+        elif state & Qt.WindowMaximized:
+            window.showMaximized()
+    return app.exec_()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

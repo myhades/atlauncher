@@ -1,38 +1,66 @@
 import QtQuick 2.9
 import QtQuick.Window 2.3
+import "."
+import "Catalog.js" as Cat
+import "Store.js" as Store
 
-/* Desktop preview (qmlscene preview.qml): Home in a window scaled to fit, luna calls logged instead of sent.
-   Scripted runs for checking layouts: QML_PREVIEW_STEPS="keys:Right,Right wait:800 shot:/path.png ..." —
+/* Desktop preview (qmlscene preview.qml): Home in a window scaled to fit, with local system-service stubs.
+   Scripted runs for checking layouts: --steps="keys:Right,Right wait:800 shot:/path.png ..." —
    steps run in order, then the preview quits. */
 Window {
     id: win
-    width: 1920 / 2
-    height: 1080 / 2
-    visible: true
+    readonly property bool scripted: Qt.application.arguments.some(function(a) { return a.indexOf('--steps=') === 0; })
+    readonly property real targetWidth: 2560 / Screen.devicePixelRatio
+    readonly property real windowedWidth: Math.min(targetWidth, Screen.desktopAvailableWidth - 32, (Screen.desktopAvailableHeight - 72) * 16 / 9)
+    width: snapshot ? windowedWidth : 960
+    height: snapshot ? windowedWidth * 9 / 16 : 540
+    visibility: snapshot && !scripted ? Window.FullScreen : Window.Windowed
     color: 'black'
-
+    title: 'ATLauncher - Local Preview'
+    readonly property var snapshot: typeof tvSnapshot === 'undefined' ? null : tvSnapshot
+    readonly property var home: player.item
+    Shortcut { sequence: "F5"; enabled: !!win.snapshot; onActivated: previewHost.reload(home && home.apps[home.selected] ? home.apps[home.selected].id : '') }
+    Shortcut { sequence: "F11"; onActivated: win.visibility === Window.FullScreen ? win.showNormal() : win.showFullScreen() }
 
     QtObject {
-        id: luna
+        id: lunaStub
         function call(uri, payload, done) {
-            console.log('luna', uri, JSON.stringify(payload));
-            if (done) done({ returnValue: true });
+            if (!done) return;
+            if (win.snapshot && uri === 'luna://com.webos.service.eim/getAllInputStatus') {
+                var inventory = win.snapshot.state.inputInventory || [];
+                done({returnValue: true, devices: inventory.map(function(d) {
+                    return { appId: d.id, label: d.label, id: d.port, connected: d.connected };
+                })});
+            } else {
+                // The preview reads locale and clock from its snapshot; system actions stay local.
+                done({returnValue: false});
+            }
         }
     }
 
-    Item {
-        width: 1920
-        height: 1080
-        scale: win.width / 1920
-        transformOrigin: Item.TopLeft
-        Home {
-            id: home
-            luna: luna
-            appId: 'com.ratelimits.atlauncher'
-            version: 'preview'
-            pointerEnabled: !Qt.application.arguments.some(function (a) { return a.indexOf('--steps=') === 0; })
-            focus: true
+    Loader {
+        id: player
+        active: false
+        width: 1920; height: 1080
+        anchors.centerIn: parent
+        scale: Math.min(win.targetWidth / width, win.width / width, win.height / height)
+        focus: true
+        sourceComponent: Component {
+            Home {
+                luna: lunaStub
+                appId: 'com.ratelimits.atlauncher'
+                version: 'preview'
+                launchParams: ({ focus: win.snapshot && win.snapshot.focus || '' })
+                tvLanguage: win.snapshot ? win.snapshot.language : Qt.locale().name.replace('_', '-')
+                tvRegion: win.snapshot && win.snapshot.region || 'US'
+                tvTimeFormat: win.snapshot && win.snapshot.timeFormat || 'HH12'
+                installed: win.snapshot ? win.snapshot.installed : null
+                layerCatalog: win.snapshot ? win.snapshot.layers : ({})
+                pointerEnabled: !win.scripted
+                focus: true
+            }
         }
+        onLoaded: item.forceActiveFocus()
     }
 
     // ---- Scripted steps ----
@@ -86,6 +114,15 @@ Window {
         }
     }
     Component.onCompleted: {
+        if (snapshot) {
+            Cat.DATA_DIR = snapshot.dataPath;
+            Style.userFonts = snapshot.fontUrl;
+            if (Store.get('previewSeed', '') !== snapshot.id) {
+                Object.keys(snapshot.state).forEach(function(key) { Store.set(key, snapshot.state[key]); });
+                Store.set('previewSeed', snapshot.id);
+            }
+        }
+        player.active = true;
         var env = Qt.application.arguments.filter(function (a) { return a.indexOf('--steps=') === 0; })[0];
         if (env) { steps = env.slice(8).split(' ').filter(function (s) { return s; }); runner.start(); }
     }
