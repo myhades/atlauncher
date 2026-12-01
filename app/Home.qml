@@ -550,6 +550,17 @@ Item {
     Timer { interval: 10000; repeat: true; running: home.onTv; onTriggered: home.readApps() }
 
     // ---- Edit mode (hold OK on an icon) ----
+    Timer {
+        id: editIdle
+        interval: 30000
+        running: home.editing || home.visualEdit
+        onTriggered: {
+            if (home.editing) home.finishEditing();
+            home.visualEdit = false;
+            home.render();
+        }
+    }
+    function touchEditTimer() { if (editing || visualEdit) editIdle.restart(); }
     function startVisualEdit() {
         if (editing) finishEditing();
         closeSettings(true);
@@ -964,6 +975,7 @@ Item {
     Keys.onReleased: event.accepted = nameDialog.visible || keyUp(event.key, event.isAutoRepeat)
 
     function keyDown(key, repeat) {
+        touchEditTimer();
         var back = isBack(key), handled = true;
         if (folderGrid.shown) {
             if (isOk(key)) {
@@ -1547,11 +1559,13 @@ Item {
                         var g = mapToItem(null, mouse.x, mouse.y);
                         if (g.x === last.x && g.y === last.y) return;
                         last = g;
+                        home.touchEditTimer();
                         home.pointerLive = true;
                         if (!home.editing && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
                     }
                     onClicked: {
                         if (home.settingsOpenNow()) return;
+                        home.touchEditTimer();
                         if (home.editing) { home.placeEditApp(index); return; }
                         if (home.visualEdit) { home.chooseEditApp(index); return; }
                         home.focusTile(index);
@@ -1561,16 +1575,7 @@ Item {
             }
         }
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 16
-            text: home.editing ? 'Move with the arrows · OK to place' : 'Choose an app · OK to move · Back to finish'
-            font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 24
-            color: Qt.rgba(1, 1, 1, 0.8)
-            opacity: home.visualEdit || home.editing ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
-        }
+
     }
     function settingsOpenNow() { return settings.open; }
 
@@ -1581,6 +1586,7 @@ Item {
         acceptedButtons: Qt.NoButton
         property double at: 0
         onWheel: {
+            home.touchEditTimer();
             if (Date.now() - at < 280 || !wheel.angleDelta.y || home.editing) return;
             at = Date.now();
             var down = wheel.angleDelta.y < 0;

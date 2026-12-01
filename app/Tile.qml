@@ -16,7 +16,7 @@ Item {
     property bool editing: false
     // Size of an app's own icon on its tile, in tile heights (Settings > Appearance > Icon Size).
     property real iconScale: 1.67
-    property bool showLabel: inGrid && focused
+
 
     readonly property real lift: inGrid ? -4 : 0
     // A built-in tile drawn with an SF Symbol (Settings' gear) when SF Pro is installed, instead of its picture.
@@ -64,9 +64,9 @@ Item {
     property real jiggle: 0
     rotation: jiggle
     SequentialAnimation on jiggle {
-        running: tile.editing && !tile.focused
+        running: tile.editing && tile.focused
         loops: Animation.Infinite
-        PauseAnimation { duration: Math.random() * 260 }
+        
         SequentialAnimation {
             loops: Animation.Infinite
             NumberAnimation { from: -1.3; to: 1.3; duration: 260; easing.type: Easing.InOutQuad }
@@ -239,7 +239,9 @@ Item {
     Text {
         x: -60
         width: tile.width + 120
-        y: 169
+        transformOrigin: Item.Top
+        scale: 1 / tile.scale
+        y: tile.height + 19 / tile.scale
         horizontalAlignment: Text.AlignHCenter
         text: tile.app.name || ''
         font.family: Style.font
@@ -247,8 +249,8 @@ Item {
         font.pixelSize: 23
         color: 'white'
         elide: Text.ElideRight
-        opacity: tile.showLabel ? 1 : 0
+        opacity: tile.inGrid ? Math.max(0, Math.min(1, (tile.scale - 1) / 0.2)) : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+
     }
 }
