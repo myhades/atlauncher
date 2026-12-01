@@ -133,6 +133,7 @@ Item {
 
     property string tvRegion: 'US'
     property string tvLanguage: Qt.locale().name.replace('_', '-')
+    Binding { target: Ui; property: "region"; value: Messages.chineseRegion(home.tvLanguage, home.tvRegion) }
     Binding { target: Ui; property: "language"; value: Messages.resolve(home.prefs.uiLanguage, home.tvLanguage) }
     Connections {
         target: Ui
@@ -1256,7 +1257,7 @@ Item {
     }
     function askDelete(app, afterMenu) {
         confirmDialog.prepare(Ui.text('Delete “%1”?', Ui.appName(app)),
-                              Ui.text('This also removes the app’s data from this TV.'),
+                              Ui.text('Deleting this app will also delete its data.'),
                               Ui.text('Delete'), 'destructive', function () {
             deleteApp(app);
             if (settings.open) {

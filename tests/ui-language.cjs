@@ -11,8 +11,11 @@ for (const [tag, expected] of Object.entries({
     'zh-HK': 'zh-Hant', 'zh_MO': 'zh-Hant', 'zh-CN': 'zh-Hans', 'en-US': 'en', 'fr-FR': 'en'
 })) assert.equal(messages.resolve('auto', tag), expected);
 assert.equal(messages.resolve('de', 'zh-CN'), 'de');
-assert.equal(messages.format('zh-Hans', 'Delete “%1”?', 'Settings %2'), '删除“Settings %2”？');
+assert.equal(messages.format('zh-Hans', 'Delete “%1”?', 'Settings %2'), '要删除“Settings %2”吗？');
 assert.equal(messages.format('en', 'Folder'), 'Folder');
+const warning = 'Deleting this app will also delete its data.';
+assert.equal(messages.format('zh-Hant', warning, undefined, undefined, messages.chineseRegion('zh_Hant_TW', 'HK')), '刪除此App也會刪除其資料。');
+assert.equal(messages.format('zh-Hant', warning, undefined, undefined, messages.chineseRegion('zh-HK', 'TW')), '刪除此App會同時刪除其資料。');
 for (const [key, translations] of Object.entries(messages.entries)) {
     assert.equal(translations.length, 3, key);
     for (const value of translations) {

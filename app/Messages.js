@@ -89,8 +89,8 @@ var entries = {
     "Play": ["Abspielen", "播放", "播放"],
     "More Info": ["Weitere Infos", "更多信息", "更多資訊"],
     "Open": ["Öffnen", "打开", "開啟"],
-    "Delete “%1”?": ["„%1“ löschen?", "删除“%1”？", "刪除“%1”？"],
-    "This also removes the app’s data from this TV.": ["Dabei werden auch die Daten der App auf diesem Fernseher gelöscht.", "此应用在电视上的数据也会被删除。", "此應用在電視上的資料也會被刪除。"],
+    "Delete “%1”?": ["„%1“ löschen?", "要删除“%1”吗？", "要刪除「%1」嗎？"],
+    "Deleting this app will also delete its data.": ["Durch Löschen dieser App werden auch die zugehörigen Daten gelöscht.", "删除此App将同时删除其数据。", "刪除此App會同時刪除其資料。"],
     "Restart": ["Neu starten", "重新启动", "重新啟動"],
     "Restart into LG Home?": ["Mit LG Home neu starten?", "重启至 LG 主页？", "重新啟動至 LG 主頁？"],
     "The TV will restart in LG Home. The following restart returns to ATLauncher.": ["Der Fernseher startet mit LG Home neu. Beim darauffolgenden Neustart wird ATLauncher wieder geöffnet.", "电视将重启并进入 LG 主页。再重启一次即可回到 ATLauncher。", "電視將重新啟動並進入 LG 主頁。再重新啟動一次即可回到 ATLauncher。"],
@@ -160,9 +160,17 @@ function resolve(preference, tvLanguage) {
     return 'en';
 }
 
-function format(language, source, first, second) {
+// Where the TV language specifies a Chinese region, prefer it to the service country.
+function chineseRegion(tvLanguage, country) {
+    var match = /^zh(?:[-_](?:hans|hant))?[-_](hk|mo|tw)(?:[-_]|$)/i.exec(tvLanguage || '');
+    return match ? match[1].toUpperCase() : country;
+}
+var taiwan = { 'Deleting this app will also delete its data.': '刪除此App也會刪除其資料。' };
+
+function format(language, source, first, second, region) {
     var row = Object.prototype.hasOwnProperty.call(entries, source) && entries[source];
     var text = row && row[languages.indexOf(language)] || source;
+    if (language === "zh-Hant" && region === "TW" && Object.prototype.hasOwnProperty.call(taiwan, source)) text = taiwan[source];
     return text.replace(/%([12])/g, function (match, n) {
         var value = n === '1' ? first : second;
         return value === undefined ? match : String(value);

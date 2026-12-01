@@ -79,7 +79,7 @@ Item {
     Item {
         id: panel
         anchors.centerIn: parent
-        width: 608; height: content.height + 64
+        width: 608; height: content.y + content.height + 30
         // Prepare the text atlas and live sample during the dimmer and menu handoff.
         // Under one output code value, the panel is visually transparent but participates in Qt's render pass.
         opacity: dialog.acceptAction ? Math.max(0.002, dialog.reveal) : dialog.reveal
@@ -121,14 +121,14 @@ Item {
                     highp vec2 uv = 0.5 + (p * zoom - normal * (5.0 * smoothstep(-10.0, 0.0, d))) / extent;
                     lowp vec3 ground = blurMenu(uv, vec2(0.0, 1.0 / extent.y));
                     lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
-                    body = glassRim(body, normal, max(-d, 0.0));
+                    body = mix(body, glassRim(body, normal, max(-d, 0.0)), 0.78);
                     gl_FragColor = vec4(clamp(body, 0.0, 1.0) * a, a);
                 }"
         }
         Column {
             id: content
-            x: 32; y: 32; width: parent.width - 64
-            spacing: 18
+            x: 32; y: 44; width: parent.width - 64
+            spacing: 16
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 font.family: Style.face(text); font.pixelSize: 32; font.weight: Font.Bold
@@ -142,7 +142,7 @@ Item {
                 wrapMode: Text.Wrap
             }
             Row {
-                width: parent.width; spacing: 16; topPadding: 12
+                width: parent.width; spacing: 16; topPadding: 21
                 Repeater {
                     model: [Ui.text("Cancel"), dialog.actionLabel]
                     delegate: Item {
