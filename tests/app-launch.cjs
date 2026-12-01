@@ -13,3 +13,30 @@ c.launch({id:'netflix',name:'Netflix'});
 assert.equal(launched.uri,'luna://com.webos.applicationManager/launch');
 assert.equal(launched.payload.id,'netflix');
 console.log('PASS: unambiguous QML service binding and launch dispatch');
+
+c.onTv = true;
+c.prefs = {};
+vm.runInContext(fn('openTvSettings'), c);
+c.openSettings = () => { launched = {local: true}; };
+c.launch({id: 'settings'});
+assert.equal(launched.payload.id, 'com.palm.app.settings');
+c.prefs.settingsDestination = 'Quick Settings';
+c.launch({id: 'settings'});
+assert.equal(launched.payload.appId, 'com.webos.app.quicksettings');
+c.prefs.settingsDestination = 'Launcher Settings';
+c.launch({id: 'settings'});
+assert.equal(launched.local, true);
+
+Object.assign(c, {mode: 'shelf', style: 'carousel', apps: [{id: 'netflix'}],
+    shelfApp: 0, appView: false, pill: 1, pressTarget: '', pressTimer: {restart() {}}});
+vm.runInContext(fn('press'), c);
+c.shownScene = {appId: 'amazon', item: {name: 'Old title'}};
+c.press();
+assert.equal(c.pressTarget, '');
+c.shownScene = {appId: 'netflix', item: {name: 'Visible title'}};
+c.press();
+assert.equal(c.pressTimer.detail.name, 'Visible title');
+c.pill = 0;
+c.press();
+assert.equal(c.pressTimer.detail, null);
+console.log('PASS: settings destinations and displayed title actions');
