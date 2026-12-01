@@ -47,7 +47,6 @@ PosterViewport {
         pictureLayer = layer;
         active = true;
     }
-    function cardAt(index) { return cards.itemAt(index); }
 
     Item {
         id: shelfMark

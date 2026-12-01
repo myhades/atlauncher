@@ -2,9 +2,7 @@ import QtQuick 2.9
 import "FocusMotion.js" as FocusMotion
 import "."
 
-/* An app icon: depth, never outlines. Focus lifts and scales it 1.2 with a spring, tilts it toward the move (kick),
-   and lights its rim from above as tvOS does (RoundedImage); in edit mode the selected tile
-   jiggles. Curated apps use icons/<id>.png; others their own webOS icon on their brand colour. */
+// Focus lifts and enlarges the tile. A grabbed tile also wiggles while editing.
 Item {
     id: tile
     width: 250
@@ -26,14 +24,6 @@ Item {
     // A built-in tile drawn with an SF Symbol (Settings' gear) when SF Pro is installed, instead of its picture.
     readonly property bool symbolTile: !!app.glyph && Style.symbol(app.glyph) !== ''
     z: focused ? 2 : 0
-
-    function kick(dx, dy) {
-        // The web version's kick-l/r (rotateY -/+7deg) and kick-u/d (rotateX +/-7deg).
-        tilt.axis = Qt.vector3d(dx !== 0 ? 0 : 1, dx !== 0 ? 1 : 0, 0);
-        kickAnim.dir = dx < 0 ? -1 : dx > 0 ? 1 : dy < 0 ? 1 : -1;
-        kickAnim.restart();
-    }
-    function land() { }
 
     // Focus: scale + lift (around the centre).
     transform: [
@@ -134,21 +124,6 @@ Item {
     Item {
         id: art
         anchors.fill: parent
-        transform: Rotation {
-            id: tilt
-            origin.x: art.width / 2
-            origin.y: art.height / 2
-            axis: Qt.vector3d(0, 1, 0)
-            angle: 0
-        }
-        SequentialAnimation {
-            id: kickAnim
-            property real dir: 1
-            NumberAnimation { target: tilt; property: 'angle'; to: 7 * kickAnim.dir; duration: 88; easing.type: Easing.OutQuad }
-            NumberAnimation { target: tilt; property: 'angle'; to: -1.6 * kickAnim.dir; duration: 198; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: tilt; property: 'angle'; to: 0; duration: 234; easing.type: Easing.InOutQuad }
-        }
-
         Item {
             id: planes
             anchors.fill: parent
@@ -157,8 +132,6 @@ Item {
                 model: tile.app.planes || []
                 delegate: Image {
                     width: planes.width; height: planes.height
-                    x: index * tilt.angle * 0.42 * tilt.axis.y
-                    y: index * tilt.angle * 0.42 * tilt.axis.x
                     source: modelData; sourceSize: Qt.size(500, 300)
                     asynchronous: true; smooth: true
                     onStatusChanged: planes.revision++

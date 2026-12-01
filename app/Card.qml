@@ -13,9 +13,6 @@ Item {
     property bool pressed: false
     z: focused ? 2 : 0
 
-    function kick(dx) { kickAnim.dir = dx < 0 ? -1 : 1; kickAnim.restart(); }
-    function land() { }
-
     property real focusAmount: focused ? 1 : 0
     Behavior on focusAmount {
         NumberAnimation {
@@ -45,31 +42,14 @@ Item {
 
     Rectangle { anchors.fill: parent; radius: 34; antialiasing: true; color: '#26262c'; visible: !card.readyTexture && art.status !== Image.Ready }
 
-    Item {
+    RoundedImage {
+        id: art
         anchors.fill: parent
-        transform: Rotation {
-            id: tilt
-            origin.x: 420
-            origin.y: 236
-            axis: Qt.vector3d(0, 1, 0)
-            angle: 0
-        }
-        SequentialAnimation {
-            id: kickAnim
-            property real dir: 1
-            NumberAnimation { target: tilt; property: 'angle'; to: 5 * kickAnim.dir; duration: 88; easing.type: Easing.OutQuad }
-            NumberAnimation { target: tilt; property: 'angle'; to: -1.2 * kickAnim.dir; duration: 198; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: tilt; property: 'angle'; to: 0; duration: 234; easing.type: Easing.InOutQuad }
-        }
-        RoundedImage {
-            id: art
-            anchors.fill: parent
-            radius: 34
-            alternateTexture: card.readyTexture
-            source: card.readyTexture ? '' : card.item.card || ''
-            lit: card.focused ? 1 : 0
-            Behavior on lit { NumberAnimation { duration: 250 } }
-        }
+        radius: 34
+        alternateTexture: card.readyTexture
+        source: card.readyTexture ? '' : card.item.card || ''
+        lit: card.focused ? 1 : 0
+        Behavior on lit { NumberAnimation { duration: 250 } }
     }
 
     Text {

@@ -448,8 +448,6 @@ Item {
         setMode(row(selected) > 0 ? 'grid' : 'home');
         if (oldMode !== mode || selected === shelfApp) render();
         else carouselTimer.stop();
-        var t = tileAt(selected);
-        if (t) { if (dx || dy) t.kick(dx || 0, dy || 0); t.land(); }
         followFocus();
     }
 
@@ -493,7 +491,6 @@ Item {
         pill = 0;
         setMode('shelf');
         render();
-        if (style === 'row') { var c = shelfFaces.cardAt(card); if (c) c.land(); }
     }
     // Up on a Dock app whose splash is showing: its name and Open take the screen; its shows don't replace the
     // splash while this is up.
@@ -511,7 +508,6 @@ Item {
         setMode('home');
         armReveal();
         render();
-        var t = tileAt(selected); if (t) t.land();
     }
 
     function shelfKey(key, back) {
@@ -521,7 +517,7 @@ Item {
             else if (key !== Qt.Key_Left && key !== Qt.Key_Right && key !== Qt.Key_Up) return false;
             return true;
         }
-        if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); var t = tileAt(selected); if (t) t.land(); return true; }
+        if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); return true; }
         if (styleOf(shelfApp) === 'carousel') {
             if (key === Qt.Key_Left) { if (pill > 0) pill = 0; else if (n > 1) { turnPage(-1, false); return true; } }
             else if (key === Qt.Key_Right) { if (pill === 0) pill = 1; else if (n > 1) { turnPage(1, false); return true; } }
@@ -529,11 +525,10 @@ Item {
             render();
             return true;
         }
-        var c;
         if (key === Qt.Key_Left) {
-            if (card > 0) { card--; render(); c = shelfFaces.cardAt(card); if (c) { c.kick(-1); c.land(); } }
+            if (card > 0) { card--; render(); }
         } else if (key === Qt.Key_Right) {
-            if (card < n - 1) { card++; render(); c = shelfFaces.cardAt(card); if (c) { c.kick(1); c.land(); } }
+            if (card < n - 1) { card++; render(); }
         } else if (key !== Qt.Key_Up) return false;
         return true;
     }
@@ -681,12 +676,10 @@ Item {
             armReveal();
             render(true);
         }
-        var t = tileAt(selected); if (t) t.land();
     }
     function finishEditing() {
         editing = false;
         saveOrder();
-        var t = tileAt(selected); if (t) t.land();
     }
     function editKey(key, back) {
         if (back) { finishEditing(); return true; }
@@ -985,7 +978,6 @@ Item {
         armReveal();
         setMode(row(index) > 0 ? 'grid' : 'home');
         render();
-        var t = tileAt(selected); if (t) t.land();
     }
     /* The Home key (and homekey.js's Settings / Input buttons) relaunch ATLauncher with new parameters.
        Home coming back from another app returns to the app you were on; Home pressed while ATLauncher is already in
@@ -1475,10 +1467,6 @@ Item {
                 current = current === 0 ? 1 : 0;
                 var next = faces.itemAt(current);
                 if (next) next.enter(scene, layer);
-            }
-            function cardAt(index) {
-                var face = current >= 0 ? faces.itemAt(current) : null;
-                return face ? face.cardAt(index) : null;
             }
             Repeater {
                 id: faces; model: 2
