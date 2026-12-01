@@ -5,6 +5,7 @@ import "Catalog.js" as Cat
 import "Store.js" as Store
 import "Tmdb.js" as Tmdb
 import "Locale.js" as Locale
+import "Messages.js" as Messages
 
 /* ATLauncher: a Home Screen for LG webOS TVs, inspired by Apple TV, native QtQuick (drawn on the GPU). Runs inside
    main.qml (the TV's WebOSWindow and luna calls) or preview.qml (a desktop window with stubs).
@@ -110,7 +111,15 @@ Item {
     function row(i) { return Math.floor(i / cols); }
 
     property string tvRegion: 'US'
-    property string tvLanguage: 'en-US'
+    property string tvLanguage: Qt.locale().name.replace('_', '-')
+    Binding { target: Ui; property: "language"; value: Messages.resolve(home.prefs.uiLanguage, home.tvLanguage) }
+    Connections {
+        target: Ui
+        onLanguageChanged: {
+            clock.update();
+            if (settings.open) home.refreshSettings();
+        }
+    }
     property string tvTimeFormat: 'HH12'
     property string tmdbContext: ''
     property int tmdbRequest: 0
@@ -118,7 +127,7 @@ Item {
                                     'ES', 'FI', 'FR', 'GB', 'HU', 'ID', 'IE', 'IN', 'IT', 'JP', 'KR', 'MX', 'MY', 'NL',
                                     'NO', 'NZ', 'PH', 'PL', 'PT', 'SA', 'SE', 'SG', 'TH', 'TR', 'US', 'ZA']
     readonly property var languages: ['auto', 'de-DE', 'en-GB', 'en-IN', 'en-US', 'es-ES', 'es-MX', 'fr-FR', 'hi-IN',
-                                      'it-IT', 'ja-JP', 'ko-KR', 'nl-NL', 'pl-PL', 'pt-BR', 'sv-SE', 'tr-TR']
+                                      'it-IT', 'ja-JP', 'ko-KR', 'nl-NL', 'pl-PL', 'pt-BR', 'sv-SE', 'tr-TR', 'zh-CN', 'zh-TW', 'zh-HK']
     function localeOptions() { return Locale.options(prefs, tvRegion, tvLanguage); }
     function readTvLocale() {
         if (!onTv) return;
@@ -130,7 +139,7 @@ Item {
         });
         call('luna://com.webos.settingsservice/getSystemSettings', { keys: ['localeInfo'] }, function (r) {
             var info = r && r.settings && r.settings.localeInfo;
-            if (info && info.locales && info.locales.UI) tvLanguage = Locale.language(info.locales.UI);
+            if (info && info.locales && info.locales.UI) tvLanguage = String(info.locales.UI).replace(/_/g, '-');
             localeTimer.restart();
         });
         call('luna://com.webos.service.systemservice/getPreferences', { keys: ['timeFormat'] }, function (r) {
@@ -160,13 +169,14 @@ Item {
         var hours = date.getHours(), minutes = date.getMinutes();
         var time = (Locale.use12Hour(prefs, tvTimeFormat) ? (hours % 12 || 12) : (hours < 10 ? '0' : '') + hours) +
             ':' + (minutes < 10 ? '0' : '') + minutes;
-        return time + (Locale.use12Hour(prefs, tvTimeFormat) ? (hours < 12 ? ' AM' : ' PM') : '');
+        if (!Locale.use12Hour(prefs, tvTimeFormat)) return time;
+        return Ui.text(hours < 12 ? '%1 AM' : '%1 PM', time);
     }
 
     // ---- webOS ----
     function call(uri, payload, done) {
         if (luna) luna.call(uri, payload || {}, done || function () {});
-        else toast('webOS connection unavailable. Please reopen ATLauncher.');
+        else toast(Ui.text('webOS connection unavailable. Please reopen ATLauncher.'));
     }
 
     function toast(message) {
@@ -177,7 +187,7 @@ Item {
 
     function openTvSettings() {
         call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
-            if (!r || r.returnValue !== true) toast('Could not open LG settings: ' + ((r && r.errorText) || 'no response'));
+            if (!r || r.returnValue !== true) toast(Ui.text('Could not open LG settings (%1).', (r && r.errorText) || Ui.text('No response')));
         });
     }
 
@@ -192,7 +202,7 @@ Item {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {
                 call('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.quicksettings' }, function (r) {
-                    if (!r || !r.returnValue) toast('Quick Settings could not be opened.');
+                    if (!r || !r.returnValue) toast(Ui.text('Quick Settings could not be opened.'));
                 });
             } else openTvSettings();
             return;
@@ -203,7 +213,7 @@ Item {
             return;
         }
         call('luna://com.webos.applicationManager/launch', { id: app.id }, function (r) {
-            if (r && r.returnValue === false) toast(app.name + ' could not be opened' + (r.errorText ? ': ' + r.errorText : '.'));
+            if (r && r.returnValue === false) toast(Ui.text('Could not open %1.', Ui.appName(app)) + (r.errorText ? ' ' + r.errorText : ''));
         });
     }
 
@@ -236,7 +246,7 @@ Item {
     /* Each user brings their own TMDB API key (free, themoviedb.org/settings/api): Cat.DATA_DIR/tmdb.key on the TV,
        or tmdb.key next to preview.qml on a computer. Without one the Top Shelf shows the apps' own splashes. */
     property string tmdbKey: ''
-    readonly property string tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.'
+    readonly property string tmdbNotice: Ui.text('This product uses the TMDB API but is not endorsed or certified by TMDB.')
     function loadTmdbKey() {
         [onTv ? 'file://' + Cat.DATA_DIR + '/tmdb.key' : Qt.resolvedUrl('tmdb.key')].forEach(function (url) {
             var xhr = new XMLHttpRequest();
@@ -635,13 +645,13 @@ Item {
 
     // ---- Settings ----
     function setPref(name, value) { var p = {}; for (var key in prefs) p[key] = prefs[key]; p[name] = value; prefs = p; Store.set('prefs', p); }
-    function onOff(on) { return on ? 'On' : 'Off'; }
+    function onOff(on) { return Ui.text(on ? 'On' : 'Off'); }
 
     function moveToFolder(app, target) {
         var list = JSON.parse(JSON.stringify(prefs.folders || []));
         if (target === 'new') {
             target = 'folder:' + Date.now();
-            list.push({ id: target, name: 'Folder', members: [] });
+            list.push({ id: target, name: Ui.text('Folder'), members: [] });
         }
         list.forEach(function (f) {
             f.members = f.members.filter(function (id) { return id !== app.id; });
@@ -655,7 +665,7 @@ Item {
     function renameFolder(folder) {
         nameDialog.edit('Rename Folder', folder.name, 64, function (value) {
             var list = JSON.parse(JSON.stringify(prefs.folders || []));
-            list.forEach(function (f) { if (f.id === folder.id) f.name = value || 'Folder'; });
+            list.forEach(function (f) { if (f.id === folder.id) f.name = value || Ui.text('Folder'); });
             setPref('folders', list);
             updateApps();
             if (settings.open) refreshSettings();
@@ -663,133 +673,136 @@ Item {
     }
     function folderPage(id) {
         var folder = appById[id], rows = [];
-        if (!folder) return { title: 'Folder', rows: rows };
+        if (!folder) return { title: Ui.text('Folder'), rows: rows };
         folder.members.forEach(function (a) {
-            rows.push({ label: a.name, image: a.tile || a.icon, glyph: 'apps',
+            rows.push({ label: Ui.appName(a), image: a.tile || a.icon, glyph: 'apps',
                 act: function () { closeSettings(true); launch(a); } });
         });
-        rows.push({ label: 'Rename Folder', glyph: 'apps', act: function () { renameFolder(folder); } });
-        rows.push({ label: 'Move Apps Out', glyph: 'move', page: 'ungroup:' + id });
+        rows.push({ label: Ui.text('Rename Folder'), glyph: 'apps', act: function () { renameFolder(folder); } });
+        rows.push({ label: Ui.text('Move Apps Out'), glyph: 'move', page: 'ungroup:' + id });
         return { title: folder.name, rows: rows };
     }
     function pageFor(id) {
         if (id.indexOf('folder:') === 0) return folderPage(id);
         if (id.indexOf('ungroup:') === 0) {
             var folder = appById[id.slice(8)];
-            return { title: 'Move to Home Screen', rows: (folder ? folder.members : []).map(function (a) {
-                return { label: a.name, image: a.tile || a.icon, glyph: 'apps',
+            return { title: Ui.text('Move to Home Screen'), rows: (folder ? folder.members : []).map(function (a) {
+                return { label: Ui.appName(a), image: a.tile || a.icon, glyph: 'apps',
                     act: function () { closeSettings(true); moveToFolder(a, ''); } };
             }) };
         }
-        if (id === 'top') return { title: 'Settings', rows: [
-            { label: 'Apps', page: 'apps', glyph: 'apps', note: 'Show or hide apps on the Home Screen, and rearrange them.' },
-            { label: 'Top Shelf', page: 'shelf', glyph: 'shelf', note: 'What appears above the Dock.' },
-            { label: 'Appearance', page: 'look', glyph: 'look', note: 'How the Dock and app icons look.' }
+        if (id === 'top') return { title: Ui.text('Settings'), rows: [
+            { label: Ui.text('Apps'), page: 'apps', glyph: 'apps', note: Ui.text('Show or hide apps on the Home Screen, and rearrange them.') },
+            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') },
+            { label: Ui.text('Appearance'), page: 'look', glyph: 'look', note: Ui.text('How the Dock and app icons look.') }
         ].concat(onTv ? [
-            { label: 'Launcher Preferences', page: 'preferences', glyph: 'system', note: 'Choose the Settings shortcut and edit your profile initial.' },
-            { label: 'Input Source', glyph: 'tv', page: 'sources', note: 'Rename inputs and choose when they appear on the Home Screen.' },
-            { label: 'System', page: 'system', glyph: 'system', note: 'Open TV settings or LG Home, and view launcher information.' }
+            { label: Ui.text('Launcher Preferences'), page: 'preferences', glyph: 'system', note: Ui.text('Choose the Settings shortcut and edit your profile initial.') },
+            { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources', note: Ui.text('Rename inputs and choose when they appear on the Home Screen.') },
+            { label: Ui.text('System'), page: 'system', glyph: 'system', note: Ui.text('Open TV settings or LG Home, and view launcher information.') }
         ] : [
-            { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: 'A Home Screen for this Mac. ' + tmdbNotice }
+            { label: Ui.text('Launcher Preferences'), page: 'preferences', glyph: 'system' },
+            { label: Ui.text('About'), value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: Ui.text('A Home Screen for this Mac.') + ' ' + tmdbNotice }
         ]) };
-        if (id === 'preferences') return { title: 'Launcher Preferences', rows: [
-            { group: 'Shortcuts', label: 'Settings Tile Opens', value: prefs.settingsDestination || 'System Settings', glyph: 'system',
-              note: prefs.settingsDestination === 'Launcher Settings' ? 'Open launcher settings with a single press.' :
-                    'Hold the Settings tile and choose Launcher Settings to return here.',
+        if (id === 'preferences') return { title: Ui.text('Launcher Preferences'), rows: [
+            { group: Ui.text('Language'), label: Ui.text('Interface Language'), value: Ui.languageName(prefs.uiLanguage), glyph: 'system',
+              step: function (dir) { setPref('uiLanguage', Locale.next(Ui.choices, prefs.uiLanguage || 'auto', dir)); refreshSettings(); } },
+            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'), glyph: 'system',
+              note: prefs.settingsDestination === 'Launcher Settings' ? Ui.text('Open launcher settings with a single press.') :
+                    Ui.text('Hold the Settings tile and choose Launcher Settings to return here.'),
               step: function (dir) { setPref('settingsDestination', Locale.next(['System Settings', 'Quick Settings', 'Launcher Settings'], prefs.settingsDestination || 'System Settings', dir)); refreshSettings(); } },
-            { group: 'Profile', label: 'Profile Initial', value: initial || 'None', glyph: 'user', note: 'Clear the field to use the profile icon.',
+            { group: Ui.text('Profile'), label: Ui.text('Profile Initial'), value: initial || Ui.text('None'), glyph: 'user', note: Ui.text('Clear the field to use the profile icon.'),
               act: function () { nameDialog.edit('Profile Initial', initial, 2, function (value) {
                   setPref('profileInitial', value.toUpperCase().slice(0, /[\uD800-\uDBFF]/.test(value.charAt(0)) ? 2 : 1)); refreshSettings();
               }); } }
         ] };
-        if (id === 'sources') return { title: 'Input Source', rows: sources.map(function (d) {
+        if (id === 'sources') return { title: Ui.text('Input Source'), rows: sources.map(function (d) {
             var pref = sourcePref(d.id);
-            return { label: pref.name || d.label, value: pref.mode || 'Automatic', page: 'source:' + d.id,
-                     glyph: 'tv', note: d.port + (d.connected ? ' · Connected' : ' · Disconnected') };
+            return { label: pref.name || d.label, value: Ui.text(pref.mode || 'Automatic'), page: 'source:' + d.id,
+                     glyph: 'tv', note: d.port + ' · ' + Ui.text(d.connected ? 'Connected' : 'Disconnected') };
         }) };
         if (id.indexOf('source:') === 0) {
             var sourceId = id.slice(7), d = sources.filter(function (item) { return item.id === sourceId; })[0];
-            if (!d) return { title: 'Input Source', rows: [] };
+            if (!d) return { title: Ui.text('Input Source'), rows: [] };
             var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
             return { title: pref.name || d.label, rows: [
-                { label: 'Rename', value: pref.name || d.label, glyph: 'tv', note: 'Leave the name empty to use the TV label.',
+                { label: Ui.text('Rename'), value: pref.name || d.label, glyph: 'tv', note: Ui.text('Leave the name empty to use the TV label.'),
                   act: function () { nameDialog.edit('Rename Input', pref.name || d.label, 64, function (value) { changeSource(sourceId, 'name', value); }); } },
-                { label: 'Show on Home Screen', value: mode, glyph: 'tv', note: 'Automatic shows this input while a device is connected.',
+                { label: Ui.text('Show on Home Screen'), value: Ui.text(mode), glyph: 'tv', note: Ui.text('Automatic shows this input while a device is connected.'),
                   step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
             ] };
         }
-        if (id === 'lg-apps') return { title: 'More System Apps', rows: candidates.filter(function (a) {
+        if (id === 'lg-apps') return { title: Ui.text('More System Apps'), rows: candidates.filter(function (a) {
             return a.systemEntry;
         }).map(function (a) {
-            return { label: a.name, image: a.tile || a.icon, generic: !a.tile, color: a.color, glyph: 'tv', value: isHidden(a.id) ? 'Hidden' : 'Shown',
+            return { label: Ui.appName(a), image: a.tile || a.icon, generic: !a.tile, color: a.color, glyph: 'tv', value: Ui.text(isHidden(a.id) ? 'Hidden' : 'Shown'),
                 page: 'app:' + a.id, note: a.id };
         }) };
         if (id === 'apps') {
-            var rows = [{ group: 'Home Screen', label: 'Edit Apps', glyph: 'move',
-                note: 'Choose an app, press OK, move with the arrows, then press OK to place it. Back exits editing.',
+            var rows = [{ group: Ui.text('Home Screen'), label: Ui.text('Edit Apps'), glyph: 'move',
+                note: Ui.text('Choose an app, press OK, move with the arrows, then press OK to place it. Back exits editing.'),
                 act: function () { startVisualEdit(); } }];
-            if (onTv) rows.push({ label: 'Update App Store Icons', glyph: 'apps',
-                note: 'Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.',
+            if (onTv) rows.push({ label: Ui.text('Update App Store Icons'), glyph: 'apps',
+                note: Ui.text('Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.'),
                 act: function () { requestRefetch('*'); } });
             candidates.filter(function (app) { return !app.systemEntry; }).forEach(function (app, i) {
-                rows.push({ group: i === 0 ? 'Applications' : '', label: app.name, value: isHidden(app.id) ? 'Hidden' : 'Shown', page: 'app:' + app.id,
+                rows.push({ group: i === 0 ? Ui.text('Applications') : '', label: Ui.appName(app), value: Ui.text(isHidden(app.id) ? 'Hidden' : 'Shown'), page: 'app:' + app.id,
                     image: app.tile || app.icon || '', generic: !app.tile, color: app.color,
-                    note: 'Show or hide it, choose its icon, or quit or delete it.' });
+                    note: Ui.text('Show or hide it, choose its icon, or quit or delete it.') });
             });
             if (onTv && candidates.some(function (app) { return app.systemEntry; }))
-                rows.push({ group: 'System', label: 'More System Apps', page: 'lg-apps', glyph: 'tv', note: 'Choose which TV apps appear on your Home Screen.' });
-            return { title: 'Apps', rows: rows };
+                rows.push({ group: Ui.text('System'), label: Ui.text('More System Apps'), page: 'lg-apps', glyph: 'tv', note: Ui.text('Choose which TV apps appear on your Home Screen.') });
+            return { title: Ui.text('Apps'), rows: rows };
         }
         if (id.indexOf('app:') === 0) return appPage(id.slice(4));
-        if (id === 'shelf') return { title: 'Top Shelf', rows: [
-            { group: 'Region and Language', label: 'Streaming Region', value: !prefs.tmdbRegion || prefs.tmdbRegion === 'auto' ? 'Automatic from TV (' + tvRegion + ')' : prefs.tmdbRegion, glyph: 'shelf',
-              note: 'Region for streaming availability. Automatic follows the TV service country; press OK or \u2190 \u2192 to change.',
+        if (id === 'shelf') return { title: Ui.text('Top Shelf'), rows: [
+            { group: Ui.text('Region and Language'), label: Ui.text('Streaming Region'), value: !prefs.tmdbRegion || prefs.tmdbRegion === 'auto' ? Ui.text('Automatic from TV (%1)', tvRegion) : prefs.tmdbRegion, glyph: 'shelf',
+              note: Ui.text('Region for streaming availability. Automatic follows the TV service country; press OK or \u2190 \u2192 to change.'),
               step: function (dir) { setPref('tmdbRegion', Locale.next(regions, prefs.tmdbRegion || 'auto', dir)); applyLocale(); } },
-            { label: 'Suggestion Language', value: !prefs.tmdbLanguage || prefs.tmdbLanguage === 'auto' ? 'Automatic from TV (' + tvLanguage + ')' : prefs.tmdbLanguage, glyph: 'shelf',
-              note: 'Language for titles and descriptions. Automatic follows the TV menu language; press OK or \u2190 \u2192 to change.',
+            { label: Ui.text('Suggestion Language'), value: !prefs.tmdbLanguage || prefs.tmdbLanguage === 'auto' ? Ui.text('Automatic from TV (%1)', tvLanguage) : prefs.tmdbLanguage, glyph: 'shelf',
+              note: Ui.text('Language for titles and descriptions. Automatic follows the TV menu language; press OK or \u2190 \u2192 to change.'),
               step: function (dir) { setPref('tmdbLanguage', Locale.next(languages, prefs.tmdbLanguage || 'auto', dir)); applyLocale(); } },
-            { group: 'Recommendations', label: 'Movies and Shows', value: tmdbKey ? onOff(!prefs.tmdbOff) : 'No API key', glyph: 'shelf',
-              note: tmdbKey ? 'Each app shows its own splash first; after resting on a streaming app with shows (Netflix, Prime Video, Disney+ and others) for the Show Delay, its popular shows from TMDB. Off keeps the splashes. ' + tmdbNotice
-                            : 'Popular shows need your own free TMDB API key in ' + Cat.DATA_DIR + '/tmdb.key (see the README). Until then each app shows its own splash.',
+            { group: Ui.text('Recommendations'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
+              note: tmdbKey ? Ui.text('After the selected delay, streaming apps show popular titles from TMDB. Turn this off to keep the app artwork.') + ' ' + tmdbNotice
+                            : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
               act: function () { setPref('tmdbOff', !prefs.tmdbOff); if (prefs.tmdbOff) render(true); else armReveal(); refreshSettings(); } },
-            { label: 'Poster Number', value: String(localeOptions().posterNumber), glyph: 'shelf',
-              note: 'Number of recommendations per streaming app (1–10).',
+            { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
+              note: Ui.text('Number of recommendations per streaming app (1–10).'),
               step: function (dir) {
                   var count = localeOptions().posterNumber;
                   setPref('posterNumber', (count - 1 + dir + 10) % 10 + 1);
                   page = 0; card = 0; applyLocale();
               } },
-            { label: 'Show Delay', value: tmdbRevealSecs === 0 ? 'Immediately' : tmdbRevealSecs + (tmdbRevealSecs === 1 ? ' second' : ' seconds'), glyph: 'shelf',
-              note: 'How long to rest on an app before its shows replace its splash. Press OK or \u2190 \u2192 to change.',
+            { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
+              note: Ui.text('How long to rest on an app before its shows replace its splash. Press OK or \u2190 \u2192 to change.'),
               step: function (dir) { setPref('tmdbDelay', Locale.next(revealChoices, tmdbRevealSecs, dir)); refreshSettings(); } }
         ] };
-        if (id === 'look') return { title: 'Appearance', rows: [
-            { group: 'Status Bar', label: 'Clock Format', value: Locale.clockMode(prefs) === 'auto' ? 'Automatic from TV (' + (tvTimeFormat === 'HH12' ? '12' : '24') + ' hours)' : Locale.clockMode(prefs) + ' hours', glyph: 'look',
-              note: 'Time and time zone come from the TV. Press OK to cycle between automatic, 24 and 12 hours.',
+        if (id === 'look') return { title: Ui.text('Appearance'), rows: [
+            { group: Ui.text('Status Bar'), label: Ui.text('Clock Format'), value: Locale.clockMode(prefs) === 'auto' ? Ui.text('Automatic from TV (%1)', Ui.text('%1 hours', tvTimeFormat === 'HH12' ? 12 : 24)) : Ui.text('%1 hours', Locale.clockMode(prefs)), glyph: 'look',
+              note: Ui.text('Time and time zone come from the TV. Press OK to cycle between automatic, 24 and 12 hours.'),
               act: function () { setPref('clockMode', Locale.next(['auto', '24', '12'], Locale.clockMode(prefs))); clock.update(); refreshSettings(); } },
-            { label: 'Avatar', value: onOff(prefs.showAvatar !== false), glyph: 'user',
-              note: 'Show or hide the avatar next to the clock.',
+            { label: Ui.text('Avatar'), value: onOff(prefs.showAvatar !== false), glyph: 'user',
+              note: Ui.text('Show or hide the avatar next to the clock.'),
               act: function () { setPref('showAvatar', prefs.showAvatar === false); refreshSettings(); } },
-            { group: 'Home Screen', label: 'Liquid Glass Dock', value: onOff(liquidGlass), glyph: 'look',
-              note: 'The Dock is a slab of glass: its rounded edge bends the picture behind it and catches the light. Off keeps a plain clear edge.',
+            { group: Ui.text('Home Screen'), label: Ui.text('Liquid Glass Dock'), value: onOff(liquidGlass), glyph: 'look',
+              note: Ui.text('The Dock refracts the image at its edges. Turn this off for a clear edge.'),
               act: function () { liquidGlass = !liquidGlass; setPref('liquidGlass', liquidGlass); refreshSettings(); } },
-            { label: 'App Store Icons', value: onOff(prefs.storeIcons !== false), glyph: 'apps',
-              note: 'Use each app\u2019s Apple TV icon from the App Store (or its iPhone icon), fetched by the TV and kept on it. Off uses the icons LG apps come with.',
+            { label: Ui.text('App Store Icons'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
+              note: Ui.text('Use Apple TV or iPhone icons from the App Store. Turn this off to use the LG app icons.'),
               act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
-            { label: 'Layered Artwork', value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
-              note: 'Use installed icon layers and brand transitions for supported apps.',
+            { label: Ui.text('Layered Artwork'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
+              note: Ui.text('Use installed icon layers and brand transitions for supported apps.'),
               act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
-            { label: 'Icon Size', value: iconSizes[iconSizeIndex].name, glyph: 'apps',
-              note: 'How big each app\u2019s own icon is on its tile: Fill covers the tile, Small shows the whole icon on its own colour. Press OK to change.',
+            { label: Ui.text('Icon Size'), value: Ui.text(iconSizes[iconSizeIndex].name), glyph: 'apps',
+              note: Ui.text('Adjust how much of the tile the app icon fills.'),
               act: function () { iconSizeIndex = (iconSizeIndex + 1) % iconSizes.length; setPref('iconSizeName', iconSizes[iconSizeIndex].name); refreshSettings(); } }
         ] };
-        return { title: 'System', rows: [
-            { label: 'TV Settings', glyph: 'tv', note: 'Open LG’s full system settings.',
+        return { title: Ui.text('System'), rows: [
+            { label: Ui.text('TV Settings'), glyph: 'tv', note: Ui.text('Open LG’s full system settings.'),
               act: openTvSettings },
-            asHome ? { label: 'Restart into LG Home', glyph: 'restart', note: 'Restarts the TV into LG’s own Home screen. The restart after that brings ATLauncher back.', act: restartIntoLgHome }
-                   : { label: 'Open LG Home', glyph: 'restart', note: 'Opens LG’s own Home screen.', act: restartIntoLgHome },
-            { label: 'About', value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info',
-              note: 'A Home Screen for this TV, inspired by Apple TV. Not affiliated with LG, Apple or the apps shown. ' + tmdbNotice +
+            asHome ? { label: Ui.text('Restart into LG Home'), glyph: 'restart', note: Ui.text('Restarts the TV into LG’s own Home screen. The restart after that brings ATLauncher back.'), act: restartIntoLgHome }
+                   : { label: Ui.text('Open LG Home'), glyph: 'restart', note: Ui.text('Opens LG’s own Home screen.'), act: restartIntoLgHome },
+            { label: Ui.text('About'), value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info',
+              note: Ui.text('A Home Screen for this TV, inspired by Apple TV. Not affiliated with LG, Apple or the apps shown.') + ' ' + tmdbNotice +
                     ' github.com/ratelimits/atlauncher' }
         ] };
     }
@@ -808,22 +821,22 @@ Item {
     function requestRefetch(id) {
         call('luna://com.webos.settingsservice/setSystemSettings',
              { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: id + ':' + Date.now() } });
-        toast(id === '*' ? 'Updating App Store icons\u2026 They change as each one downloads.' : 'Downloading its Apple TV icon again\u2026');
+        toast(id === '*' ? Ui.text('Updating App Store icons\u2026 They change as each one downloads.') : Ui.text('Downloading its Apple TV icon again\u2026'));
     }
     function appPage(id) {
         var app = candidates.filter(function (a) { return a.id === id; })[0];
-        if (!app) return { title: 'Apps', rows: [] };
+        if (!app) return { title: Ui.text('Apps'), rows: [] };
         var pic = { image: app.tile || app.icon || '', generic: !app.tile, color: app.color };
         function row(r) { for (var k in pic) r[k] = pic[k]; return r; }
         var hidden = isHidden(app.id), storeOff = (prefs.storeOff || []).indexOf(app.id) >= 0;
         var rows = [
-            row({ label: 'Home Screen', value: hidden ? 'Hidden' : 'Shown',
-                  note: hidden ? 'Not on the Home Screen. Press OK to show it.' : 'On the Home Screen. Press OK to hide it.',
+            row({ label: Ui.text('Home Screen'), value: Ui.text(hidden ? 'Hidden' : 'Shown'),
+                  note: hidden ? Ui.text('Not on the Home Screen. Press OK to show it.') : Ui.text('On the Home Screen. Press OK to hide it.'),
                   act: function () { setHidden(app.id, !hidden); updateApps(); refreshSettings(); } }),
-            row({ label: 'App Store Icon', value: !app.storeTile ? 'Not available' : storeOff ? 'Off' : 'On',
-                  note: !app.storeTile ? 'This app has no Apple TV version on the App Store, so it keeps its own icon.'
-                      : storeOff ? 'Using the app\u2019s own icon. Press OK to use its Apple TV icon from the App Store.'
-                                 : 'Using its Apple TV icon from the App Store. Press OK to use the app\u2019s own icon.',
+            row({ label: Ui.text('App Store Icon'), value: Ui.text(!app.storeTile ? 'Not available' : storeOff ? 'Off' : 'On'),
+                  note: !app.storeTile ? Ui.text('This app has no Apple TV version on the App Store, so it keeps its own icon.')
+                      : storeOff ? Ui.text('Using the app\u2019s own icon. Press OK to use its Apple TV icon from the App Store.')
+                                 : Ui.text('Using its Apple TV icon from the App Store. Press OK to use the app\u2019s own icon.'),
                   act: function () {
                       if (!app.storeTile) return;
                       var list = (prefs.storeOff || []).filter(function (x) { return x !== app.id; });
@@ -832,10 +845,10 @@ Item {
                       setPref('storeOff', list); updateApps(); refreshSettings();
                   } })
         ];
-        if (runningIds.indexOf(app.id) >= 0 && !app.builtin) rows.push(row({ label: 'Quit App', note: app.name + ' is running. Press OK to quit it.',
+        if (runningIds.indexOf(app.id) >= 0 && !app.builtin) rows.push(row({ label: Ui.text('Quit App'), note: Ui.text('%1 is running. Press OK to quit it.', Ui.appName(app)),
             act: function () {
                 call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
-                    toast(r && r.returnValue === false ? app.name + ' could not be quit.' : app.name + ' quit.');
+                    toast(r && r.returnValue === false ? Ui.text('Could not quit %1.', Ui.appName(app)) : Ui.text('%1 quit.', Ui.appName(app)));
                     refreshRunning();
                 });
             } }));
@@ -856,7 +869,7 @@ Item {
                     }
                 } }));
         }
-        return { title: app.name, rows: rows };
+        return { title: Ui.appName(app), rows: rows };
     }
 
     QtObject {
@@ -1072,15 +1085,15 @@ Item {
             if (menuApp !== app) return;
             var running = ((r && r.running) || []).some(function (a) { return a.id === app.id; });
             var rows = [];
-            if (running && !app.builtin) rows.push({ id: 'quit', label: 'Quit App', glyph: 'quit' });
-            rows.push({ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' });
-            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: 'Launcher Settings', glyph: 'system' });
+            if (running && !app.builtin) rows.push({ id: 'quit', label: Ui.text('Quit App'), glyph: 'quit' });
+            rows.push({ id: 'edit', label: Ui.text('Edit Home Screen'), glyph: 'edit' });
+            if (onTv && app.id === Cat.SETTINGS_ID) rows.push({ id: 'launcher', label: Ui.text('Launcher Settings'), glyph: 'system' });
             if (app.folder) {
-                rows.push({ id: 'rename', label: 'Rename Folder', glyph: 'edit' });
-                rows.push({ id: 'manage', label: 'Manage Apps', glyph: 'system' });
+                rows.push({ id: 'rename', label: Ui.text('Rename Folder'), glyph: 'edit' });
+                rows.push({ id: 'manage', label: Ui.text('Manage Apps'), glyph: 'system' });
             }
-            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: 'Move to…' });
-            if (deletable(app)) rows.push({ id: 'delete', label: 'Delete App', glyph: 'delete', red: true });
+            else if (!app.input && app.id !== Cat.SETTINGS_ID) rows.push({ id: 'move', label: Ui.text('Move to…') });
+            if (deletable(app)) rows.push({ id: 'delete', label: Ui.text('Delete App'), glyph: 'delete', red: true });
             showMenu(rows);
         });
     }
@@ -1116,7 +1129,7 @@ Item {
             var target = folderMenu.rows[folderMenu.index].id;
             closeMenu(); moveToFolder(app, target);
         } else if (row.id === 'move') {
-            folderMenu.rows = [{ id: 'new', label: 'New Folder' }].concat((prefs.folders || []).map(function (f) {
+            folderMenu.rows = [{ id: 'new', label: Ui.text('New Folder') }].concat((prefs.folders || []).map(function (f) {
                 return { id: f.id, label: f.name };
             }));
             folderMenu.index = 0;
@@ -1136,7 +1149,7 @@ Item {
         } else if (row.id === 'quit') {
             closeMenu();
             call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
-                toast(r && r.returnValue === false ? app.name + ' could not be quit.' : app.name + ' quit.');
+                toast(r && r.returnValue === false ? Ui.text('Could not quit %1.', Ui.appName(app)) : Ui.text('%1 quit.', Ui.appName(app)));
             });
         } else if (row.id === 'edit') {
             closeMenu();
@@ -1151,8 +1164,8 @@ Item {
         var info = installed && installed[app.id];
         var dev = !!info && (info.folderPath || '').indexOf('/media/developer/') === 0;
         call(dev ? 'luna://com.webos.appInstallService/dev/remove' : 'luna://com.webos.appInstallService/remove', { id: app.id }, function (r) {
-            if (r && r.returnValue === false) { toast(app.name + ' could not be deleted' + (r.errorText ? ': ' + r.errorText : '.')); return; }
-            toast('Deleting ' + app.name + '…');
+            if (r && r.returnValue === false) { toast(Ui.text('Could not delete %1.', Ui.appName(app)) + (r.errorText ? ' ' + r.errorText : '')); return; }
+            toast(Ui.text('Deleting %1…', Ui.appName(app)));
             appsRefresh.restart();
         });
     }
@@ -1327,7 +1340,7 @@ Item {
                 Text {
                     id: clock
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 26
+                    font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 26
                     color: 'white'
                     function update() {
                         text = home.formatClock(new Date());
@@ -1351,7 +1364,7 @@ Item {
                         visible: !!home.initial
                         text: home.initial
                         color: 'white'
-                        font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 20
+                        font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 20
                     }
                 }
             }
@@ -1415,8 +1428,8 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 350 } }
             Text {
                 x: 90; y: 100
-                text: 'Top Shows'
-                font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 44
+                text: Ui.text('Top Shows')
+                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
                 color: Qt.rgba(1, 1, 1, 0.62)
             }
             Item {
@@ -1472,7 +1485,7 @@ Item {
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 29
+                    font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 29
                     lineHeight: 38; lineHeightMode: Text.FixedHeight
                     color: Qt.rgba(1, 1, 1, 0.85)
                 }
@@ -1480,7 +1493,7 @@ Item {
                 Row {
                     spacing: 20
                     Repeater {
-                        model: [{ label: 'Play', icon: true }, { label: 'More Info', icon: false }]
+                        model: [{ label: Ui.text('Play'), icon: true }, { label: Ui.text('More Info'), icon: false }]
                         Pill {
                             label: modelData.label
                             playIcon: modelData.icon
@@ -1511,13 +1524,13 @@ Item {
             Text {
                 width: 900
                 elide: Text.ElideRight
-                text: home.apps[home.shelfApp] ? home.apps[home.shelfApp].name : ''
-                font.family: Style.font; font.weight: Font.Bold; font.pixelSize: 76
+                text: Ui.appName(home.apps[home.shelfApp])
+                font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 76
                 color: 'white'
             }
             Item { width: 1; height: 34 }
             Pill {
-                id: openPill; label: 'Open'; focused: home.style === 'app'; pressed: home.pressTarget === 'open'
+                id: openPill; label: Ui.text('Open'); focused: home.style === 'app'; pressed: home.pressTarget === 'open'
                 MouseArea { anchors.fill: parent; onClicked: if (home.mode === 'shelf' && home.appView) home.press() }
             }
         }
@@ -1527,8 +1540,8 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 90
             y: 1080 - 56 - height
-            text: 'Uses the TMDB API \u00b7 not endorsed or certified by TMDB'
-            font.family: Style.font; font.pixelSize: 18
+            text: Ui.text('Uses the TMDB API \u00b7 not endorsed or certified by TMDB')
+            font.family: Style.face(text); font.pixelSize: 18
             color: Qt.rgba(1, 1, 1, 0.5)
             opacity: home.mode === 'shelf' && home.shownScene && home.shownScene.item ? 1 : 0
             visible: opacity > 0
@@ -1730,7 +1743,7 @@ Item {
         Text {
             id: toastText
             anchors.centerIn: parent
-            font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 25
+            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 25
             color: 'white'
         }
     }
@@ -1753,7 +1766,7 @@ Item {
                 liquidGlass = p.liquidGlass !== false;
                 iconSizeIndex = sizeIndex(p.iconSizeName);
             }
-            toast('Imported your Home Screen arrangement.');
+            toast(Ui.text('Imported your Home Screen arrangement.'));
             updateApps();
         };
         xhr.open('GET', onTv ? 'file://' + Cat.DATA_DIR + '/import.json' : Qt.resolvedUrl('import.json'));

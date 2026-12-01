@@ -197,7 +197,7 @@ Item {
                                 width: menu.width - 148; elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: rowItem.info.label || ''
-                                font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 25
+                                font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 25
                                 color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
                         }

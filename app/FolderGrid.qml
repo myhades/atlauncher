@@ -75,7 +75,7 @@ Item {
                 id: heading; anchors.centerIn: parent; width: Math.min(1060, implicitWidth)
                 text: grid.folder ? grid.folder.name : ''; elide: Text.ElideRight
                 color: grid.selected < 0 ? '#20252a' : 'white'
-                font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 44
+                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
             }
             MouseArea { anchors.fill: parent; onClicked: grid.renameRequested() }
         }

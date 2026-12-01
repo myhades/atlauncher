@@ -55,10 +55,10 @@ Window {
             } else if (kind === 'js') { eval(arg); }
             else if (kind === 'menu') {
                 // menu:3 = Quit / Edit / Delete (a running app), menu:2 = Edit / Delete, beside the selected app.
-                var rows = [{ id: 'edit', label: 'Edit Home Screen', glyph: 'edit' }, { id: 'delete', label: 'Delete App', glyph: 'delete', red: true }];
-                if (arg === '3') rows.unshift({ id: 'quit', label: 'Quit App', glyph: 'quit' });
+                var rows = [{ id: 'edit', label: Ui.text('Edit Home Screen'), glyph: 'edit' }, { id: 'delete', label: Ui.text('Delete App'), glyph: 'delete', red: true }];
+                if (arg === '3') rows.unshift({ id: 'quit', label: Ui.text('Quit App'), glyph: 'quit' });
                 home.menuApp = home.apps[home.selected];
-                home.showMenu('actions', '', rows);
+                home.showMenu(rows);
                 interval = 500;
             }
             else if (kind === 'shot') {

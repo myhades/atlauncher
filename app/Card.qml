@@ -67,7 +67,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: card.item.name || ''
-        font.family: Style.font
+        font.family: Style.face(text)
         font.weight: Font.Medium
         font.pixelSize: 30
         color: card.focused ? 'white' : Qt.rgba(1, 1, 1, 0.45)

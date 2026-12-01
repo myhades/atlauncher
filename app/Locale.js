@@ -12,6 +12,8 @@ function region(value) {
 }
 function language(value) {
     var text = String(value || '').replace(/_/g, '-');
+    var chinese = /^zh-(hans|hant)(?:-([a-z]{2}))?(?:-|$)/i.exec(text);
+    if (chinese) return 'zh-' + (chinese[2] ? chinese[2].toUpperCase() : chinese[1].toLowerCase() === 'hant' ? 'TW' : 'CN');
     if (!/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(text)) return 'en-US';
     var parts = text.split('-');
     return parts[0] + (parts[1] ? '-' + parts[1].toUpperCase() : '');

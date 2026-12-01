@@ -1,16 +1,28 @@
 pragma Singleton
 import QtQuick 2.9
+import "."
 
 /* ATLauncher's typeface. Inter is bundled (SIL OFL). If you install Apple's SF Pro Display yourself (it is not bundled:
    Apple's license doesn't allow redistributing it), ATLauncher uses it instead: put SF-Pro-Display-Regular, -Medium,
    -Semibold and -Bold (.otf as Apple ships them, or .ttf) in /var/lib/atlauncher/fonts on the TV, or in app/userfonts for
-   the desktop preview. Every Text uses Style.font, and with SF Pro the icons are its SF Symbols (Glyph.qml). */
+   the desktop preview. Style.face selects the text family. Glyph.qml uses the installed SF Pro symbols. */
 QtObject {
     id: style
     readonly property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
     // SF Pro is used only when its regular weight loaded (the others are optional).
     readonly property bool sfPro: sfRegularOtf.status === FontLoader.Ready || sfRegularTtf.status === FontLoader.Ready
     readonly property string font: sfPro ? (sfRegularOtf.status === FontLoader.Ready ? sfRegularOtf.name : sfRegularTtf.name) : inter.name
+
+    readonly property bool chinese: Ui.language === "zh-Hans" || Ui.language === "zh-Hant"
+    readonly property string chineseFamily: Ui.language === "zh-Hant" ? "PingFangTC" : "PingFangSC"
+    function face(value) {
+        if (chinese && chineseRegular.status === FontLoader.Ready && /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(String(value)))
+            return chineseRegular.name;
+        return font;
+    }
+    function chineseSource(weight) {
+        return chinese ? userFonts + chineseFamily + "-" + weight + ".ttf" : "";
+    }
 
     /* SF Symbols, drawn from the SF Pro font you installed (its private-use characters), in place of the bundled Lucide
        icons. Codepoints of the symbols ATLauncher uses (SF Pro Display 21.x): */
@@ -40,6 +52,9 @@ QtObject {
     }
 
     property list<QtObject> loaders: [
+        FontLoader { id: chineseRegular; source: style.chineseSource("Regular") },
+        FontLoader { source: style.chineseSource("Medium") },
+        FontLoader { source: style.chineseSource("Semibold") },
         FontLoader { id: inter; source: 'fonts/Inter-Regular.ttf' },
         FontLoader { source: 'fonts/Inter-Medium.ttf' },
         FontLoader { source: 'fonts/Inter-SemiBold.ttf' },

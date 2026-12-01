@@ -1,0 +1,18 @@
+pragma Singleton
+import QtQuick 2.9
+import "Messages.js" as Messages
+import "Catalog.js" as Catalog
+
+QtObject {
+    property string language: "en"
+    readonly property var choices: ["auto", "en", "de", "zh-Hans", "zh-Hant"]
+
+    function text(source, first, second) { return Messages.format(language, source, first, second); }
+    function languageName(value) {
+        var names = {"en": "English", "de": "Deutsch", "zh-Hans": "简体中文", "zh-Hant": "繁體中文"};
+        return Object.prototype.hasOwnProperty.call(names, value) ? names[value] : text("Follow TV language");
+    }
+    function appName(app) {
+        return !app ? "" : app.id === Catalog.SETTINGS_ID ? text("Settings") : app.name || "";
+    }
+}

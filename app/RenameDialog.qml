@@ -12,8 +12,9 @@ Rectangle {
     property int column: 0
     property bool uppercase: false
     property bool composing: false
+    readonly property string letters: Ui.language === "de" ? "abcdefghijklmnopqrstuvwxyzäöüß" : "abcdefghijklmnopqrstuvwxyz"
     readonly property var rows: [
-        (uppercase ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ" : "abcdefghijklmnopqrstuvwxyz").split(""),
+        letters.split("").map(function (letter) { return uppercase ? (letter === "ß" ? "ẞ" : letter.toUpperCase()) : letter; }),
         "0123456789-.,!?".split(""),
         ["Case", "Space", "Delete", "Keyboard", "Done"]
     ]
@@ -72,14 +73,14 @@ Rectangle {
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.22; spacing: 32
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: dialog.heading; color: "white"; font.family: Style.font; font.pixelSize: 42 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Ui.text(dialog.heading); color: "white"; font.family: Style.face(text); font.pixelSize: 42 }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 820; height: 84; radius: 14; color: "#343c49"
             TextInput {
                 id: field
                 anchors.fill: parent; anchors.margins: 16
-                color: "white"; font.family: Style.font; font.pixelSize: 38
+                color: "white"; font.family: Style.face(text); font.pixelSize: 38
                 horizontalAlignment: TextInput.AlignHCenter; clip: true
                 activeFocusOnPress: false; selectByMouse: false; persistentSelection: true
                 onAccepted: dialog.finish(true)
@@ -97,7 +98,7 @@ Rectangle {
                         property bool selected: dialog.row === strip.line && dialog.column === index
                         width: strip.line === 2 ? 152 : 53; height: 62; radius: 12
                         color: selected ? "#edf3ff" : "#323945"
-                        Text { anchors.centerIn: parent; text: modelData; color: parent.selected ? "#182437" : "white"; font.pixelSize: 26 }
+                        Text { anchors.centerIn: parent; text: strip.line === 2 ? Ui.text(modelData === "Delete" ? "Erase" : modelData) : modelData; font.family: Style.face(text); color: parent.selected ? "#182437" : "white"; font.pixelSize: 26 }
                         MouseArea { anchors.fill: parent; onClicked: { dialog.row = strip.line; dialog.column = index; dialog.activate(); } }
                     }
                 }

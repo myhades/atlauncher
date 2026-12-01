@@ -85,9 +85,11 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: view.row.note || ''
-        font.family: Style.font
+        font.family: Style.face(text)
         font.weight: Font.Medium
         font.pixelSize: 24
+        maximumLineCount: 9
+        elide: Text.ElideRight
         lineHeight: 33
         lineHeightMode: Text.FixedHeight
         color: Qt.rgba(1, 1, 1, 0.6)
@@ -98,7 +100,7 @@ Item {
         x: 860; y: 54; width: 900
         elide: Text.ElideRight
         text: view.page.title
-        font.family: Style.font
+        font.family: Style.face(text)
         font.weight: Font.Bold
         font.pixelSize: 56
         color: '#f0f2f5'
@@ -119,7 +121,7 @@ Item {
                     visible: !!heading
                     x: 48; y: (view.rowOffsets[index] || 0) - 46
                     text: heading.toUpperCase()
-                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 28
+                    font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 28
                     color: '#626262'
                 }
             }
@@ -168,7 +170,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: rowItem.info.label || ''
                             elide: Text.ElideRight
-                            font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
+                            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 32
                             color: rowItem.focused ? 'black' : 'white'
                         }
                         Text {
@@ -177,8 +179,9 @@ Item {
                             leftPadding: 24
                             text: rowItem.info.value || ''
                             visible: !!rowItem.info.value
-                            width: visible ? implicitWidth : 0
-                            font.family: Style.font; font.weight: Font.Medium; font.pixelSize: 32
+                            width: visible ? Math.min(implicitWidth, parent.width * 0.54) : 0
+                            elide: Text.ElideRight
+                            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 32
                             color: rowItem.focused ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(1, 1, 1, 0.58)
                         }
                         Canvas {

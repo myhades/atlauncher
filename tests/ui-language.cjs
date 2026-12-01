@@ -1,0 +1,37 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const app = path.join(__dirname, '../app');
+const messages = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(app, 'Messages.js'), 'utf8').replace('.pragma library', ''), messages);
+for (const [tag, expected] of Object.entries({
+    'de_AT': 'de', 'de-DE': 'de', 'zh-Hans-HK': 'zh-Hans', 'zh-Hant-CN': 'zh-Hant',
+    'zh-HK': 'zh-Hant', 'zh_MO': 'zh-Hant', 'zh-CN': 'zh-Hans', 'en-US': 'en', 'fr-FR': 'en'
+})) assert.equal(messages.resolve('auto', tag), expected);
+assert.equal(messages.resolve('de', 'zh-CN'), 'de');
+assert.equal(messages.format('zh-Hans', 'Delete “%1”?', 'Settings %2'), '删除“Settings %2”？');
+assert.equal(messages.format('en', 'Folder'), 'Folder');
+for (const [key, translations] of Object.entries(messages.entries)) {
+    assert.equal(translations.length, 3, key);
+    for (const value of translations) {
+        assert(value.trim(), key);
+        assert.deepEqual((value.match(/%[12]/g) || []).sort(), (key.match(/%[12]/g) || []).sort(), key);
+    }
+}
+for (const file of fs.readdirSync(app).filter(name => name.endsWith('.qml'))) {
+    const source = fs.readFileSync(path.join(app,file),'utf8');
+    for (const match of source.matchAll(/Ui\.text\(("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g)) {
+        const key = vm.runInNewContext(match[1]);
+        assert(Object.hasOwn(messages.entries, key), file + ': ' + key);
+    }
+}
+const ui = fs.readFileSync(path.join(app, 'Ui.qml'), 'utf8');
+const appName = ui.match(/function appName\(app\) \{[\s\S]*?\n    \}/)[0];
+const display = vm.createContext({Catalog: {SETTINGS_ID: 'atlauncher.settings'}, text: key => messages.format('de', key)});
+vm.runInContext(appName, display);
+assert.equal(display.appName({id: 'atlauncher.settings', name: 'Settings'}), 'Einstellungen');
+assert.equal(display.appName({id: 'third.party', name: 'Settings'}), 'Settings');
+assert.equal(display.appName({id: 'folder:1', name: 'Folder'}), 'Folder');
+console.log('PASS: language resolution, translation coverage, placeholders and original app names');

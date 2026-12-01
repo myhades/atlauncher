@@ -51,7 +51,7 @@ Item {
         Text {
             id: label
             text: pill.label
-            font.family: Style.font
+            font.family: Style.face(text)
             font.weight: Font.DemiBold
             font.pixelSize: 29
             color: pill.focused ? 'black' : 'white'

@@ -231,8 +231,8 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 visible: !tile.app.folder
-                text: tile.app.name || ''
-                font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 30
+                text: Ui.appName(tile.app)
+                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 30
                 color: 'white'
             }
             Grid {
@@ -265,8 +265,8 @@ Item {
         scale: 1 / tile.scale
         y: tile.height + 19 / tile.scale
         horizontalAlignment: Text.AlignHCenter
-        text: tile.app.name || ''
-        font.family: Style.font
+        text: Ui.appName(tile.app)
+        font.family: Style.face(text)
         font.weight: Font.Medium
         font.pixelSize: 29
         color: 'white'

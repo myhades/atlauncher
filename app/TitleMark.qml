@@ -36,7 +36,7 @@ Item {
         wrapMode: Text.WordWrap
         maximumLineCount: mark.twoLines ? 2 : 1
         elide: Text.ElideRight
-        font.family: Style.font; font.weight: Font.Bold; font.pixelSize: 76
+        font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 76
         lineHeight: 88; lineHeightMode: Text.FixedHeight
         color: 'white'
     }
