@@ -359,6 +359,7 @@ Item {
         } else if (app.brand && index < cols && mode !== 'grid' && !app.customShelf) {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;
+            result.flatMark = !!app.brand.flatMark;
             result.gradient = app.brand.colors;
         } else {
             var art = staticItem(app);

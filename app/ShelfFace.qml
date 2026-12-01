@@ -43,9 +43,27 @@ PosterViewport {
 
     Image {
         anchors.horizontalCenter: parent.horizontalCenter; y: 175
-        width: 780; height: 400; fillMode: Image.PreserveAspectFit
+        readonly property bool flat: !!(face.scene && face.scene.flatMark)
+        width: flat ? height * 5 / 3 : 780; height: 400; fillMode: Image.PreserveAspectFit
         source: face.scene && face.scene.mark || ''
         asynchronous: true; smooth: true
+        // Recover the foreground from the flat Settings tile using its unoccupied left edge.
+        // This retains the dark outlines and light gear teeth as the brand backdrop moves beneath.
+        layer.enabled: flat
+        layer.effect: ShaderEffect {
+            fragmentShader: "
+                varying highp vec2 qt_TexCoord0;
+                uniform sampler2D source;
+                uniform lowp float qt_Opacity;
+                void main() {
+                    highp vec3 pixel = texture2D(source, qt_TexCoord0).rgb;
+                    highp vec3 base = texture2D(source, vec2(0.01, qt_TexCoord0.y)).rgb;
+                    highp vec3 diff = pixel - base;
+                    highp vec3 coverage = max(diff / max(vec3(0.001), 1.0 - base), -diff / max(vec3(0.001), base));
+                    highp float alpha = max(coverage.r, max(coverage.g, coverage.b));
+                    gl_FragColor = alpha < 0.025 ? vec4(0.0) : qt_Opacity * vec4(clamp(pixel - base * (1.0 - alpha), vec3(0.0), vec3(alpha)), alpha);
+                }"
+        }
     }
     TitleMark {
         x: 90; y: 70; width: 620; height: 220; maxW: 620; maxH: 220
