@@ -1071,7 +1071,7 @@ Item {
         appMenu.index = 0;
         var t = tileAt(selected), p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
         var edge = tileW * 1.15 / 2, gap = 32;
-        var onRight = p.x + edge + gap + appMenu.width <= width - 24;
+        var onRight = selected % cols < cols / 2;
         var left = onRight ? p.x + edge + gap : p.x - edge - gap - appMenu.width;
         var top = p.y - 75 * 1.15;
         appMenu.place(left, Math.max(24, Math.min(height - 24 - appMenu.height, top)),
@@ -1104,8 +1104,7 @@ Item {
             folderMenu.index = 0;
             var overlap = appMenu.width * 0.10;
             var side = appMenu.x + appMenu.width - overlap;
-            var onRight = side + folderMenu.width + 24 <= width;
-            var x = onRight ? side : Math.max(24, appMenu.x - folderMenu.width + overlap);
+            var x = Math.min(side, width - 24 - folderMenu.width);
             var rowY = appMenu.y + appMenu.pad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
             var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY - folderMenu.pad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
