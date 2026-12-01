@@ -12,6 +12,8 @@ Item {
     property var app: ({})
     property bool focused: false
     property bool inGrid: false
+    property bool menuSelected: false
+    property bool holding: false
     property bool pressed: false
     property bool editing: false
     // Size of an app's own icon on its tile, in tile heights (Settings > Appearance > Icon Size).
@@ -39,9 +41,9 @@ Item {
         },
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
-    scale: pressed ? 1.09 : focused ? 1.2 : 1
+    scale: menuSelected ? 1.15 : holding ? 1.045 : pressed ? 1.09 : focused ? 1.2 : 1
     Behavior on scale {
-        NumberAnimation { duration: tile.pressed ? 100 : 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] }
+        NumberAnimation { duration: tile.holding ? 220 : tile.pressed ? 100 : 250; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] }
     }
 
 
@@ -230,7 +232,7 @@ Item {
         color: 'white'
         elide: Text.ElideRight
         opacity: tile.inGrid ? Math.max(0, Math.min(1, (tile.scale - 1) / 0.2)) : 0
-        visible: opacity > 0
+        visible: opacity > 0 && !tile.menuSelected
 
     }
 }

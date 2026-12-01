@@ -1069,14 +1069,13 @@ Item {
         appMenu.title = title;
         appMenu.rows = rows;
         appMenu.index = 0;
-        // Beside the icon (as drawn focused, 1.2x): on its right, top edges aligned; on its left only when the right
-        // has no room (the last column). Kept on screen at the bottom.
         var t = tileAt(selected), p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
-        var halfW = 125 * 1.2, halfH = 75 * 1.2, gapX = 30;
-        var right = p.x + halfW + gapX;
-        appMenu.x = right + appMenu.width <= 1920 - 40 ? right : p.x - halfW - gapX - appMenu.width;
-        appMenu.y = Math.max(40, Math.min(1080 - 30 - appMenu.height, p.y - halfH));
-        appMenu.shown = true;
+        var edge = tileW * 1.15 / 2, gap = 32;
+        var onRight = p.x + edge + gap + appMenu.width <= width - 24;
+        var left = onRight ? p.x + edge + gap : p.x - edge - gap - appMenu.width;
+        var top = p.y - 75 * 1.15;
+        appMenu.place(left, Math.max(24, Math.min(height - 24 - appMenu.height, top)),
+                      onRight ? left : left + appMenu.width, top + 12);
     }
     function closeMenu() { folderMenu.shown = false; appMenu.shown = false; menuApp = null; }
     function menuKey(key, back) {
@@ -1105,9 +1104,11 @@ Item {
             folderMenu.index = 0;
             var overlap = appMenu.width * 0.10;
             var side = appMenu.x + appMenu.width - overlap;
-            folderMenu.x = side + folderMenu.width + 24 <= width ? side : Math.max(24, appMenu.x - folderMenu.width + overlap);
-            folderMenu.y = Math.min(height - folderMenu.height - 28, Math.max(24, appMenu.y + appMenu.index * appMenu.rowH - appMenu.rowH * 0.2));
-            folderMenu.shown = true;
+            var onRight = side + folderMenu.width + 24 <= width;
+            var x = onRight ? side : Math.max(24, appMenu.x - folderMenu.width + overlap);
+            var rowY = appMenu.y + appMenu.pad + (Math.min(9, appMenu.index) + 0.5) * appMenu.rowH;
+            var y = Math.max(24, Math.min(height - folderMenu.height - 24, rowY - folderMenu.pad - folderMenu.rowH / 2));
+            folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
         } else if (row.id === 'manage') {
             closeMenu(); openPage(app.id);
         } else if (row.id === 'rename') {
@@ -1167,7 +1168,21 @@ Item {
     // ==================================================================================================================
     // Scene
 
+    Item {
+        id: menuScene
+        anchors.fill: parent
+        Item { id: homeScene; anchors.fill: parent }
+        MouseArea {
+            anchors.fill: parent; z: 1
+            visible: appMenu.shown
+            acceptedButtons: Qt.AllButtons
+            onClicked: home.closeMenu()
+            onWheel: wheel.accepted = true
+        }
+    }
+
     Backdrop {
+        parent: homeScene; z: -2
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         frostLevel: home.grid || home.style === 'row' || settings.open ? 1 : 0
@@ -1178,6 +1193,7 @@ Item {
 
     Item {
         id: brandTitles
+        parent: homeScene; z: -1
         anchors.fill: parent
         visible: !settingsView.covering
         property int current: -1
@@ -1214,6 +1230,7 @@ Item {
 
     Item {
         id: homeLayer
+        parent: homeScene
         anchors.fill: parent
         visible: !settingsView.covering
 
@@ -1532,6 +1549,12 @@ Item {
         }
 
         // ---- App icons: the Dock row and the grid below it ----
+        Rectangle {
+            anchors.fill: parent; z: 1
+            color: "black"; opacity: appMenu.shown ? 0.30 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+        }
         ListModel { id: appModel }
         Repeater {
             id: tileRepeater
@@ -1547,11 +1570,19 @@ Item {
                 focused: index === home.focusIndex
                 editing: home.editing
                 iconScale: home.iconScale
-                pressed: focused && (home.pressTarget === 'tile' || home.pressTarget === 'held')
+                menuSelected: focused && !!home.menuApp && home.menuApp.id === app.id
+                holding: focused && (home.pressTarget === 'held' || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
+                pressed: focused && home.pressTarget === 'tile'
                 Behavior on x { enabled: home.editing; NumberAnimation { duration: 320; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
                 MouseArea {
                     anchors.fill: parent
+                    id: pointer
                     hoverEnabled: home.pointerEnabled
+                    onPressAndHold: {
+                        if (home.editing || home.visualEdit || home.settingsOpenNow() || home.menuApp) return;
+                        home.focusTile(index);
+                        home.openAppMenu();
+                    }
                     property point last: Qt.point(-1, -1)
                     onPositionChanged: {
                         var g = mapToItem(null, mouse.x, mouse.y);
@@ -1559,10 +1590,10 @@ Item {
                         last = g;
                         home.touchEditTimer();
                         home.pointerLive = true;
-                        if (!home.editing && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
+                        if (!home.editing && !home.menuApp && Date.now() > home.pointerLockUntil && !home.settingsOpenNow()) home.focusTile(index);
                     }
                     onClicked: {
-                        if (home.settingsOpenNow()) return;
+                        if (home.settingsOpenNow() || home.menuApp) return;
                         home.touchEditTimer();
                         if (home.editing) { home.placeEditApp(index); return; }
                         if (home.visualEdit) { home.chooseEditApp(index); return; }
@@ -1608,15 +1639,16 @@ Item {
 
     AppMenu {
         id: appMenu
+        parent: menuScene; z: 2
         inactive: folderMenu.shown
-        backdrop: backdrop
+        sceneSource: homeScene
         onHovered: index = row
         onActivated: { folderMenu.shown = false; index = row; home.menuActivate(); }
     }
 
     AppMenu {
         id: folderMenu
-        backdrop: backdrop
+        sceneSource: menuScene
         onHovered: index = row
         onActivated: { index = row; home.menuActivate(); }
     }

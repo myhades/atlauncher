@@ -11,40 +11,87 @@ Item {
     property string title: ''
     property bool inactive: false
     property bool shown: false
-    property var backdrop: null
+    property Item sceneSource
+    property point pivot
+    property real zoom: shown ? 1 : 0.16
+    function place(left, top, startX, startY) {
+        x = left; y = top; pivot = Qt.point(startX - left, startY - top);
+        shown = true;
+    }
 
     // Concentric corners: the panel's radius is the focus pill's (rowH / 2) plus the gap around it (pad), so the pill
     // sits in the panel with an even margin, as on tvOS.
     readonly property int rowH: 74
     readonly property int pad: 16
     readonly property real radius: rowH / 2 + pad
-    width: 540
+    width: 460
     height: pad * 2 + (title ? titleText.height + 18 : 0) + Math.min(rows.length, 10) * rowH
 
     signal activated(int row)
     signal hovered(int row)
 
     opacity: shown ? 1 : 0
-    scale: shown ? 1 : 0.92
+    transform: Scale { origin.x: menu.pivot.x; origin.y: menu.pivot.y; xScale: menu.zoom; yScale: menu.zoom }
+    enabled: shown
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 180 } }
-    Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.1, 1, 1] } }
+    Behavior on opacity { NumberAnimation { duration: menu.shown ? 125 : 105 } }
+    Behavior on zoom { NumberAnimation { duration: menu.shown ? 280 : 150; easing.type: menu.shown ? Easing.OutBack : Easing.OutQuad; easing.overshoot: 0.55 } }
 
     Shadow { shapeW: menu.width; shapeH: menu.height; radius: menu.radius; blur: 50; dy: 24; strength: 0.4 }
-    Glass {
+    // Capture only the covered area. The submenu's source includes the parent menu.
+    ShaderEffectSource {
+        id: underlay
+        readonly property int bleed: 36
+        sourceItem: menu.visible ? menu.sceneSource : null
+        readonly property real cropX: Math.min(0, menu.pivot.x) - bleed
+        readonly property real cropY: Math.min(0, menu.pivot.y) - bleed
+        sourceRect: Qt.rect(menu.x + cropX, menu.y + cropY,
+                            Math.max(menu.width, menu.pivot.x) + bleed - cropX,
+                            Math.max(menu.height, menu.pivot.y) + bleed - cropY)
+        textureSize: Qt.size(Math.ceil(sourceRect.width / 5), Math.ceil(sourceRect.height / 5))
+        visible: false; live: true; smooth: true
+    }
+    ShaderEffect {
         anchors.fill: parent
-        screenX: menu.x
-        screenY: menu.y
-        sharpA: menu.backdrop ? menu.backdrop.back.sharp : null
-        frostA: menu.backdrop ? menu.backdrop.back.frost : null
-        sharpB: menu.backdrop ? menu.backdrop.front.sharp : null
-        frostB: menu.backdrop ? menu.backdrop.front.frost : null
-        fade: menu.backdrop ? menu.backdrop.mix : 1
-        radius: menu.radius
-        edge: 24
-        liquid: 1
-        frosted: 1
-        dark: 0.35
+        property variant source: underlay
+        property size panel: Qt.size(width, height)
+        property real corner: menu.radius
+        property point pivot: menu.pivot
+        property real zoom: menu.zoom
+        property point captureOffset: Qt.point(underlay.cropX, underlay.cropY)
+        property size captureSize: Qt.size(underlay.sourceRect.width, underlay.sourceRect.height)
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D source;
+            uniform lowp float qt_Opacity;
+            uniform highp vec2 panel;
+            uniform highp vec2 pivot;
+            uniform highp float corner;
+            uniform highp float zoom;
+            uniform highp vec2 captureOffset;
+            uniform highp vec2 captureSize;
+            void main() {
+                highp vec2 p = qt_TexCoord0 * panel;
+                highp vec2 q = abs(p - panel * 0.5) - (panel * 0.5 - corner);
+                highp float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+                highp float alpha = clamp(0.5 - d, 0.0, 1.0) * qt_Opacity;
+                if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }
+                highp vec2 pos = pivot + zoom * (p - pivot);
+                highp float bevel = smoothstep(-15.0, 0.0, d);
+                highp vec2 normal = normalize(p - panel * 0.5 + vec2(0.001));
+                highp vec2 uv = (pos - captureOffset - 8.0 * bevel * normal) / captureSize;
+                highp vec2 stepUV = vec2(6.0) / captureSize;
+                lowp vec3 color = vec3(0.0);
+                for (int x = -2; x <= 2; ++x)
+                    for (int y = -2; y <= 2; ++y) {
+                        highp vec2 tap = vec2(float(x), float(y));
+                        highp vec2 weight = (3.0 - abs(tap)) / 9.0;
+                        color += texture2D(source, uv + tap * stepUV).rgb * weight.x * weight.y;
+                    }
+                color = mix(color, vec3(0.10,0.11,0.13), 0.46);
+                color += vec3(0.11 * smoothstep(-2.0, 0.0, d) * (1.0 - 0.45 * normal.y));
+                gl_FragColor = vec4(color * alpha, alpha);
+            }"
     }
 
     Column {
