@@ -11,7 +11,6 @@ Item {
     property variant frost
     // { title, rows: [{ label, value, page, glyph, image, color, note }] }
     property var page: ({ title: '', rows: [] })
-    property string parentTitle: ''
     property int index: 0
     readonly property var row: page.rows[index] || ({})
     readonly property var rowOffsets: {
@@ -95,18 +94,12 @@ Item {
 
     // ---- Right: title and rows ----
     Text {
-        visible: !!view.parentTitle
-        x: 860; y: 37; width: 900
-        text: view.parentTitle; elide: Text.ElideRight
-        color: '#adb9c4'; font.family: Style.font; font.pixelSize: 23; font.weight: Font.Medium
-    }
-    Text {
-        x: 860; y: view.parentTitle ? 73 : 54; width: 900
+        x: 860; y: 54; width: 900
         elide: Text.ElideRight
         text: view.page.title
         font.family: Style.font
         font.weight: Font.Bold
-        font.pixelSize: view.parentTitle ? 46 : 56
+        font.pixelSize: 56
         color: '#f0f2f5'
     }
     Item {
@@ -125,8 +118,8 @@ Item {
                     visible: !!heading
                     x: 48; y: (view.rowOffsets[index] || 0) - 46
                     text: heading.toUpperCase()
-                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 26
-                    color: '#a2a4a9'
+                    font.family: Style.font; font.weight: Font.DemiBold; font.pixelSize: 28
+                    color: '#626262'
                 }
             }
             Repeater {
