@@ -14,7 +14,7 @@ Window {
     readonly property real windowedWidth: Math.min(targetWidth, Screen.desktopAvailableWidth - 32, (Screen.desktopAvailableHeight - 72) * 16 / 9)
     width: snapshot ? windowedWidth : 960
     height: snapshot ? windowedWidth * 9 / 16 : 540
-    visibility: snapshot && !scripted ? Window.FullScreen : Window.Windowed
+    visibility: snapshot && !scripted && Qt.application.arguments.indexOf('--windowed') < 0 ? Window.FullScreen : Window.Windowed
     color: 'black'
     title: 'ATLauncher - Local Preview'
     readonly property var snapshot: typeof tvSnapshot === 'undefined' ? null : tvSnapshot
