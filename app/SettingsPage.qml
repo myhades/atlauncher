@@ -58,7 +58,9 @@ Item {
     }
     Text {
         readonly property bool chineseTitle: /[\u3400-\u9fff]/.test(text)
-        x: panel.listLeft; y: chineseTitle ? 59 : 56; width: panel.listWidth
+        anchors.horizontalCenter: panel.horizontalCenter
+        horizontalAlignment: Text.AlignHCenter
+        y: chineseTitle ? 59 : 56; width: panel.width - 160
         opacity: panel.arrival ? panel.host.titleMix : 1 - panel.host.titleMix
         elide: Text.ElideRight
         text: panel.page.title
