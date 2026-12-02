@@ -11,7 +11,8 @@ Loader {
     property real focusX: 0.5   // Normalized horizontal center of the destination.
     property double lastFocus: 0
     property bool foreground: true
-    property bool silent: !foreground
+    property bool clicksEnabled: true
+    readonly property bool silent: !foreground || !clicksEnabled
     property var previous: null
     readonly property var player: typeof previewNavigationSounds !== 'undefined' ? previewNavigationSounds : item
     active: typeof previewNavigationSounds === 'undefined'
@@ -20,10 +21,10 @@ Loader {
     // foreground app (which might be switching the TV to a movie audio format).
     Timer {
         interval: 1200
-        running: !feedback.foreground
+        running: feedback.silent
         onTriggered: if (feedback.player) feedback.player.setAudible(false)
     }
-    onForegroundChanged: if (foreground && player) player.setAudible(true)
+    onSilentChanged: if (!silent && player) player.setAudible(true)
     onLoaded: item.directory = Qt.binding(function () { return feedback.directory; })
     onRouteChanged: Qt.callLater(settle)
     onMenuDepthChanged: Qt.callLater(settle)

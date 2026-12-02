@@ -100,6 +100,7 @@ Item {
     NavigationFeedback {
         id: navigationFeedback
         directory: home.soundDirectory
+        clicksEnabled: home.prefs.navigationClicks !== false
         foreground: !!home.Window.window && home.Window.window.active
         readonly property bool inFolder: home.folderGrid.shown
         readonly property bool onWall: home.mode === 'shelf' && home.style === 'row'
@@ -931,6 +932,8 @@ Item {
             }) };
         }
         if (id === 'top') return { title: Ui.text('Settings'), rows: [
+            { label: Ui.text('Profiles and Accounts'), page: 'accounts' },
+            { label: Ui.text('Video and Audio'), page: 'av' },
             { label: Ui.text('General'), page: 'preferences' },
             { label: Ui.text('Apps'), page: 'apps', glyph: 'apps', note: Ui.text('Show or hide apps on the Home Screen, and rearrange them.') },
             { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') }
@@ -938,6 +941,11 @@ Item {
             { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources', note: Ui.text('Rename inputs and choose when they appear on the Home Screen.') },
             { label: Ui.text('System'), page: 'system', glyph: 'system' }
         ] : []) };
+        if (id === 'accounts') return { title: Ui.text('Profiles and Accounts'), rows: [] };
+        if (id === 'av') return { title: Ui.text('Video and Audio'), rows: [
+            { label: Ui.text('Navigation Clicks'), value: Ui.text(prefs.navigationClicks === false ? 'Off' : 'On'),
+              act: function () { setPref('navigationClicks', prefs.navigationClicks === false); refreshSettings(); } }
+        ] };
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },
             { label: Ui.text('Appearance'), page: 'look', note: Ui.text('How the Dock and app icons look.') },
