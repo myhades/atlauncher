@@ -1,44 +1,32 @@
 import QtQuick 2.9
-import "ShelfMotion.js" as Motion
+import "."
 
-ShaderEffect {
+PagerGlass {
     width: 54; height: 21
     property var background
-    property real sceneY: 0
-    property variant frostA: background.back.frost
-    property variant frostB: background.front.frost
-    property real shiftA: background.back.pictureShift
-    property real shiftB: background.front.pictureShift
-    property real lightA: background.back.brightness
-    property real lightB: background.front.brightness
-    property real fade: background.mix
-    property real direction: background.pageDirection
-    property real edge: background.pageEdge
-    fragmentShader: "
-        varying highp vec2 qt_TexCoord0;
-        uniform sampler2D frostA;
-        uniform sampler2D frostB;
-        uniform highp float sceneY;
-        uniform highp float shiftA;
-        uniform highp float shiftB;
-        uniform highp float direction;
-        uniform highp float edge;
-        uniform lowp float fade;
-        uniform lowp float lightA;
-        uniform lowp float lightB;
-        uniform lowp float qt_Opacity;
-        " + Motion.sampling + "
-        void main() {
-            highp vec2 p = qt_TexCoord0 * vec2(54.0, 21.0);
-            highp vec2 uv = (vec2(933.0, sceneY) + p) / vec2(1920.0, 1080.0);
-            lowp vec3 a = texture2D(frostA, shelfUV(uv, shiftA)).rgb * lightA;
-            lowp vec3 b = texture2D(frostB, shelfUV(uv, shiftB)).rgb * lightB;
-            lowp vec3 art = mix(a, b, shelfBlend(uv.x, fade, edge, direction));
-            lowp vec3 tint = mix(vec3(0.53), art, 0.22);
-            highp vec2 v = vec2(abs(p.x - 27.0), p.y - 5.0);
-            highp vec2 arm = vec2(24.0, 9.0);
-            highp float dist = length(v - arm * clamp(dot(v,arm) / dot(arm,arm), 0.0, 1.0));
-            lowp float alpha = 0.65 * qt_Opacity * clamp(3.5 - dist, 0.0, 1.0);
-            gl_FragColor = vec4(tint, 1.0) * alpha;
-        }"
+    backdrop: background
+    dark: 0.43
+    radius: 0
+    opacity: 0.65
+
+    // Shade the same glass as the pager first, then cut the chevron out of that result.
+    layer.enabled: true
+    layer.effect: ShaderEffect {
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D source;
+            uniform lowp float qt_Opacity;
+            void main() {
+                lowp vec3 glass = texture2D(source, qt_TexCoord0).rgb;
+                lowp float peak = max(glass.r, max(glass.g, glass.b));
+                lowp float chroma = peak - min(glass.r, min(glass.g, glass.b));
+                lowp float lift = max(0.0, 0.40 - peak) * (1.0 - smoothstep(0.025, 0.18, chroma));
+                highp vec2 p = qt_TexCoord0 * vec2(54.0, 21.0);
+                highp vec2 v = vec2(abs(p.x - 27.0), p.y - 5.0);
+                highp vec2 arm = vec2(24.0, 9.0);
+                highp float dist = length(v - arm * clamp(dot(v,arm) / dot(arm,arm), 0.0, 1.0));
+                lowp float alpha = qt_Opacity * clamp(3.5 - dist, 0.0, 1.0);
+                gl_FragColor = vec4(glass + vec3(lift), 1.0) * alpha;
+            }"
+    }
 }

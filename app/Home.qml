@@ -1653,7 +1653,8 @@ Item {
             ShelfHintArrow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 background: backdrop
-                sceneY: shelfHint.y + y
+                screenX: shelfHint.x + x
+                screenY: shelfHint.y + y
             }
             Text {
                 visible: shelfHint.full
