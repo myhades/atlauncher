@@ -49,7 +49,9 @@ function refresh(key, apps, done, options) {
                     getJSON(API + '/tv/' + s.id + '?api_key=' + key + '&language=' + language +
                         '&append_to_response=images&include_image_language=' + encodeURIComponent(logoLanguage + ',en,null'), function (detail) {
                         if (detail) {
-                            items[i].genre = (detail.genres || []).map(function (g) { return g.name; }).slice(0, 2).join(' / ');
+                            var genres = (detail.genres || []).slice(0, 2);
+                            items[i].genre = genres.map(function (g) { return g.name; }).join(' / ');
+                            items[i].genreIds = genres.map(function (g) { return g.id; });
                             items[i].episodeMinutes = (detail.episode_run_time || [])[0] || 0;
                         }
                         var logos = (detail && detail.images && detail.images.logos) || [];

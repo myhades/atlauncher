@@ -11,6 +11,9 @@ for (const [tag, expected] of Object.entries({
     'zh-HK': 'zh-Hant', 'zh_MO': 'zh-Hant', 'zh-CN': 'zh-Hans', 'en-US': 'en', 'fr-FR': 'en'
 })) assert.equal(messages.resolve('auto', tag), expected);
 assert.equal(messages.resolve('de', 'zh-CN'), 'de');
+assert.equal(messages.genres('zh-Hant', 'Science Fiction / Adventure'), '科幻 / 冒險');
+assert.equal(messages.genres('de', '科幻 / Guest category', [878, 999]), 'Science-Fiction / Guest category');
+assert.equal(messages.genres('zh-Hans', '', [12]), '冒险');
 assert.equal(messages.format('zh-Hans', 'Delete “%1”?', 'Settings %2'), '要删除“Settings %2”吗？');
 assert.equal(messages.format('en', 'Folder'), 'Folder');
 const warning = 'Deleting this app will also delete its data.';

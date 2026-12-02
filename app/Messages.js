@@ -157,6 +157,40 @@ var entries = {
 }
 var languages = ['de', 'zh-Hans', 'zh-Hant']
 
+// Provider IDs survive changes of interface language. Older caches and custom shelves can contain names alone.
+var filmGenres = {
+    28: ['Action', 'Action', '动作', '動作'], 12: ['Adventure', 'Abenteuer', '冒险', '冒險'],
+    16: ['Animation', 'Animation', '动画', '動畫'], 35: ['Comedy', 'Komödie', '喜剧', '喜劇'],
+    80: ['Crime', 'Krimi', '犯罪', '犯罪'], 99: ['Documentary', 'Dokumentarfilm', '纪录片', '紀錄片'],
+    18: ['Drama', 'Drama', '剧情', '劇情'], 10751: ['Family', 'Familie', '家庭', '家庭'],
+    14: ['Fantasy', 'Fantasy', '奇幻', '奇幻'], 36: ['History', 'Historie', '历史', '歷史'],
+    27: ['Horror', 'Horror', '恐怖', '恐怖'], 10402: ['Music', 'Musik', '音乐', '音樂'],
+    9648: ['Mystery', 'Mystery', '悬疑', '懸疑'], 10749: ['Romance', 'Liebesfilm', '爱情', '愛情'],
+    878: ['Science Fiction', 'Science-Fiction', '科幻', '科幻'], 10770: ['TV Movie', 'Fernsehfilm', '电视电影', '電視電影'],
+    53: ['Thriller', 'Thriller', '惊悚', '驚悚'], 10752: ['War', 'Kriegsfilm', '战争', '戰爭'],
+    37: ['Western', 'Western', '西部', '西部'], 10759: ['Action & Adventure', 'Action & Abenteuer', '动作冒险', '動作冒險'],
+    10762: ['Kids', 'Kinder', '儿童', '兒童'], 10763: ['News', 'Nachrichten', '新闻', '新聞'],
+    10764: ['Reality', 'Reality-TV', '真人秀', '真人秀'], 10765: ['Sci-Fi & Fantasy', 'Science-Fiction & Fantasy', '科幻奇幻', '科幻奇幻'],
+    10766: ['Soap', 'Seifenoper', '肥皂剧', '肥皂劇'], 10767: ['Talk', 'Talkshow', '脱口秀', '脫口秀'],
+    10768: ['War & Politics', 'Krieg & Politik', '战争与政治', '戰爭與政治']
+};
+var genresByName = {};
+Object.keys(filmGenres).forEach(function (id) {
+    filmGenres[id].forEach(function (name) { genresByName[name.toLowerCase()] = filmGenres[id]; });
+});
+function genres(language, names, ids) {
+    var parts = names ? String(names).split(/\s*\/\s*/) : [];
+    var count = Math.max(parts.length, ids ? ids.length : 0);
+    var result = [], column = languages.indexOf(language) + 1;
+    for (var i = 0; i < count; i++) {
+        var name = (parts[i] || '').trim(), key = name.toLowerCase();
+        var row = ids && Object.prototype.hasOwnProperty.call(filmGenres, ids[i]) ? filmGenres[ids[i]] :
+                  Object.prototype.hasOwnProperty.call(genresByName, key) ? genresByName[key] : null;
+        if (row || name) result.push(row ? row[column] : name);
+    }
+    return result.join(' / ');
+}
+
 function resolve(preference, tvLanguage) {
     var tag = String(preference && preference !== 'auto' ? preference : tvLanguage || '').replace(/_/g, '-').toLowerCase();
     if (/^de(?:-|$)/.test(tag)) return 'de';

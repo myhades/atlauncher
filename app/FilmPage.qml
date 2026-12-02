@@ -62,7 +62,7 @@ PosterViewport {
                     model: {
                         var f = page.film;
                         if (!f) return [];
-                        var fields = [f.genre, f.year];
+                        var fields = [Ui.genres(f.genre, f.genreIds), f.year];
                         if (f.runtime >= 60) {
                             var hours = Math.floor(f.runtime / 60), minutes = f.runtime % 60;
                             fields.push(minutes ? Ui.text('%1hr %2min', hours, minutes) : Ui.text('%1hr', hours));
