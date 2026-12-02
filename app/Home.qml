@@ -1754,10 +1754,10 @@ Item {
         // ---- Dock glass (moves with the Dock row) ----
         Shadow {
             x: dockGlass.x - blur
-            y: dockGlass.y - blur + 16
+            y: dockGlass.y - blur + dy
             shapeW: dockGlass.width; shapeH: dockGlass.height
             radius: dockGlass.radius; rightRadius: dockGlass.rightRadius
-            blur: 36; dy: 0; strength: 0.26
+            blur: 44; dy: 4; strength: 0.055
             visible: home.liquidGlass
         }
         Glass {
