@@ -46,6 +46,10 @@ clicks().act();assert.equal(c.prefs.navigationClicks,false);assert.equal(clicks(
 clicks().act();assert.equal(c.prefs.navigationClicks,true);assert.equal(clicks().value,'On');
 assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look']);
 const general=c.pageFor('preferences').rows;
+const style=general.find(row=>row.label==='Settings Style');
+assert.equal(style.note,'Choose what the settings style opens.');
+const holdHint='Press and hold the Settings app to open Launcher Settings.';
+assert.deepEqual(Array.from(c.choicePage(style).rows, row=>row.note),[holdHint,holdHint,'']);
 assert(!general.some(r=>r.label==='Profile Initial'));
 assert.equal(general[1].note,'Change the appearance of backgrounds and menus.');
 assert.equal(general[2].group,'Language & Region');assert.equal(general[2].label,'Language');assert.equal(general[3].label,'Region');

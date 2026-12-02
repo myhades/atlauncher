@@ -961,10 +961,12 @@ Item {
               choose: function (code) { setPref('tmdbRegion', code); applyLocale(); } },
             { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
               act: function () { setPref('clockMode', Locale.use12Hour(prefs, tvTimeFormat) ? '24' : '12'); clock.update(); refreshSettings(); } },
-            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
-              note: prefs.settingsDestination === 'Launcher Settings' ? Ui.text('Open launcher settings with a single press.') :
-                    Ui.text('Hold the Settings tile and choose Launcher Settings to return here.'),
+            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Style'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
+              note: Ui.text('Choose what the settings style opens.'),
               choices: ['System Settings', 'Quick Settings', 'Launcher Settings'], current: prefs.settingsDestination || 'System Settings',
+              choiceNote: function (v) {
+                  return v === 'System Settings' || v === 'Quick Settings' ? Ui.text('Press and hold the Settings app to open Launcher Settings.') : '';
+              },
               choose: function (v) { setPref('settingsDestination', v); } }
         ] };
         if (id === 'about') return { title: Ui.text('About'), rows: [
@@ -1106,6 +1108,7 @@ Item {
     function choicePage(owner) {
         return { title: owner.label, illustration: owner.illustration, twoLineRows: !!owner.formatDetail, rows: owner.choices.map(function (v) {
             return { label: owner.format ? owner.format(v) : Ui.text(String(v)),
+                     note: owner.choiceNote ? owner.choiceNote(v) : '',
                      detail: owner.formatDetail ? owner.formatDetail(v) : '', checked: v === owner.current,
                      pick: function () { owner.choose(v); } };
         }) };
