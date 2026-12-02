@@ -76,7 +76,7 @@ var entries = {
     "Built-in": ["Integriert", "内置", "內建"],
     "Light": ["Hell", "浅色", "淺色"],
     "Dark": ["Dunkel", "深色", "深色"],
-    "Choose Light or Dark. Automatic uses Light during the day and Dark at night.": ["Wähle Hell oder Dunkel. Automatisch verwendet tagsüber die helle und nachts die dunkle Darstellung.", "选择浅色或深色外观。选取“自动”后，白天使用浅色，夜间使用深色。", "選擇淺色或深色外觀。選取「自動」後，白天使用淺色，夜間使用深色。"],
+    "Select Light or Dark to change the appearance of backgrounds and menus. Select Automatic to change the appearance to Dark at night, and Light during the day.": ["Wähle „Hell“ oder „Dunkel“, um das Erscheinungsbild für Hintergründe und Menüs zu ändern. Wähle „Automatisch“, um nachts „Dunkel“ und tagsüber „Hell“ zu verwenden.", "选择“浅色”或“深色”来更改背景和菜单的外观。选择“自动”以在夜间将外观更改为“深色”，白天更改为“浅色”。", "選擇淺色或深色可更改背景和選單的外觀。選擇「自動」將外觀在夜間轉為深色，白天轉為淺色。"],
     "Open System Settings": ["Systemeinstellungen öffnen", "打开系统设置", "開啟系統設定"],
     "Open System Home": ["Systemstartseite öffnen", "打开系统主页", "開啟系統主畫面"],
     "App Store Icon": ["App-Store-Symbol", "App Store 图标", "App Store 圖示"],
@@ -206,6 +206,7 @@ function chineseRegion(tvLanguage, country) {
     return match ? match[1].toUpperCase() : country;
 }
 var taiwan = {
+    'Select Light or Dark to change the appearance of backgrounds and menus. Select Automatic to change the appearance to Dark at night, and Light during the day.': '選取「淺色」或「深色」來更改背景和選單外觀。選取「自動」來在夜間將外觀更改為「深色」，並在日間更改為「淺色」。',
     'Deleting this app will also delete its data.': '刪除此App也會刪除其資料。',
     'Change the appearance of backgrounds and menus.': '更改背景和選單外觀。'
 };

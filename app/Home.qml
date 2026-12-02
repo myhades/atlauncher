@@ -948,7 +948,7 @@ Item {
             { label: Ui.text('Appearance'), value: Ui.text(prefs.appearance || 'Automatic'),
               note: Ui.text('Change the appearance of backgrounds and menus.'),
               choices: ['Automatic', 'Light', 'Dark'], current: prefs.appearance || 'Automatic',
-              choiceNote: function () { return Ui.text('Choose Light or Dark. Automatic uses Light during the day and Dark at night.'); },
+              choiceNote: function () { return Ui.text('Select Light or Dark to change the appearance of backgrounds and menus. Select Automatic to change the appearance to Dark at night, and Light during the day.'); },
               choose: function (v) { setPref('appearance', v); } },
             { group: Ui.text('Language & Region'), label: Ui.text('Language'), value: Ui.localizedLanguageName(Ui.language),
               illustration: 'globe', choices: Messages.languageChoices(Ui.language),

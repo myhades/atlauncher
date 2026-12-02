@@ -193,7 +193,8 @@ Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour
 The clock shows the profile avatar alongside the time.
 
 Under **General → Appearance**, choose **Light**, **Dark**, or **Automatic** for launcher settings.
-Automatic uses Light from 07:00 until 19:00 on the device clock and Dark overnight.
+ATLauncher currently approximates daytime with a fixed 07:00–19:00 interval on the device clock.
+Apple TV uses location and time zone to determine local sunrise and sunset for Automatic appearance.
 
 Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 
