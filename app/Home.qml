@@ -1607,6 +1607,7 @@ Item {
                 }
             ]
             Glass {
+                id: statusGlass
                 anchors.fill: parent
                 sampleScale: status.scale
                 screenX: status.x + status.width * (1 - sampleScale)
@@ -1616,13 +1617,21 @@ Item {
                 shiftA: backdrop.back.pictureShift; shiftB: backdrop.front.pictureShift
                 pageDirection: backdrop.pageDirection; pageEdge: backdrop.pageEdge
                 fade: backdrop.mix
-                radius: 30; edge: 18; liquid: 0
+                radius: height / 2; edge: 18
+                band: 0.26 * radius; bend: 0.72 * radius
+                liquid: home.liquidGlass ? 1 : 0
+                rimSource: pillSample
                 frosted: Math.max(backdrop.frostLevel, home.gridFrost)
                 dark: 0.18
+                bodyTint: Qt.rgba(0.46, 0.46, 0.48, 0.21)
             }
-            Rectangle {
-                anchors.fill: parent; radius: height / 2
-                color: Qt.rgba(0.46, 0.46, 0.48, 0.21)
+            ShaderEffectSource {
+                id: pillSample
+                visible: false; smooth: true
+                sourceItem: status.visible && home.liquidGlass ? shelfBackground : null
+                sourceRect: Qt.rect(statusGlass.screenX, statusGlass.screenY,
+                                    status.width * status.scale, status.height * status.scale)
+                textureSize: Qt.size(Math.ceil(status.width), Math.ceil(status.height))
             }
             Row {
                 id: statusRow

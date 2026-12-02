@@ -32,6 +32,11 @@ ShaderEffect {
     property real edge: 36
     property real liquid: 1
     property real bodyFrost: 0.55
+    property color bodyTint: 'transparent'
+    // Optional crop of the composited shelf in the glass's own bounds.
+    property Item rimSource
+    readonly property variant rimTexture: rimSource || sharpB
+    readonly property bool hasRimSource: !!rimSource
     property bool showRim: true
     property real frosted: 0
     property real dark: 0
@@ -61,6 +66,9 @@ ShaderEffect {
         uniform highp float edge;
         uniform lowp float liquid;
         uniform lowp float bodyFrost;
+        uniform lowp vec4 bodyTint;
+        uniform sampler2D rimTexture;
+        uniform bool hasRimSource;
         uniform bool showRim;
         uniform lowp float frosted;
         uniform lowp float dark;
@@ -116,8 +124,11 @@ ShaderEffect {
             // The art's own colour, from the frost at the glass centre (the web version's average-colour tint).
             col = mix(col, frostAt(center), 0.14);
             col = mix(col, vec3(0.0), dark);
+            col = col * (1.0 - bodyTint.a) + bodyTint.rgb;
 
             if (showRim && liquid > 0.5) {
+                if (hasRimSource && d < glassLipDepth)
+                    transmitted = texture2D(rimTexture, clamp((ray - origin) / (px * sampleScale), 0.0, 1.0)).rgb;
                 col = glassRim(col, transmitted * (1.0 - dark), n, d, 0.0);
             } else if (showRim) {
                 highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
