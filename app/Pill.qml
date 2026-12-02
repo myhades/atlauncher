@@ -1,61 +1,76 @@
 import QtQuick 2.9
-import "."
 
-// A tvOS button: translucent at rest; focused, white with dark text, scaled 1.08 on a soft shadow.
 Item {
     id: pill
     property string label: ''
     property bool playIcon: false
     property bool focused: false
     property bool pressed: false
-    width: row.width + 92
-    height: 74
+    property variant backdrop
+    property real backdropY: 0
 
-
-    scale: pressed ? 1.035 : focused ? 1.08 : 1
-    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
-
-    Shadow {
-        shapeW: pill.width; shapeH: pill.height; radius: pill.height / 2; blur: 32; dy: 16; strength: 0.35
-        opacity: pill.focused ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+    // Incoming focus rises quickly. The departing button takes longer to settle into its dark material.
+    readonly property real highlight: response.value
+    FilmControlFade {
+        id: response
+        active: pill.focused; spring: true
+        riseMs: 120; fallMs: 510
     }
-    Rectangle {
-        anchors.fill: parent
-        radius: height / 2
-        antialiasing: true
-        color: pill.focused ? 'white' : Qt.rgba(1, 1, 1, 0.22)
-        Behavior on color { ColorAnimation { duration: 180 } }
+    property real pressScale: pressed ? 0.98 : 1
+    Behavior on pressScale { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
+    scale: pressScale
+
+    ShaderEffect {
+        anchors.centerIn: parent
+        width: pill.width + 16 * pill.highlight; height: pill.height + 8 * pill.highlight
+        property variant background: pill.backdrop
+        property size plateSize: Qt.size(width, height)
+        property point cropOrigin: Qt.point(64 + x, 64 + pill.backdropY + y)
+        property real emphasis: pill.highlight
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D background;
+            uniform highp vec2 plateSize;
+            uniform highp vec2 cropOrigin;
+            uniform lowp float emphasis;
+            uniform lowp float qt_Opacity;
+            void main() {
+                highp vec2 point = qt_TexCoord0 * plateSize;
+                highp float r = plateSize.y * 0.5;
+                highp vec2 d = abs(point - plateSize * 0.5) - vec2(plateSize.x * 0.5 - r, 0.0);
+                highp float coverage = clamp(r + 0.5 - length(max(d, 0.0)), 0.0, 1.0);
+                highp vec2 crop = cropOrigin + point;
+                lowp vec3 frost = texture2D(background, crop / vec2(512.0, 308.0)).rgb;
+                lowp float transmission = clamp(0.55 - (crop.y - 64.0) * 0.0013, 0.0, 1.0);
+                lowp vec3 base = frost * transmission;
+                lowp vec3 color = mix(base * 0.44, mix(base, vec3(1.0), 0.9), emphasis);
+                gl_FragColor = vec4(color, 1.0) * (coverage * qt_Opacity);
+            }"
     }
+
     Row {
-        id: row
         anchors.centerIn: parent
         spacing: 12
+        scale: 1 + 0.04 * pill.highlight
         Canvas {
             visible: pill.playIcon
-            width: 28
-            height: 30
+            width: 28; height: 30
             anchors.verticalCenter: parent.verticalCenter
-            property color fill: label.color
+            property color fill: caption.color
             onFillChanged: requestPaint()
             onPaint: {
                 var ctx = getContext('2d');
-                ctx.reset();
-                ctx.fillStyle = fill;
-                ctx.beginPath();
-                ctx.moveTo(3, 2); ctx.lineTo(3, 28); ctx.lineTo(26, 15); ctx.closePath();
-                ctx.fill();
+                ctx.reset(); ctx.fillStyle = fill;
+                ctx.beginPath(); ctx.moveTo(3, 2); ctx.lineTo(3, 28); ctx.lineTo(26, 15);
+                ctx.closePath(); ctx.fill();
             }
         }
         Text {
-            id: label
+            id: caption
             text: pill.label
             font.family: Style.face(text)
-            font.weight: Font.DemiBold
-            font.pixelSize: 29
-            color: pill.focused ? 'black' : 'white'
-            Behavior on color { ColorAnimation { duration: 180 } }
+            font.weight: Font.DemiBold; font.pixelSize: 29
+            color: Qt.rgba(1 - pill.highlight, 1 - pill.highlight, 1 - pill.highlight, 1)
         }
     }
 }

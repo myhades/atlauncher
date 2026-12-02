@@ -97,6 +97,7 @@ Item {
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     property bool filmDetails: false
+    readonly property bool filmTurning: backdrop.turning
     property real filmDetailOpacity: filmDetails ? 1 : 0
     Behavior on filmDetailOpacity { NumberAnimation { duration: 230; easing.type: Easing.OutQuad } }
     onCarouselFullChanged: if (!carouselFull) { filmDetails = false; pagerIdle.stop(); }
@@ -517,6 +518,7 @@ Item {
         if (!app || app.gap) return;
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
         if (carouselFull) {
+            if (filmTurning) return;
             pagerIdle.arm();
             if (!filmDetails) { filmDetails = true; pill = 0; return; }
         }
@@ -569,6 +571,7 @@ Item {
             } else if (filmDetails && back) {
                 filmDetails = false; pill = 0; pagerIdle.arm();
             } else if (filmDetails && (key === Qt.Key_Up || key === Qt.Key_Down)) {
+                if (filmTurning) return true;
                 pill = key === Qt.Key_Up ? 0 : 1; pagerIdle.arm();
             } else if (key === Qt.Key_Down || back) {
                 setMode('home'); render();
@@ -1466,12 +1469,15 @@ Item {
         ShelfScrim { visible: !backdrop.wallDissolve && !home.carouselFull; opacity: homeLayer.scrimAmount }
         Rectangle {
             anchors.bottom: parent.bottom
-            width: parent.width; height: 430
+            width: parent.width; height: 590
             opacity: home.filmDetailOpacity
             visible: opacity > 0
             gradient: Gradient {
                 GradientStop { position: 0; color: 'transparent' }
-                GradientStop { position: 1; color: '#b8000000' }
+                GradientStop { position: 0.06; color: '#09000000' }
+                GradientStop { position: 0.61; color: '#7e000000' }
+                GradientStop { position: 0.81; color: '#a4000000' }
+                GradientStop { position: 1; color: '#c0000000' }
             }
         }
 

@@ -29,13 +29,17 @@ c.launch({id: 'settings'});
 assert.equal(launched.local, true);
 
 Object.assign(c, {mode: 'shelf', style: 'carousel', apps: [{id: 'netflix'}],
-    shelfApp: 0, pill: 0, carouselFull: true, filmDetails: false, pagerIdle: {arm() {}},
+    shelfApp: 0, pill: 0, carouselFull: true, filmTurning: false, filmDetails: false, pagerIdle: {arm() {}},
     pressTarget: '', pressTimer: {restart() {}}});
 vm.runInContext(fn('press'), c);
 c.shownScene = {appId: 'amazon', item: {name: 'Old title'}};
 c.press();
 assert.equal(c.pressTarget, '');
 c.shownScene = {appId: 'netflix', item: {name: 'Visible title'}};
+c.filmTurning = true;
+c.press();
+assert.equal(c.filmDetails, false);
+c.filmTurning = false;
 c.press();
 assert.equal(c.filmDetails, true);
 assert.equal(c.pressTimer.app, undefined);

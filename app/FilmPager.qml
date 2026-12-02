@@ -23,21 +23,26 @@ Item {
         onTriggered: pager.current = pager.centerIndex
     }
     signal navigate(int step)
-    opacity: onScreen && count > 1 ? 1 : 0
-    visible: opacity > 0
     enabled: onScreen && count > 1
-    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
+    visible: enabled || capsule.opacity > 0
 
     Repeater {
         model: [-1, 1]
         PagerGlass {
+            id: arrow
             backdrop: pager.background
-            visible: pager.current >= 0 && (modelData < 0 ? pager.current > 0 : pager.current < pager.count - 1)
+            readonly property bool available: pager.current >= 0 && (modelData < 0 ? pager.current > 0 : pager.current < pager.count - 1)
+            opacity: arrowFade.value
+            enabled: pager.enabled && available
+            visible: opacity > 0
+            FilmControlFade { id: arrowFade; active: pager.enabled && arrow.available }
             width: 80; height: 80
             x: modelData < 0 ? 90 : pager.width - 90 - width
             anchors.verticalCenter: parent.verticalCenter
             Canvas {
                 anchors.centerIn: parent; width: 28; height: 38
+                anchors.horizontalCenterOffset: 2 * modelData
+                anchors.verticalCenterOffset: 1
                 rotation: modelData < 0 ? 180 : 0
                 onPaint: {
                     var c = getContext('2d'); c.clearRect(0,0,width,height);
@@ -50,6 +55,9 @@ Item {
     }
     PagerGlass {
         id: capsule
+        opacity: dotsFade.value
+        visible: opacity > 0
+        FilmControlFade { id: dotsFade; active: pager.enabled }
         backdrop: pager.background
         width: dots.width + 32; height: 36
         anchors.horizontalCenter: parent.horizontalCenter

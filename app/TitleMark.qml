@@ -11,6 +11,7 @@ Item {
     property bool twoLines: false
     readonly property string logo: scene && scene.logo ? scene.logo : ''
     readonly property int decodeW: 700
+    readonly property real inkHeight: img.status === Image.Ready ? img.height : fallback.paintedHeight
 
     // Read the final mip level once per fragment from a tiny copy of the title.
     // Unpremultiplying its average colour keeps thin white lettering and solid white logos equally legible.
@@ -53,6 +54,7 @@ Item {
         fillMode: Image.PreserveAspectFit
     }
     Text {
+        id: fallback
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         width: mark.maxW

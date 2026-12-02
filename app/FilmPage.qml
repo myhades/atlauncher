@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import QtGraphicalEffects 1.0
 import "."
 
 PosterViewport {
@@ -19,24 +20,42 @@ PosterViewport {
     enabled: present && pictureLayer.entering
 
     TitleMark {
-        x: 90
+        // Reserve the previous-page control even while it is idle, so the title stays with the picture.
+        readonly property bool needsClearance: page.scene && page.scene.pageIndex > 0 && y + height - inkHeight < 590
+        x: 90 + (needsClearance ? 105 : 0)
         y: 500; width: 680; height: 220
         maxW: width; maxH: height; scene: page.scene
     }
     Item {
         id: summary
-        x: 90 + page.detailShift; y: 810; width: 1740; height: 180
+        x: 90 + page.detailShift; y: 816; width: 1740; height: 180
         opacity: page.homeView.filmDetailOpacity
         visible: opacity > 0
-        enabled: page.homeView.filmDetails
+        enabled: page.homeView.filmDetails && !page.homeView.filmTurning && page.pictureLayer.entering
+        // Blur a padded quarter-size crop once for both buttons. Coordinates stay relative to this poster during a turn.
+        ShaderEffectSource {
+            id: buttonCrop
+            sourceItem: summary.visible && page.present ? page.pictureLayer.sharp : null
+            sourceRect: Qt.rect(summary.x - 64, summary.y - 64, 512, 308)
+            textureSize: Qt.size(128, 77)
+            smooth: true; visible: false
+        }
+        GaussianBlur {
+            id: buttonBlur
+            width: 128; height: 77; source: buttonCrop
+            radius: 14; deviation: 5.5; samples: 29; visible: false
+        }
+        ShaderEffectSource { id: buttonTexture; sourceItem: summary.visible ? buttonBlur : null; visible: false; smooth: true }
         Column {
-            spacing: 15
+            spacing: 20
             Repeater {
                 model: [Ui.text('Play'), Ui.text('More Info')]
                 Pill {
-                    width: 370; height: 80
+                    width: 384; height: 80
+                    backdrop: buttonTexture
+                    backdropY: y
                     label: modelData; playIcon: index === 0
-                    focused: page.homeView.pill === index
+                    focused: summary.enabled && page.homeView.pill === index
                     pressed: focused && page.homeView.pressTarget === (index === 0 ? 'play' : 'info')
                     MouseArea {
                         anchors.fill: parent; hoverEnabled: page.homeView.pointerEnabled
