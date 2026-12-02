@@ -73,8 +73,8 @@ PosterViewport {
             }
             Row {
                 id: metadata
-                // Keep the format marks centered at y=988, regardless of synopsis length.
-                y: 154; height: 36
+                // Leave a gap below a four-line synopsis and reserve it for shorter ones too.
+                y: 164; height: 36
                 spacing: 18
                 Repeater {
                     model: {
