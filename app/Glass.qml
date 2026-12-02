@@ -9,7 +9,7 @@ import "GlassLighting.js" as Lighting
    at the bottom right), with light and shade fading inward from the rim across the bevel.
    frosted = 1: the body and rim are all frost, as the backdrop behind is (the grid, the sectioned shelf); in
    between while that frost fades in. liquid = 0: a plain clear edge
-   magnified 3.5% with a hairline glint, as with Liquid Glass off in Settings. All per pixel, every frame. */
+   magnified 3.5% with a hairline glint. All per pixel, every frame. */
 ShaderEffect {
     id: glass
     // Screen position of this glass (the art inside lines up with the backdrop behind it).

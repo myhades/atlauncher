@@ -190,16 +190,16 @@ Choose **Automatic** to follow the TV service country, or select a country by na
 Each picker lists the automatic option first and the effective language or country
 second. Locale changes invalidate incompatible cached recommendations.
 Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
-The avatar visibility setting is under **General → Appearance**.
+The clock shows the profile avatar alongside the time.
 
 Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 
 ## App Store icons
 
-With **Settings → Appearance → App Store Icons** on (the default), the TV looks each app up on Apple's App Store and
+With **Settings → General → Appearance → App Store Icons** on (the default), the TV looks each app up on Apple's App Store and
 uses its Apple TV icon as the tile. Icons are downloaded once by the TV into `/var/lib/atlauncher/storeicons/` (none
 are bundled) and refreshed monthly. Apps without an Apple TV version keep their own webOS icon, drawn at
-**Settings → Appearance → Icon Size** (Medium by default). Popular apps use exact App Store ids; others are matched by
+Medium size. Popular apps use exact App Store ids; others are matched by
 name, accepting only a close match.
 
 In **Settings → Apps → *app***, **App Store Icon** turns it off for that app; turning it back on downloads it again.

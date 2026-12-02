@@ -29,6 +29,7 @@ c.Ui.localizedLanguageName=tag=>c.Messages.format(c.Ui.language,({de:'German',en
 c.tvTimeFormat='HH24';c.clock={update(){}};c.onOff=v=>v?'On':'Off';
 vm.runInContext(fn('choicePage'),c);
 const pages=id=>c.pageFor(id).rows.map(r=>r.page);
+assert.deepEqual(Array.from(c.pageFor('look').rows, r => r.label), ['App Store Icons', 'Layered Artwork']);
 assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','sources','apps','system']);
 assert(c.pageFor('top').rows.every(r=>!r.note));
 assert.deepEqual(Array.from(c.pageFor('accounts').rows,r=>[r.group,r.label,!!(r.page||r.act||r.choices||r.input)]),

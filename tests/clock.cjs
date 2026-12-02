@@ -9,5 +9,5 @@ for (const [h, m, expected24, expected12] of [[0,0,'00:00','12:00 AM'],[9,5,'09:
     context.prefs.clock12h = false; assert.equal(context.formatClock(date),expected24);
     context.prefs.clock12h = true; assert.equal(context.formatClock(date),expected12);
 }
-assert(source.includes('visible: home.prefs.showAvatar !== false'));
-console.log('PASS: 12/24-hour clock including midnight, noon and leading zeros; avatar visibility binding');
+assert(!source.includes('showAvatar'));
+console.log('PASS: 12/24-hour clock including midnight, noon and leading zeros');

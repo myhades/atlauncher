@@ -26,7 +26,7 @@ Item {
     NumberAnimation { id: appear; target: tile; property: "arrival"; from: 0; to: 1; duration: 210; easing.type: Easing.OutQuad }
     property Component folderContent
     readonly property Item folderView: folderLoader.item
-    // Size of an app's own icon on its tile, in tile heights (Settings > Appearance > Icon Size).
+    // Size of an app's own icon on its tile, in tile heights.
     property real iconScale: 1.67
 
 

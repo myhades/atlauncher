@@ -80,15 +80,7 @@ Item {
     property bool tmdbAsked: false
     property bool cacheFresh: false
     property var prefs: ({})
-    property bool liquidGlass: true
-    // Settings > Appearance > Icon Size: how big an app's own icon is drawn on its tile (in tile heights).
-    readonly property var iconSizes: [{ name: 'Fill', scale: 1.67 }, { name: 'Large', scale: 1.3 }, { name: 'Medium', scale: 1.0 }, { name: 'Small', scale: 0.75 }]
-    property int iconSizeIndex: 2   // Medium
-    readonly property real iconScale: iconSizes[iconSizeIndex].scale
-    function sizeIndex(name) {
-        for (var i = 0; i < iconSizes.length; i++) if (iconSizes[i].name === name) return i;
-        return 2;   // Medium
-    }
+    readonly property real iconScale: 1.0   // Native app icons occupy one tile height (Medium).
     property var shownScene: null
     property bool pointerLive: false
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
@@ -1043,22 +1035,12 @@ Item {
         }
         if (id.indexOf('app:') === 0) return appPage(id.slice(4));
         if (id === 'look') return { title: Ui.text('Appearance'), rows: [
-            { group: Ui.text('Status Bar'), label: Ui.text('Avatar'), value: onOff(prefs.showAvatar !== false), glyph: 'user',
-              note: Ui.text('Show or hide the avatar next to the clock.'),
-              act: function () { setPref('showAvatar', prefs.showAvatar === false); refreshSettings(); } },
-            { group: Ui.text('Home Screen'), label: Ui.text('Liquid Glass Dock'), value: onOff(liquidGlass), glyph: 'look',
-              note: Ui.text('The Dock refracts the image at its edges. Turn this off for a clear edge.'),
-              act: function () { liquidGlass = !liquidGlass; setPref('liquidGlass', liquidGlass); refreshSettings(); } },
-            { label: Ui.text('App Store Icons'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
+            { group: Ui.text('Home Screen'), label: Ui.text('App Store Icons'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
               note: Ui.text('Use Apple TV or iPhone icons from the App Store. Turn this off to use the LG app icons.'),
               act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
             { label: Ui.text('Layered Artwork'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
               note: Ui.text('Use installed icon layers and brand transitions for supported apps.'),
-              act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
-            { label: Ui.text('Icon Size'), value: Ui.text(iconSizes[iconSizeIndex].name), glyph: 'apps',
-              note: Ui.text('Adjust how much of the tile the app icon fills.'),
-              choices: iconSizes.map(function (s) { return s.name; }), current: iconSizes[iconSizeIndex].name,
-              choose: function (v) { iconSizeIndex = sizeIndex(v); setPref('iconSizeName', v); } }
+              act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } }
         ] };
         return { title: Ui.text('System'), rows: [
             { label: Ui.text('Open System Settings'), act: openTvSettings },
@@ -1689,7 +1671,7 @@ Item {
             z: 1 // Above the entire moving shelf and drawer, including during the pill's exit.
             x: 1920 - 50 - width
             y: 50
-            width: Math.ceil(statusRow.implicitWidth) + (home.prefs.showAvatar !== false ? 26 : 40)
+            width: Math.ceil(statusRow.implicitWidth) + 26
             height: 60
             transformOrigin: Item.Right
             scale: 1
@@ -1725,9 +1707,8 @@ Item {
                 fade: backdrop.mix
                 radius: height / 2; edge: 18
                 band: 0.26 * radius; bend: 0.72 * radius
-                liquid: home.liquidGlass ? 1 : 0
                 rimSource: pillSample
-                capsuleHighlights: true; showRim: home.liquidGlass
+                capsuleHighlights: true
                 frosted: Math.max(backdrop.frostLevel, home.gridFrost)
                 dark: 0.18
                 bodyTint: Qt.rgba(0.46, 0.46, 0.48, 0.21)
@@ -1735,14 +1716,14 @@ Item {
             ShaderEffectSource {
                 id: pillSample
                 visible: false; smooth: true
-                sourceItem: status.visible && home.liquidGlass ? shelfBackground : null
+                sourceItem: status.visible ? shelfBackground : null
                 sourceRect: Qt.rect(statusGlass.screenX, statusGlass.screenY,
                                     status.width * status.scale, status.height * status.scale)
                 textureSize: Qt.size(Math.ceil(status.width), Math.ceil(status.height))
             }
             Row {
                 id: statusRow
-                x: home.prefs.showAvatar !== false ? parent.width - width - 6 : 20
+                x: parent.width - width - 6
                 height: parent.height
                 spacing: 10
                 Text {
@@ -1757,7 +1738,6 @@ Item {
                     Timer { interval: 15000; repeat: true; running: true; onTriggered: clock.update() }
                 }
                 Rectangle {
-                    visible: home.prefs.showAvatar !== false
                     width: 48; height: 48; radius: 24
                     anchors.verticalCenter: parent.verticalCenter
                     antialiasing: true
@@ -1962,7 +1942,6 @@ Item {
             shapeW: dockGlass.width; shapeH: dockGlass.height
             radius: dockGlass.radius; rightRadius: dockGlass.rightRadius
             blur: 44; dy: 4; strength: 0.035
-            visible: home.liquidGlass
         }
         Glass {
             id: dockGlass
@@ -1985,8 +1964,7 @@ Item {
             fade: backdrop.mix
             radius: 71 - 9 * leftLift
             rightRadius: 71 - 9 * rightLift
-            edge: home.liquidGlass ? 36 : 24
-            liquid: home.liquidGlass ? 1 : 0
+            edge: 36
             // Sample the same frost as the backdrop throughout drawer travel.
             frosted: Math.max(backdrop.frostLevel, home.gridFrost)
         }
@@ -2106,7 +2084,6 @@ Item {
             backdropSize: Qt.size(shelfBackground.width, shelfBackground.height)
             homeTile: parent ? parent.hostTile : null
             homeLight: homeTile ? homeTile.focusLight : 0
-            glassEdges: home.liquidGlass
             reflowing: layoutSettle.running
             fadingRemovals: home.fadingRemovals
             leavingId: home.pendingMove && home.pendingMove.source === folderId ? home.pendingMove.id : ''
@@ -2218,8 +2195,6 @@ Item {
             if (m.prefs) {
                 var p = prefs; for (var k in m.prefs) p[k] = m.prefs[k];
                 prefs = p; Store.set('prefs', p);
-                liquidGlass = p.liquidGlass !== false;
-                iconSizeIndex = sizeIndex(p.iconSizeName);
             }
             toast(Ui.text('Imported your Home Screen arrangement.'));
             updateApps();
@@ -2250,8 +2225,6 @@ Item {
         loadProfile();
         loadTmdbKey();
         prefs = Store.get('prefs', {}) || {};
-        liquidGlass = prefs.liquidGlass !== false;
-        iconSizeIndex = sizeIndex(prefs.iconSizeName);
         tmdbContext = Locale.context(localeOptions());
         cacheFresh = loadCache();
         readTvLocale();
