@@ -50,10 +50,11 @@ assert.deepEqual(Array.from(appearance.choices), ['Automatic', 'Light', 'Dark'])
 assert.equal(appearance.current, 'Automatic');
 appearance.choose('Light');
 assert.equal(c.pageFor('preferences').rows[1].value, 'Light');
-const tile=general.find(row=>row.label==='Settings Tile');
-assert.equal(tile.note,'Choose what the Settings tile opens.');
+const settingsApp=general.find(row=>row.label==='Settings App');
+assert.equal(settingsApp.group,'Home Screen');
+assert.equal(settingsApp.note,'Choose what the Settings app opens.');
 const holdHint='Press and hold the Settings app to open Launcher Settings.';
-assert.deepEqual(Array.from(c.choicePage(tile).rows, row=>row.note),[holdHint,holdHint,'']);
+assert.deepEqual(Array.from(c.choicePage(settingsApp).rows, row=>row.note),[holdHint,holdHint,'']);
 assert(!general.some(r=>r.label==='Profile Initial'));
 assert.equal(general[1].note,'Change the appearance of backgrounds and menus.');
 assert.equal(general[2].group,'Language & Region');assert.equal(general[2].label,'Language');assert.equal(general[3].label,'Region');
