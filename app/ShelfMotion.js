@@ -68,6 +68,8 @@ function progressAt(timing, time) {
     return 1;
 }
 var manualPage = pageTiming([0, 36, 104, 164, 237, 346, 492, 601, 850, 1180]);
+// Finish the last strip before reusing its image layer for another manual turn.
+var manualPageTail = { duration: 85, curve: [1/3, 0.20, 2/3, 1, 1, 1] };
 var automaticPage = pageTiming([0, 60, 176, 276, 414, 602, 778, 900, 1157, 1370]);
 var wrapPage = pageTiming([0, 18, 54, 96, 167, 286, 405, 491, 684, 940]);
 // In a longer rewind the last poster leaves at full width. The second poster

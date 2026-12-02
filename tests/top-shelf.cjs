@@ -125,11 +125,14 @@ assert.equal(bg.shownScene,source); // A departed app's late completion cannot r
 back.ready=false; bg.fade.running=true; bg.show({key:'old'}); bg.show({key:'new'});
 assert.equal(bg.queued.key,'new');
 bg.show(source); assert.equal(bg.queued,null);
-// Manual navigation is bounded and consumes neither repeated nor opposite-direction input in flight.
+// A new request is allowed once the seam has covered 82% of the current turn.
+const gate = loadMethods('Backdrop.qml',['acceptsManualPage'],{
+    turning:false, pageDirection:0, pathStart:0, pageProgress:1, queued:null, pending:null, rewindBridge:false
+});
 const turns = [];
 const carousel = loadMethods('Home.qml',['turnPage'],{
     itemsOf:() => [{backdrop:'a'},{backdrop:'b'},{backdrop:'c'}], shelfApp:0, page:2, pill:1,
-    backdrop:{turning:false}, rewindPicture:{status:1,source:'b'}, Image:{Ready:1},
+    backdrop:gate, pagerIdle:{arm(){}}, rewindPicture:{status:1,source:'b'}, Image:{Ready:1},
     render:(fresh,turn) => turns.push([turn.direction,turn.automatic,turn.wrap,turn.bridge])
 });
 carousel.turnPage(1,false);
@@ -141,7 +144,7 @@ carousel.page=0;
 carousel.turnPage(-1,false);
 assert.equal(carousel.page,0);
 carousel.turnPage(1,false);
-carousel.backdrop.turning=true;
+Object.assign(gate, {turning:true, pageDirection:1, pageProgress:0.819});
 carousel.turnPage(-1,false); carousel.turnPage(1,false);
 assert.deepEqual(turns,[[-1,true,true,true],[1,false,false,false]]);
 carousel.itemsOf=()=>[1,2]; carousel.turnPage(1,true);
@@ -149,6 +152,25 @@ assert.equal(carousel.page,0); assert.equal(turns.at(-1)[3],false);
 carousel.itemsOf=() => [1];
 carousel.turnPage(1,true);
 assert.equal(turns.length,3);
+
+carousel.itemsOf=()=>[1,2,3,4];
+gate.pageProgress=0.82;
+carousel.turnPage(1,false);
+assert.equal(carousel.page,1);
+gate.queued={turn:{}};
+carousel.turnPage(1,false); carousel.turnPage(-1,false);
+assert.equal(carousel.page,1);
+Object.assign(gate,{queued:null,pending:{turn:{}},pageDirection:0});
+assert.equal(gate.acceptsManualPage(),false);
+Object.assign(gate,{pending:null,pageDirection:1,pageProgress:0.85});
+carousel.turnPage(-1,false);
+assert.equal(carousel.page,0);
+Object.assign(gate,{pageDirection:-1,pathStart:0.15,pageProgress:0.83});
+assert.equal(gate.acceptsManualPage(),false);
+gate.pageProgress=0.85;
+assert.equal(gate.acceptsManualPage(),true);
+gate.rewindBridge=true;
+assert.equal(gate.acceptsManualPage(),false);
 
 const hold = { running:false, heldPage:'', starts:0,
     restart(){ this.running=true; this.starts++; }, stop(){ this.running=false; } };

@@ -34,6 +34,13 @@ Item {
     property var queued: null
     readonly property bool turning: pageDirection !== 0 || !!(pending && pending.turn) || !!(queued && queued.turn)
 
+    function acceptsManualPage() {
+        if (!turning) return true;
+        if (!pageDirection || pending || queued || rewindBridge) return false;
+        // After reversing, measure travel from the seam where the reversal began.
+        return pageProgress >= pathStart + (1 - pathStart) * 0.82;
+    }
+
     signal shown(var scene)
     signal bridgeFinished(string provider)
 
@@ -79,7 +86,10 @@ Item {
                 // Make room for a third image without jumping either visible panel.
                 var current = pageProgress;
                 pages.stop();
-                animatePage(Motion.manualPage, current, Math.min(180, (1 - current) * Motion.manualPage.duration));
+                var manual = scene.turn && !scene.turn.automatic;
+                var timing = manual ? Motion.manualPageTail : Motion.manualPage;
+                var limit = manual ? timing.duration : 180;
+                animatePage(timing, current, Math.min(limit, (1 - current) * Motion.manualPage.duration));
             }
             return;
         }

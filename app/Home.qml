@@ -518,10 +518,14 @@ Item {
     }
 
     function turnPage(step, automatic) {
+        if (!automatic) {
+            if (!backdrop.acceptsManualPage()) return;
+            pagerIdle.arm();
+        }
         var count = itemsOf(shelfApp).length;
         if (count < 2) return;
         var target = page % count + step;
-        if (!automatic && (backdrop.turning || target < 0 || target >= count)) return;
+        if (!automatic && (target < 0 || target >= count)) return;
         var next = (target + count) % count;
         var wrap = automatic && next === 0;
         var bridge = wrap && count > 2 && rewindPicture.status === Image.Ready &&
@@ -647,9 +651,7 @@ Item {
         var n = itemsOf(shelfApp).length;
         if (styleOf(shelfApp) === 'carousel') {
             if (key === Qt.Key_Left || key === Qt.Key_Right) {
-                if (backdrop.turning) return true;
-                pagerIdle.arm();
-                if (n > 1) turnPage(key === Qt.Key_Left ? -1 : 1, false);
+                turnPage(key === Qt.Key_Left ? -1 : 1, false);
             } else if (filmDetails && back) {
                 filmDetails = false; pill = 0; pagerIdle.arm();
             } else if (filmDetails && (key === Qt.Key_Up || key === Qt.Key_Down)) {
