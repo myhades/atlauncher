@@ -38,6 +38,7 @@ ShaderEffect {
     readonly property variant rimTexture: rimSource || sharpB
     readonly property bool hasRimSource: !!rimSource
     property bool showRim: true
+    property bool capsuleHighlights: false
     property real frosted: 0
     property real dark: 0
     property real band: 18
@@ -70,6 +71,7 @@ ShaderEffect {
         uniform sampler2D rimTexture;
         uniform bool hasRimSource;
         uniform bool showRim;
+        uniform bool capsuleHighlights;
         uniform lowp float frosted;
         uniform lowp float dark;
         uniform highp float band;
@@ -129,7 +131,19 @@ ShaderEffect {
             if (showRim && liquid > 0.5) {
                 if (hasRimSource && d < glassLipDepth)
                     transmitted = texture2D(rimTexture, clamp((ray - origin) / (px * sampleScale), 0.0, 1.0)).rgb;
-                col = glassRim(col, transmitted * (1.0 - dark), n, d, 0.0);
+                if (capsuleHighlights) {
+                    // The profile pill has two narrow reflections across the flats, tapering around each end.
+                    highp float along = smoothstep(r, 1.65*r, min(p.x, px.x-p.x));
+                    highp float facing = smoothstep(0.43, 0.99, abs(n.y));
+                    highp float lip = 1.0 - smoothstep(1.0, 2.1, d);
+                    lowp float luminance = dot(transmitted, vec3(0.2126, 0.7152, 0.0722));
+                    lowp float exposure = smoothstep(0.17, 0.83, luminance);
+                    lowp float strength = n.y < 0.0 ? mix(0.77, 0.48, exposure) : mix(0.67, 0.72, exposure);
+                    lowp vec3 lit = glassRim(col, transmitted * (1.0-dark), vec2(0.0, sign(n.y)), d, 0.0);
+                    col = mix(col, lit, strength * facing * mix(0.76, 1.0, along) * lip);
+                } else {
+                    col = glassRim(col, transmitted * (1.0 - dark), n, d, 0.0);
+                }
             } else if (showRim) {
                 highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
                 col += vec3(0.05 * (1.0 - smoothstep(0.0, px.y * 0.4, p.y)));

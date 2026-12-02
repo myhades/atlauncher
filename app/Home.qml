@@ -1621,6 +1621,7 @@ Item {
                 band: 0.26 * radius; bend: 0.72 * radius
                 liquid: home.liquidGlass ? 1 : 0
                 rimSource: pillSample
+                capsuleHighlights: true; showRim: home.liquidGlass
                 frosted: Math.max(backdrop.frostLevel, home.gridFrost)
                 dark: 0.18
                 bodyTint: Qt.rgba(0.46, 0.46, 0.48, 0.21)
