@@ -47,6 +47,15 @@ def load_snapshot():
         icon = overrides / (app["id"] + ".png")
         if icon.is_file():
             app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
+    shelves = CACHE / "custom/shelves/index.json"
+    if shelves.is_file():
+        model["shelfOverrides"] = json.loads(shelves.read_text("utf-8"))
+        for films in model["shelfOverrides"].values():
+            for film in films:
+                for field in ("backdrop", "card", "logo"):
+                    if film.get(field):
+                        asset = (shelves.parent / film[field]).resolve(strict=True)
+                        film[field] = QUrl.fromLocalFile(str(asset)).toString()
     layers = data / "custom/layers/index.json"
     model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(), dataPath=data.as_uri().removeprefix("file://"),
                  installed={app["id"]: app for app in apps},

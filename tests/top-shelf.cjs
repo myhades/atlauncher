@@ -22,10 +22,14 @@ const wall = {appIndex:2, source:'wall.jpg', status:1};
 const scenes = [];
 const timer = {running:false, restart(){this.running=true;}, stop(){this.running=false;}};
 const home = loadMethods('Home.qml', ['itemsOf','firstPicture','pictureReady','armReveal','showReadyPicture','commitShelf','followFocus'], {
-    grid:false, returningToDock:false, apps, tmdbItems:items, cols:6, prefs:{}, firstPictures:{itemAt:i => [movie,null,wall][i]},
+    grid:false, returningToDock:false, apps, tmdbItems:items, shelfOverrides:{}, cols:6, prefs:{}, firstPictures:{itemAt:i => [movie,null,wall][i]},
     Image:{Ready:1}, selected:0, shelfApp:0, revealedId:'', page:0, card:0,
     shelfTimer:{...timer}, revealTimer:{...timer}, render(){scenes.push(home.revealedId);}
 });
+home.shelfOverrides.movie=[{backdrop:'reference.jpg'}];
+assert.equal(home.firstPicture(0),'reference.jpg');
+assert.equal(home.firstPicture(2),'wall.jpg');
+delete home.shelfOverrides.movie;
 home.commitShelf();
 assert.equal(scenes.at(-1),'movie');
 home.selected=1; home.followFocus();

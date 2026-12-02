@@ -69,6 +69,7 @@ Item {
     readonly property bool editing: !!dragScene
     property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
     property var tmdbItems: ({})
+    property var shelfOverrides: ({})
     property string revealedId: ''
     property bool tmdbAsked: false
     property bool cacheFresh: false
@@ -313,10 +314,13 @@ Item {
 
     function tmdbStyle(i) {
         var app = apps[i];
-        return !prefs.tmdbOff && app && app.style && tmdbItems[app.id] && tmdbItems[app.id].length ? app.style : 'none';
+        return !prefs.tmdbOff && app && app.style && itemsOf(i).length ? app.style : 'none';
     }
     function styleOf(i) { return apps[i] && apps[i].id === revealedId ? tmdbStyle(i) : 'none'; }
-    function itemsOf(i) { return (apps[i] && tmdbItems[apps[i].id]) || []; }
+    function itemsOf(i) {
+        var app = apps[i];
+        return app && (shelfOverrides[app.id] || tmdbItems[app.id]) || [];
+    }
 
     function firstPicture(index) {
         var items = itemsOf(index);
