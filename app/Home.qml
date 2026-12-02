@@ -90,6 +90,7 @@ Item {
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
     property double pointerLockUntil: 0
     property Item activeFolder: null
+    property string renameAfterMenu: ''
     readonly property QtObject folderGrid: activeFolder || closedFolder
     QtObject { id: closedFolder; property bool shown: false; readonly property bool blocking: false }
 
@@ -248,6 +249,12 @@ Item {
             activeFolder = tile.folderView;
             activeFolder.open(editName);
         }
+    }
+    function openFolderForRenameWhenReady() {
+        if (!renameAfterMenu || appMenu.shown || appMenu.reveal > 0.22) return;
+        var folderId = renameAfterMenu;
+        renameAfterMenu = '';
+        if (apps[selected] && apps[selected].id === folderId) openFolder(true);
     }
     function launch(app) {
         if (app.folder) {
@@ -1102,6 +1109,7 @@ Item {
     property bool away: false
     function relaunch(p) {
         p = p || {};
+        renameAfterMenu = '';
         confirmDialog.dismiss(false);
         closeMenu();
         folderGrid.shown = false;
@@ -1174,6 +1182,10 @@ Item {
     function keyDown(key, repeat) {
         touchEditTimer();
         var back = isBack(key), handled = true;
+        if (renameAfterMenu) {
+            if (back) renameAfterMenu = '';
+            return true;
+        }
         if (confirmDialog.blocking) {
             if (back) confirmDialog.dismiss(false);
             else if (isOk(key)) {
@@ -1356,9 +1368,9 @@ Item {
             var y = Math.max(24, Math.min(height - folderMenu.height - 96, rowY + 3 - folderMenu.verticalPad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
         } else if (row.id === 'rename') {
+            renameAfterMenu = app.id;
             closeMenu();
-            appMenu.finishDismissal();
-            openFolder(true);
+            openFolderForRenameWhenReady();
         } else if (row.id === 'launcher') {
             closeMenu();
             openSettings();
@@ -1498,7 +1510,7 @@ Item {
         visible: !settings.open
         Item {
             id: launcherScene; anchors.fill: parent
-            Item { id: homeScene; anchors.fill: parent; enabled: !folderGrid.blocking }
+            Item { id: homeScene; anchors.fill: parent; enabled: !folderGrid.blocking && !home.renameAfterMenu }
             Item { id: folderLayer; anchors.fill: parent; z: 1 }
         }
         MouseArea {
@@ -1510,8 +1522,18 @@ Item {
         }
     }
 
+    Item {
+        id: shelfBackground
+        parent: homeScene; z: -2; anchors.fill: parent
+    }
+    Loader {
+        id: folderGlass
+        anchors.fill: parent; visible: false
+        active: home.apps.some(function (app) { return !!app.folder; })
+        sourceComponent: PosterBlur { scene: shelfBackground }
+    }
     Backdrop {
-        parent: homeScene; z: -2
+        parent: shelfBackground; z: -1
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         gridFrost: home.gridFrost
@@ -1537,8 +1559,9 @@ Item {
         // A dark Settings shelf already has contrast. Blend the scrims with the two scenes.
         readonly property real scrimAmount: (backdrop.back.scene && backdrop.back.scene.darkSettingsShelf ? 0 : 1) * (1 - backdrop.mix)
                                          + (backdrop.front.scene && backdrop.front.scene.darkSettingsShelf ? 0 : 1) * backdrop.mix
-        ShelfScrim { visible: !backdrop.wallDissolve && !home.carouselFull; opacity: homeLayer.scrimAmount }
+        ShelfScrim { parent: shelfBackground; visible: !backdrop.wallDissolve && !home.carouselFull; opacity: homeLayer.scrimAmount }
         Rectangle {
+            parent: shelfBackground
             anchors.bottom: parent.bottom
             width: parent.width; height: 590
             opacity: home.filmDetailOpacity
@@ -1734,7 +1757,7 @@ Item {
 
         Item {
             id: shelfFaces
-            width: 1920; height: 770
+            parent: shelfBackground; anchors.fill: parent
             property int current: -1
             function display(scene, layer) {
                 var old = current >= 0 ? faces.itemAt(current) : null;
@@ -1962,6 +1985,8 @@ Item {
         id: folderComponent
         FolderGrid {
             overlay: folderLayer
+            thumbnailBackdrop: folderGlass.item ? folderGlass.item.texture : null
+            backdropSize: Qt.size(shelfBackground.width, shelfBackground.height)
             homeTile: parent ? parent.hostTile : null
             homeLight: homeTile ? homeTile.focusLight : 0
             glassEdges: home.liquidGlass
@@ -1990,6 +2015,7 @@ Item {
 
     AppMenu {
         id: appMenu
+        onRevealChanged: home.openFolderForRenameWhenReady()
         primary: true
         parent: menuScene; z: 2
         inactive: folderMenu.shown

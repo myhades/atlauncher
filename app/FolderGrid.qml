@@ -7,6 +7,8 @@ import "Catalog.js" as Catalog
 Item {
     id: grid
     property Item backgroundItem
+    property Item thumbnailBackdrop
+    property size backdropSize: Qt.size(1920, 1080)
     property Item overlay
     property real homeLight: 0
     property bool glassEdges: true
@@ -177,7 +179,7 @@ Item {
     onShownChanged: {
         if (shown) {
             waitingForRelease = false;
-            motion.travel(expansion, 1, Motion.opening, 0, editNameOnOpen ? 0 : 175);
+            motion.travel(expansion, 1, Motion.opening, 0, editNameOnOpen ? 350 : 175);
         } else {
             editNameOnOpen = false;
             finishEditing();
@@ -226,13 +228,43 @@ Item {
         width: Layout.between(Layout.tileWidth * grid.startScale, openWidth, grid.expansion)
         height: Layout.between(Layout.tileHeight * grid.startScale, openHeight, grid.expansion)
         radius: Layout.between(28 * grid.startScale, 42, grid.expansion)
-        readonly property real lift: 0.21 * grid.homeLight
-        readonly property real tone: Layout.between(0.13 + lift, 0.245, grid.expansion)
-        color: Qt.rgba(tone, tone, tone, 0.86 - 0.57 * grid.expansion)
+        color: Qt.rgba(0.245, 0.245, 0.245, 0.29 * grid.expansion)
         antialiasing: true
         x: (grid.blocking ? Layout.between(grid.origin.x, stage.width / 2, grid.expansion) : stage.width / 2) - width / 2
         y: (grid.blocking ? Layout.between(grid.origin.y, stage.height / 2, grid.expansion) : stage.height / 2) - height / 2
         MouseArea { anchors.fill: parent }
+        ShaderEffect {
+            anchors.fill: parent
+            visible: !!grid.thumbnailBackdrop && opacity > 0
+            opacity: 1 - grid.expansion
+            property variant backdrop: grid.thumbnailBackdrop
+            property size sceneSize: grid.backdropSize
+            property size px: Qt.size(width, height)
+            property point center: grid.blocking ? Qt.point(panel.x + width / 2, panel.y + height / 2)
+                : grid.homeTile ? Qt.point(grid.homeTile.x + grid.homeTile.width / 2, grid.homeTile.y + grid.homeTile.height / 2) : Qt.point(0, 0)
+            property real tileScale: !grid.blocking && grid.homeTile ? grid.homeTile.scale : 1
+            property real corner: panel.radius
+            property real tint: 0.13 + 0.12 * grid.homeLight
+            fragmentShader: "
+                varying highp vec2 qt_TexCoord0;
+                uniform sampler2D backdrop;
+                uniform highp vec2 sceneSize;
+                uniform highp vec2 px;
+                uniform highp vec2 center;
+                uniform highp float tileScale;
+                uniform highp float corner;
+                uniform lowp float tint;
+                uniform lowp float qt_Opacity;
+                void main() {
+                    highp vec2 p = (qt_TexCoord0 - 0.5) * px;
+                    highp vec2 q = abs(p) - (px * 0.5 - corner);
+                    highp float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+                    lowp vec3 base = texture2D(backdrop, (center + tileScale*p) / sceneSize).rgb;
+                    lowp vec3 glass = mix(base, vec3(1.0), tint);
+                    lowp float a = 0.89 * clamp(0.5 - d, 0.0, 1.0) * qt_Opacity;
+                    gl_FragColor = vec4(glass * a, a);
+                }"
+        }
         Loader {
             id: panelRim
             anchors.fill: parent; active: grid.glassEdges && !!frost.item && grid.expansion > 0
@@ -381,10 +413,8 @@ Item {
                     Rectangle {
                         anchors.centerIn: parent; width: 10; height: width; radius: width / 2
                         color: 'white'; antialiasing: true
-                        opacity: index === grid.page ? 1 : 0.45
-                        Behavior on opacity {
-                            NumberAnimation { duration: index === grid.page ? 16 : 235; easing.type: Easing.OutQuad }
-                        }
+                        opacity: 0.45 + 0.55 * dotLight.progress
+                        TimedBlend { id: dotLight; active: index === grid.page; inMs: 16; outMs: 235 }
                     }
                     MouseArea { anchors.fill: parent; onClicked: grid.flip(index) }
                 }

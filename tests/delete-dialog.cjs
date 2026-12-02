@@ -25,6 +25,7 @@ methods('ConfirmDialog.qml', ['prepare', 'present', 'dismiss'], dialog);
 const app = { id: 'test-player', name: 'Player' };
 const Qt = { Key_Left: 1, Key_Right: 2 };
 const home = vm.createContext({
+    renameAfterMenu: '',
     Qt, Ui: {text: s => s, appName: a => a.name}, settings: {open: false}, deleteApp: a => removed.push(a.id), okDown: false, confirmDialog: dialog, appMenu: { rows: [{ id: 'delete' }], index: 0, visible: true },
     menuFocusDelay: {stop() {}}, folderMenu: { shown: false }, menuApp: app, touchEditTimer() {}, okGap: {running: false},
     isOk: key => key === 5, isBack: key => key === 6
