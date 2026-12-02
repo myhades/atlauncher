@@ -57,9 +57,13 @@ function progressAt(timing, time) {
     }
     return 1;
 }
-var manualPage = pageTiming([0, 36, 108, 168, 240, 355, 500, 607, 875, 1240]);
-var automaticPage = pageTiming([0, 64, 179, 278, 417, 603, 782, 906, 1168, 1550]);
+var manualPage = pageTiming([0, 36, 104, 164, 237, 346, 492, 601, 850, 1180]);
+var automaticPage = pageTiming([0, 60, 176, 276, 414, 602, 778, 900, 1157, 1370]);
 var wrapPage = pageTiming([0, 18, 54, 96, 167, 286, 405, 491, 684, 940]);
+// In a longer rewind the last poster leaves at full width. The second poster
+// crosses briefly before the first one settles with the usual parallax.
+var bridgePage = pageTiming([0, 5, 17, 30, 67, 99, 122, 132, 151, 161]);
+var landingPage = pageTiming([0, 6, 23, 47, 69, 165, 278, 360, 545, 910]);
 
 // Translate at native scale. Reflect only the exposed edge pixels to fill the viewport.
 var sampling = [

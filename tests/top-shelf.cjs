@@ -122,19 +122,27 @@ assert.equal(bg.shownScene,source); // A departed app's late completion cannot r
 back.ready=false; bg.fade.running=true; bg.show({key:'old'}); bg.show({key:'new'});
 assert.equal(bg.queued.key,'new');
 bg.show(source); assert.equal(bg.queued,null);
-// The requested step determines manual wrap direction. Automatic rewind returns toward the first page.
+// Manual navigation is bounded and consumes neither repeated nor opposite-direction input in flight.
 const turns = [];
 const carousel = loadMethods('Home.qml',['turnPage'],{
-    itemsOf:() => [1,2,3], shelfApp:0, page:2, pill:1,
-    render:(fresh,turn) => turns.push([turn.direction,turn.automatic,turn.wrap])
+    itemsOf:() => [{backdrop:'a'},{backdrop:'b'},{backdrop:'c'}], shelfApp:0, page:2, pill:1,
+    backdrop:{turning:false}, rewindPicture:{status:1,source:'b'}, Image:{Ready:1},
+    render:(fresh,turn) => turns.push([turn.direction,turn.automatic,turn.wrap,turn.bridge])
 });
-carousel.turnPage(1,true);
-assert.equal(carousel.page,0);
-assert.equal(carousel.pill,0);
-carousel.turnPage(-1,false);
-assert.equal(carousel.page,2);
 carousel.turnPage(1,false);
-assert.deepEqual(turns,[[-1,true,true],[-1,false,false],[1,false,false]]);
+assert.equal(turns.length,0);
+carousel.turnPage(1,true);
+assert.equal(carousel.page,1);
+assert.equal(carousel.pill,0);
+carousel.page=0;
+carousel.turnPage(-1,false);
+assert.equal(carousel.page,0);
+carousel.turnPage(1,false);
+carousel.backdrop.turning=true;
+carousel.turnPage(-1,false); carousel.turnPage(1,false);
+assert.deepEqual(turns,[[-1,true,true,true],[1,false,false,false]]);
+carousel.itemsOf=()=>[1,2]; carousel.turnPage(1,true);
+assert.equal(carousel.page,0); assert.equal(turns.at(-1)[3],false);
 carousel.itemsOf=() => [1];
 carousel.turnPage(1,true);
 assert.equal(turns.length,3);
@@ -174,7 +182,7 @@ assert.equal(motion.drawerFrostAt(1), 1);
 assert(Math.abs(motion.drawerFrostAt(0.65) - 0.90) < 0.01);
 for (let step = 1; step <= 100; step++)
     assert(motion.drawerFrostAt(step / 100) > motion.drawerFrostAt((step - 1) / 100));
-for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
+for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage,motion.bridgePage,motion.landingPage]) {
     let x=0, y=0;
     for (let i=0; i<timing.curve.length; i+=2) {
         assert(timing.curve[i]>x && timing.curve[i+1]>=y && timing.curve[i+1]<=1);
@@ -191,7 +199,7 @@ for (const timing of [motion.manualPage,motion.automaticPage,motion.wrapPage]) {
     }
 }
 const geometry = loadMethods('Backdrop.qml',['pageOffset'],{
-    width:1920, pageDirection:1, pageProgress:0.4, pathStart:0, outgoingStart:0, incomingStart:1920*motion.pageTravel, Motion:motion
+    width:1920, pageDirection:1, rewindBridge:false, pageProgress:0.4, pathStart:0, outgoingStart:0, incomingStart:1920*motion.pageTravel, Motion:motion
 });
 const leaving=geometry.pageOffset(false), entering=geometry.pageOffset(true);
 assert(Math.abs(entering-leaving-1920*motion.pageTravel)<1e-8);
@@ -199,4 +207,8 @@ geometry.outgoingStart=entering; geometry.incomingStart=leaving;
 geometry.pageDirection=-1; geometry.pathStart=0.6; geometry.pageProgress=0.6;
 assert(Math.abs(geometry.pageOffset(true)-leaving)<1e-8);
 assert(Math.abs(geometry.pageOffset(false)-entering)<1e-8);
-console.log('PASS: Dock dwell, artwork readiness, carousel hold, wrap direction and continuous page reversal');
+geometry.rewindBridge=true; geometry.pageProgress=0.5; geometry.pathStart=0;
+geometry.outgoingStart=0; geometry.incomingStart=-1920*motion.pageTravel;
+assert.equal(geometry.pageOffset(false),960);
+assert(Math.abs(geometry.pageOffset(true)+960*motion.pageTravel)<1e-8);
+console.log('PASS: Dock dwell, artwork readiness, bounded manual paging and automatic rewind');

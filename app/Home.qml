@@ -70,6 +70,7 @@ Item {
     property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
     property var tmdbItems: ({})
     property var shelfOverrides: ({})
+    property string badgeRoot: onTv ? Cat.dataUrl('custom/media-badges/') : ''
     property string revealedId: ''
     property bool tmdbAsked: false
     property bool cacheFresh: false
@@ -96,8 +97,20 @@ Item {
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
     property bool filmDetails: false
+    property real filmDetailOpacity: filmDetails ? 1 : 0
+    Behavior on filmDetailOpacity { NumberAnimation { duration: 230; easing.type: Easing.OutQuad } }
     onCarouselFullChanged: if (!carouselFull) { filmDetails = false; pagerIdle.stop(); }
-    Timer { id: pagerIdle; interval: 6250 }
+    Timer {
+        id: pagerIdle
+        repeat: true
+        property double deadline: 0
+        function arm() { deadline = Date.now() + 5000; interval = 5000; restart(); }
+        onTriggered: {
+            var remaining = deadline - Date.now();
+            if (remaining > 0 && remaining <= 5000) interval = Math.max(1, remaining);
+            else stop();
+        }
+    }
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
     property real gridProgress: 0
     readonly property real gridFrost: Motion.drawerFrostAt(gridProgress)
@@ -430,11 +443,15 @@ Item {
     function turnPage(step, automatic) {
         var count = itemsOf(shelfApp).length;
         if (count < 2) return;
-        var next = (page + step + count) % count;
+        var target = page % count + step;
+        if (!automatic && (backdrop.turning || target < 0 || target >= count)) return;
+        var next = (target + count) % count;
         var wrap = automatic && next === 0;
-        page = next;
+        var bridge = wrap && count > 2 && rewindPicture.status === Image.Ready &&
+                     String(rewindPicture.source) === itemsOf(shelfApp)[1].backdrop;
+        page = bridge ? 1 : next;
         pill = 0;
-        render(false, { direction: wrap ? -1 : step, automatic: automatic, wrap: wrap });
+        render(false, { direction: wrap ? -1 : step, automatic: automatic, wrap: wrap, bridge: bridge });
     }
 
     function scheduleCarousel() {
@@ -500,7 +517,7 @@ Item {
         if (!app || app.gap) return;
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
         if (carouselFull) {
-            pagerIdle.restart();
+            pagerIdle.arm();
             if (!filmDetails) { filmDetails = true; pill = 0; return; }
         }
         pressTarget = mode === 'shelf' ? (style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
@@ -546,15 +563,16 @@ Item {
         var n = itemsOf(shelfApp).length;
         if (styleOf(shelfApp) === 'carousel') {
             if (key === Qt.Key_Left || key === Qt.Key_Right) {
-                pagerIdle.restart();
+                if (backdrop.turning) return true;
+                pagerIdle.arm();
                 if (n > 1) turnPage(key === Qt.Key_Left ? -1 : 1, false);
             } else if (filmDetails && back) {
-                filmDetails = false; pill = 0; pagerIdle.stop();
+                filmDetails = false; pill = 0; pagerIdle.arm();
             } else if (filmDetails && (key === Qt.Key_Up || key === Qt.Key_Down)) {
-                pill = key === Qt.Key_Up ? 0 : 1; pagerIdle.restart();
+                pill = key === Qt.Key_Up ? 0 : 1; pagerIdle.arm();
             } else if (key === Qt.Key_Down || back) {
                 setMode('home'); render();
-            } else if (key === Qt.Key_Up) pagerIdle.restart();
+            } else if (key === Qt.Key_Up) pagerIdle.arm();
             else return false;
             return true;
         }
@@ -1425,6 +1443,15 @@ Item {
         gridFrost: home.gridFrost
         frostLevel: settings.open ? 1 : 0
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
+        onTurningChanged: if (!turning && home.carouselFull && !home.filmDetails && pagerIdle.running) pagerIdle.arm()
+        onBridgeFinished: {
+            var app = home.apps[home.shelfApp];
+            if (app && app.id === provider && home.page === 1 && home.selected === home.shelfApp &&
+                    !home.grid && !home.editing && home.style === 'carousel') {
+                home.page = 0;
+                home.render(false, {direction: -1, automatic: true, landing: true});
+            }
+        }
         Behavior on frostLevel { NumberAnimation { duration: 400 } }
     }
 
@@ -1436,13 +1463,12 @@ Item {
         // A dark Settings shelf already has contrast. Blend the scrims with the two scenes.
         readonly property real scrimAmount: (backdrop.back.scene && backdrop.back.scene.darkSettingsShelf ? 0 : 1) * (1 - backdrop.mix)
                                          + (backdrop.front.scene && backdrop.front.scene.darkSettingsShelf ? 0 : 1) * backdrop.mix
-        ShelfScrim { visible: !backdrop.wallDissolve; opacity: homeLayer.scrimAmount }
+        ShelfScrim { visible: !backdrop.wallDissolve && !home.carouselFull; opacity: homeLayer.scrimAmount }
         Rectangle {
             anchors.bottom: parent.bottom
             width: parent.width; height: 430
-            opacity: home.filmDetails ? 1 : 0
+            opacity: home.filmDetailOpacity
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 230 } }
             gradient: Gradient {
                 GradientStop { position: 0; color: 'transparent' }
                 GradientStop { position: 1; color: '#b8000000' }
@@ -1551,6 +1577,15 @@ Item {
         }
 
         // Keep at most the Dock's first recommendations and the selected grid app decoded.
+        Image {
+            id: rewindPicture
+            visible: false; asynchronous: true; sourceSize: backdrop.artSize; fillMode: Image.PreserveAspectCrop
+            source: {
+                var items = home.itemsOf(home.shelfApp);
+                return home.mode === 'home' && home.style === 'carousel' && items.length > 2 &&
+                       home.page === items.length - 1 ? items[1].backdrop : '';
+            }
+        }
         Repeater {
             id: firstPictures
             model: home.cols + 1
@@ -1690,8 +1725,8 @@ Item {
             anchors.fill: parent
             visible: home.carouselFull
             hoverEnabled: home.pointerEnabled
-            onPositionChanged: if (home.pointerEnabled) pagerIdle.restart()
-            onClicked: { if (!home.filmDetails) home.press(); else pagerIdle.restart(); }
+            onPositionChanged: if (home.pointerEnabled) pagerIdle.arm()
+            onClicked: { if (!home.filmDetails) home.press(); else pagerIdle.arm(); }
         }
 
         Repeater {
@@ -1702,7 +1737,7 @@ Item {
             }
         }
         FilmPager {
-            onScreen: home.carouselFull && pagerIdle.running
+            onScreen: home.carouselFull && (home.filmDetails || pagerIdle.running)
             count: home.carouselFull ? home.itemsOf(home.shelfApp).length : 0
             background: backdrop
             onNavigate: home.shelfKey(step < 0 ? Qt.Key_Left : Qt.Key_Right, false)

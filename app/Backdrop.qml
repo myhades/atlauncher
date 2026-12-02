@@ -19,19 +19,22 @@ Item {
     property real pathStart: 0
     property real incomingStart: 0
     property real outgoingStart: 0
+    property bool rewindBridge: false
     readonly property real pageEdge: pageDirection > 0 ? 1 - pageProgress : pageProgress
     function layerAt(index) { return index === 0 ? l0 : l1; }
     function pageOffset(entering) {
         var remaining = (1 - pageProgress) / Math.max(0.000001, 1 - pathStart);
-        var end = entering ? 0 : -pageDirection * width * Motion.pageTravel;
+        var end = entering ? 0 : -pageDirection * width * (rewindBridge ? 1 : Motion.pageTravel);
         var start = entering ? incomingStart : outgoingStart;
         return end + (start - end) * remaining;
     }
     property var shownScene: null
     property var pending: null
     property var queued: null
+    readonly property bool turning: pageDirection !== 0 || !!(pending && pending.turn) || !!(queued && queued.turn)
 
     signal shown(var scene)
+    signal bridgeFinished(string provider)
 
     function discardPending() {
         queued = null;
@@ -105,6 +108,7 @@ Item {
         var turn = scene.turn && previous && previous.appId === scene.appId &&
                    previous.style === 'carousel' && scene.style === 'carousel' ? scene.turn : null;
         if (turn) {
+            rewindBridge = !!turn.bridge;
             pathStart = 0;
             outgoingStart = front.offset;
             incomingStart = turn.direction * width * Motion.pageTravel;
@@ -121,7 +125,8 @@ Item {
         shownScene = scene;
         if (turn) {
             target.progress = 1;
-            var timing = turn.wrap ? Motion.wrapPage : turn.automatic ? Motion.automaticPage : Motion.manualPage;
+            var timing = turn.bridge ? Motion.bridgePage : turn.landing ? Motion.landingPage :
+                         turn.wrap ? Motion.wrapPage : turn.automatic ? Motion.automaticPage : Motion.manualPage;
             animatePage(timing, 0, timing.duration);
         } else if (previous) {
             fade.target = target;
@@ -141,10 +146,13 @@ Item {
         pages.restart();
     }
     function finishTransition() {
+        var finishedBridge = rewindBridge;
+        rewindBridge = false;
         back.visible = false;
         wallDissolve = false;
         pageDirection = 0;
         if (queued) { var next = queued; queued = null; show(next); }
+        else if (finishedBridge && front.scene) bridgeFinished(front.scene.appId);
     }
     Timer {
         id: pages

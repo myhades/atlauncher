@@ -7,7 +7,7 @@ Item {
     property bool onScreen: false
     property int count: 0
     property var background
-    // Follow the image behind the dots, including when a turn reverses or another image is queued.
+    // Follow the image behind the dots as the dividing edge crosses the center.
     readonly property var centerScene: background && (background.pageDirection && background.pageProgress < 0.5
         ? background.back.scene : background.front.scene)
     readonly property int centerIndex: centerScene && centerScene.pageIndex !== undefined ? centerScene.pageIndex : -1
@@ -30,9 +30,11 @@ Item {
 
     Repeater {
         model: [-1, 1]
-        Item {
-            width: 80; height: 86
-            x: modelData < 0 ? 84 : pager.width - 84 - width
+        PagerGlass {
+            backdrop: pager.background
+            visible: pager.current >= 0 && (modelData < 0 ? pager.current > 0 : pager.current < pager.count - 1)
+            width: 80; height: 80
+            x: modelData < 0 ? 90 : pager.width - 90 - width
             anchors.verticalCenter: parent.verticalCenter
             Canvas {
                 anchors.centerIn: parent; width: 28; height: 38
@@ -46,17 +48,12 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: pager.navigate(modelData) }
         }
     }
-    Glass {
+    PagerGlass {
         id: capsule
-        width: dots.width + 32; height: 36; radius: height / 2
+        backdrop: pager.background
+        width: dots.width + 32; height: 36
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height - height - 20
-        liquid: 0; showRim: false; frosted: 1; dark: 0.64
-        sharpA: background.back.sharp; sharpB: background.front.sharp
-        frostA: background.back.frost; frostB: background.front.frost
-        lightA: background.back.brightness; lightB: background.front.brightness
-        shiftA: background.back.pictureShift; shiftB: background.front.pictureShift
-        fade: background.mix; pageEdge: background.pageEdge; pageDirection: background.pageDirection
         Row {
             id: dots; anchors.centerIn: parent; spacing: 12
             Repeater {
