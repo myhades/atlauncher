@@ -389,7 +389,7 @@ Item {
     property var layerCatalog: ({})
     property int shelfDirection: 0
     function readLayerCatalog() {
-        if (!onTv) return;
+        if (!onTv || !watchInventory) return;  // The preview supplies its merged catalog with the inventory.
         var request = new XMLHttpRequest();
         request.onreadystatechange = function () {
             if (request.readyState !== XMLHttpRequest.DONE || !request.responseText) return;

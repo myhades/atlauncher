@@ -60,10 +60,19 @@ def load_snapshot():
                     if film.get(field):
                         asset = (shelves.parent / film[field]).resolve(strict=True)
                         film[field] = QUrl.fromLocalFile(str(asset)).toString()
-    layers = data / "custom/layers/index.json"
+    layer_index = data / "custom/layers/index.json"
+    layers = json.loads(layer_index.read_text("utf-8")) if layer_index.is_file() else {}
+    local_index = CACHE / "custom/layers/index.json"
+    if local_index.is_file():
+        for app_id, entry in json.loads(local_index.read_text("utf-8")).items():
+            # Both indexes use TV data-root paths. Catalog resolves them against the snapshot.
+            local = entry.copy()
+            local["planes"] = [os.path.relpath(CACHE / p, data).replace(os.sep, "/") for p in entry["planes"]]
+            if entry.get("mark"):
+                local["mark"] = os.path.relpath(CACHE / entry["mark"], data).replace(os.sep, "/")
+            layers[app_id] = local
     model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(), dataPath=data.as_uri().removeprefix("file://"),
-                 installed={app["id"]: app for app in apps},
-                 layers=json.loads(layers.read_text("utf-8")) if layers.exists() else {})
+                 installed={app["id"]: app for app in apps}, layers=layers)
     return model
 
 
