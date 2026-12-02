@@ -961,8 +961,8 @@ Item {
               choose: function (code) { setPref('tmdbRegion', code); applyLocale(); } },
             { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
               act: function () { setPref('clockMode', Locale.use12Hour(prefs, tvTimeFormat) ? '24' : '12'); clock.update(); refreshSettings(); } },
-            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Style'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
-              note: Ui.text('Choose what the settings style opens.'),
+            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
+              note: Ui.text('Choose what the Settings tile opens.'),
               choices: ['System Settings', 'Quick Settings', 'Launcher Settings'], current: prefs.settingsDestination || 'System Settings',
               choiceNote: function (v) {
                   return v === 'System Settings' || v === 'Quick Settings' ? Ui.text('Press and hold the Settings app to open Launcher Settings.') : '';
