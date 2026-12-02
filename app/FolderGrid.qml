@@ -9,6 +9,7 @@ Item {
     property Item backgroundItem
     property Item overlay
     property real homeLight: 0
+    property bool glassEdges: true
     readonly property Item panelItem: panel
     property real iconScale: 1.67
     property bool shown: false
@@ -178,11 +179,12 @@ Item {
         enabled: grid.blocking
     }
     Loader {
+        id: frost
         parent: stage
         z: -2
         anchors.fill: parent; active: grid.blocking
         opacity: grid.expansion
-        sourceComponent: FolderBackdrop { scene: grid.backgroundItem }
+        sourceComponent: MaterialBlur { scene: grid.backgroundItem }
     }
     Rectangle { parent: stage; z: -1; anchors.fill: parent; color: 'black'; opacity: 0.24 * menuShade.progress }
     MouseArea {
@@ -203,21 +205,43 @@ Item {
                        Layout.between(0.13 + lift, 0.25, grid.expansion),
                        Layout.between(0.16 + lift, 0.31, grid.expansion), 0.86 - 0.57 * grid.expansion)
         antialiasing: true
-        border.width: 2; border.color: Qt.rgba(0.88, 0.91, 0.95, 0.18 * grid.expansion)
         x: (grid.blocking ? Layout.between(grid.origin.x, stage.width / 2, grid.expansion) : stage.width / 2) - width / 2
         y: (grid.blocking ? Layout.between(grid.origin.y, stage.height / 2, grid.expansion) : stage.height / 2) - height / 2
         MouseArea { anchors.fill: parent }
+        Loader {
+            id: panelRim
+            anchors.fill: parent; active: grid.glassEdges && !!frost.item && grid.expansion > 0
+            opacity: grid.expansion
+            sourceComponent: GlassRim {
+                backdrop: frost.item ? frost.item.texture : null
+                sceneSize: Qt.size(stage.width, stage.height); origin: Qt.point(panel.x, panel.y)
+                corner: panel.radius; fill: panel.color
+            }
+        }
         Rectangle {
             id: titlePill
+            parent: stage; z: 2
             readonly property bool highlighted: grid.membersFocused && grid.selected < 0 && !grid.suspendFocus
             onHighlightedChanged: titleLight.travel(titleLight.value, highlighted ? 1 : 0, highlighted ? Motion.titleGain : Motion.titleLoss, 0, 0)
             FolderTransition { id: titleLight; onFinished: grid.finishRelease() }
             anchors.horizontalCenter: parent.horizontalCenter
-            y: -height - 26; height: 101; width: Math.min(1110, heading.implicitWidth + 100)
+            y: (stage.height - panel.openHeight) / 2 - height - 26
+            height: 101; width: Math.min(1110, heading.implicitWidth + 100)
             scale: 1 + 0.021 * titleLight.value
             radius: height / 2; antialiasing: true
             color: Qt.rgba(0.16 + 0.74 * titleLight.value, 0.19 + 0.74 * titleLight.value, 0.23 + 0.73 * titleLight.value, 0.75 + 0.22 * titleLight.value)
             opacity: grid.expansion
+            visible: opacity > 0
+            Loader {
+                anchors.fill: parent; active: panelRim.active
+                sourceComponent: GlassRim {
+                    backdrop: frost.item ? frost.item.texture : null
+                    sceneSize: Qt.size(stage.width, stage.height); surfaceScale: titlePill.scale
+                    origin: Qt.point(titlePill.x + width * (1 - surfaceScale) / 2,
+                                     titlePill.y + height * (1 - surfaceScale) / 2)
+                    corner: titlePill.radius; fill: titlePill.color
+                }
+            }
             Text {
                 id: heading; anchors.centerIn: parent; width: Math.min(980, implicitWidth)
                 text: grid.folder ? grid.folder.name : ''; elide: Text.ElideRight

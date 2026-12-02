@@ -1935,6 +1935,7 @@ Item {
             overlay: folderLayer
             homeTile: parent ? parent.hostTile : null
             homeLight: homeTile ? homeTile.focusLight : 0
+            glassEdges: home.liquidGlass
             folder: homeTile ? homeTile.app : null
             iconScale: home.iconScale
             backgroundItem: homeScene

@@ -14,7 +14,7 @@ Item {
         showKeyboard.restart();
     }
     Timer { id: showKeyboard; interval: 0; onTriggered: if (field.activeFocus) Qt.inputMethod.show() }
-    FolderBackdrop { anchors.fill: parent; scene: editor.backgroundItem; veil: '#9a151b27' }
+    MaterialBlur { anchors.fill: parent; scene: editor.backgroundItem; contrast: 0.48; lift: 0.045; chroma: 0.68 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: if (mouse.button === Qt.RightButton) editor.finished(false) }
 
     Column {
@@ -35,7 +35,7 @@ Item {
                 anchors.fill: parent; anchors.leftMargin: 30; anchors.rightMargin: 30
                 verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignLeft
                 color: '#f5f7fb'; selectionColor: '#6984a3'; selectedTextColor: 'white'
-                font.family: Style.face(text || editor.originalName); font.pixelSize: 40; clip: true
+                font.family: Style.face(text || editor.originalName); font.pixelSize: 49; font.weight: Font.Medium; clip: true
                 selectByMouse: true; activeFocusOnPress: true
                 onAccepted: if (!inputMethodComposing) editor.finished(true)
                 Keys.onPressed: {
@@ -51,7 +51,7 @@ Item {
         Rectangle {
             id: done
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(148, caption.implicitWidth + 58); height: 60; radius: 22
+            width: Math.max(148, caption.implicitWidth + 58); height: 60; radius: height / 2
             color: activeFocus ? '#e1eaf2' : '#b3313d4b'
             Text {
                 id: caption; anchors.centerIn: parent; text: Ui.text('Done')
