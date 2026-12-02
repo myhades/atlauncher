@@ -130,8 +130,8 @@ Item {
                     highp float depth = max(-d, 0.0);
                     highp vec2 uv = 0.5 + zoom * (p - normal * glassBend(depth, 10.0, bend)) / extent;
                     lowp vec3 ground = blurMenu(uv, vec2(0.0, blurScale / extent.y));
+                    ground = panelGlass(ground, sharp, uv, normal, depth);
                     lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
-                    if (depth < glassLipDepth) body = glassRim(body, texture2D(sharp, uv).rgb * (1.0 - dimmer), normal, depth);
                     gl_FragColor = vec4(clamp(body, 0.0, 1.0) * a, a);
                 }"
         }

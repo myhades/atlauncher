@@ -123,8 +123,8 @@ Item {
                 highp vec2 normal = glassNormal(q, sign(p - panel * 0.5));
                 highp vec2 uv = (pos - captureOffset - zoom * glassBend(depth, 15.0, bend) * normal) / captureSize;
                 lowp vec3 color = blurMenu(uv, vec2(0.0, blurScale / captureSize.y));
+                color = panelGlass(color, sharp, uv, normal, depth);
                 color = mix(color, vec3(0.10,0.11,0.13), 0.46);
-                if (depth < glassLipDepth) color = glassRim(color, texture2D(sharp, uv).rgb, normal, depth);
                 gl_FragColor = vec4(color * alpha, alpha);
             }"
     }

@@ -116,7 +116,7 @@ ShaderEffect {
             col = mix(col, vec3(0.0), dark);
 
             if (liquid > 0.5) {
-                col = glassRim(col, transmitted * (1.0 - dark), n, d);
+                col = glassRim(col, transmitted * (1.0 - dark), n, d, 0.0);
             } else {
                 highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
                 col += vec3(0.05 * (1.0 - smoothstep(0.0, px.y * 0.4, p.y)));
