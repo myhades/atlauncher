@@ -17,6 +17,8 @@ Item {
     property bool holding: false
     property bool pressed: false
     property bool editing: false
+    property Component folderContent
+    readonly property Item folderView: folderLoader.item
     // Size of an app's own icon on its tile, in tile heights (Settings > Appearance > Icon Size).
     property real iconScale: 1.67
 
@@ -118,7 +120,8 @@ Item {
         sourceItem: tile.focused || glow.opacity > 0 ? art : null
         textureSize: Qt.size(4, 4)
         smooth: true
-        live: true
+        // Hold the thumbnail's last halo colour while the folder is in the overlay.
+        live: !tile.folderView || !tile.folderView.blocking
         hideSource: false
         visible: false
     }
@@ -128,10 +131,11 @@ Item {
         shapeW: tile.width
         shapeH: tile.height
         strength: 0.28
-        opacity: tile.focusLight
+        opacity: tile.focusLight * (tile.folderView ? 1 - tile.folderView.expansion : 1)
         visible: opacity > 0
     }
     Shadow {
+        opacity: tile.folderView ? 1 - tile.folderView.expansion : 1
         shapeW: tile.width
         shapeH: tile.height
         radius: 28
@@ -210,11 +214,10 @@ Item {
         // No icon (some LG system apps, or the desktop preview): its name on its colour.
         Rectangle {
             anchors.fill: parent
-            visible: !tile.app.tile && !tile.app.gap && !tile.app.icon
+            visible: !tile.app.folder && !tile.app.tile && !tile.app.gap && !tile.app.icon
             radius: 28
             antialiasing: true
-            color: tile.app.folder ? Qt.rgba(0.11 + 0.21 * tile.focusLight, 0.13 + 0.21 * tile.focusLight,
-                                             0.16 + 0.21 * tile.focusLight, 0.86) : tile.app.color || '#3a3c46'
+            color: tile.app.color || '#3a3c46'
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 32
@@ -222,20 +225,22 @@ Item {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                visible: !tile.app.folder
                 text: Ui.appName(tile.app)
                 font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 30
                 color: 'white'
-            }
-            FolderThumbnail {
-                members: tile.app.folder ? tile.app.members : []
-                iconScale: tile.iconScale
             }
             TileLight {
                 anchors.fill: parent
                 radius: 28
                 lit: tile.focusLight
             }
+        }
+        Loader {
+            id: folderLoader
+            anchors.fill: parent
+            property Item hostTile: tile
+            active: !!tile.app.folder && !!tile.folderContent
+            sourceComponent: tile.folderContent
         }
     }
 

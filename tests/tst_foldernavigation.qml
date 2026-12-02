@@ -3,11 +3,13 @@ import QtTest 1.2
 import "../app" as Launcher
 
 Item {
+    id: screen
     width: 640; height: 360
     Rectangle { id: scene; anchors.fill: parent; color: '#314056' }
     Item { id: sourceTile; x: 20; y: 40; width: 250; height: 150 }
     Launcher.FolderGrid {
-        id: grid; anchors.fill: parent; backgroundItem: scene
+        id: grid; parent: sourceTile; anchors.fill: parent; backgroundItem: scene
+        overlay: screen; homeTile: sourceTile
         onReorderRequested: {
             var items = members.slice();
             var ids = items.map(function (app) { return app.id; });
@@ -26,7 +28,7 @@ Item {
         }
         function enter(size) {
             grid.folder = group(size);
-            grid.open(grid.folder, null);
+            grid.open();
             verify(!grid.canNavigate);
             tryCompare(grid, 'canNavigate', true);
         }
@@ -101,13 +103,49 @@ Item {
         function test_returnToSettledHomeTile() {
             grid.folder = group(1);
             sourceTile.scale = 1.08;
-            grid.open(grid.folder, sourceTile);
+            grid.open();
             compare(grid.originScale, sourceTile.scale);
             sourceTile.scale = 1.224;
             tryCompare(grid, 'canNavigate', true);
             grid.shown = false;
             tryCompare(grid, 'blocking', false);
             compare(grid.originScale, sourceTile.scale);
+        }
+        function test_sameSurfaceAndMembersThroughReturnFromSecondPage() {
+            grid.folder = group(10);
+            var panel = grid.panelItem;
+            var stage = panel.parent;
+            var first = grid.tileAt(0);
+            var ninth = grid.tileAt(8);
+            verify(first && ninth);
+            verify(!grid.tileAt(9));
+            compare(stage.parent, grid);
+            grid.open();
+            compare(stage.parent, screen);
+            tryCompare(grid, 'canNavigate', true);
+            grid.flip(1);
+            tryCompare(grid, 'canNavigate', true);
+            compare(grid.tileAt(0), first);
+            grid.shown = false;
+            tryCompare(grid, 'blocking', false);
+            compare(stage.parent, grid);
+            compare(grid.panelItem, panel);
+            compare(grid.tileAt(0), first);
+            compare(grid.tileAt(8), ninth);
+            compare(grid.page, 0);
+            compare(panel.opacity, 1);
+            verify(!grid.tileAt(9));
+        }
+        function test_openMembersPaintAboveBackdrop() {
+            var movies = group(5);
+            movies.members[4].color = '#00ff00';
+            grid.folder = movies;
+            grid.open();
+            tryCompare(grid, 'canNavigate', true);
+            var point = grid.tileAt(4).mapToItem(screen, 28, 75);
+            var image = grabImage(screen);
+            var x = Math.round(point.x), y = Math.round(point.y);
+            verify(image.green(x, y) - image.red(x, y) > 100);
         }
     }
 }

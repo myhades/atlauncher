@@ -9,6 +9,18 @@
 
 var COLS = 6;
 
+// Keep existing tile delegates alive when an app is moved, added or removed.
+function syncAppModel(model, ids) {
+    for (var i = 0; i < ids.length; ++i) {
+        if (i < model.count && model.get(i).aid === ids[i]) continue;
+        var j = i + 1;
+        while (j < model.count && model.get(j).aid !== ids[i]) ++j;
+        if (j < model.count) model.move(j, i, 1);
+        else model.insert(i, {aid: ids[i]});
+    }
+    if (model.count > ids.length) model.remove(ids.length, model.count - ids.length);
+}
+
 var OWN_ID = 'com.ratelimits.atlauncher';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + OWN_ID;
 var DATA_DIR = '/var/lib/atlauncher';

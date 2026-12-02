@@ -88,6 +88,9 @@ Item {
     property bool pointerLive: false
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
     property double pointerLockUntil: 0
+    property Item activeFolder: null
+    readonly property QtObject folderGrid: activeFolder || closedFolder
+    QtObject { id: closedFolder; property bool shown: false; readonly property bool blocking: false }
 
     readonly property int focusIndex: {
         if (folderGrid.blocking && apps[selected] && apps[selected].id === folderGrid.folderId) return selected;
@@ -240,7 +243,11 @@ Item {
 
     function launch(app) {
         if (app.folder) {
-            folderGrid.open(app, tileAt(selected));
+            var tile = tileAt(selected);
+            if (tile && tile.folderView) {
+                activeFolder = tile.folderView;
+                activeFolder.open();
+            }
             return;
         }
         if (app.id === Cat.SETTINGS_ID) {
@@ -658,10 +665,8 @@ Item {
             visibleIds.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
             if (JSON.stringify(saved) !== JSON.stringify(order)) Store.set('order', order);
         }
-        // The tiles follow the list (rebuilt only when it changed).
-        var ids = apps.map(function (a) { return a.id; }), same = ids.length === appModel.count;
-        for (var i = 0; same && i < ids.length; i++) same = appModel.get(i).aid === ids[i];
-        if (!same) { appModel.clear(); ids.forEach(function (id) { appModel.append({ aid: id }); }); }
+        var ids = apps.map(function (a) { return a.id; });
+        Cat.syncAppModel(appModel, ids);
         if (editing && ids.indexOf(dragScene.appId) < 0) dragScene = null;
         var last = Math.max(0, apps.length - 1);
         selected = ids.indexOf(focusId) >= 0 ? ids.indexOf(focusId) : Math.min(selected, last);
@@ -1469,6 +1474,7 @@ Item {
         Item {
             id: launcherScene; anchors.fill: parent
             Item { id: homeScene; anchors.fill: parent; enabled: !folderGrid.blocking }
+            Item { id: folderLayer; anchors.fill: parent; z: 1 }
         }
         MouseArea {
             anchors.fill: parent; z: 1
@@ -1841,10 +1847,11 @@ Item {
                 readonly property int r: Math.floor(index / home.cols)
                 app: (home.rev, home.appById[aid] || ({}))
                 visible: !app.gap
-                enabled: !home.fadingRemovals[aid]
-                property real inventoryOpacity: enabled ? 1 : 0
-                Behavior on inventoryOpacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
-                opacity: inventoryOpacity * (folderGrid.folderId === aid ? folderGrid.homeThumbnailOpacity : 1)
+                readonly property bool removing: !!home.fadingRemovals[aid]
+                enabled: !removing
+                opacity: removing ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
+                folderContent: folderComponent
                 x: home.marginX + (index % home.cols) * (home.tileW + home.gap)
                 y: r === 0 ? home.dockTop + home.dockShift : home.gridTop + (r - 1) * home.rowPitch + home.gridShift
                 inGrid: r > 0
@@ -1922,26 +1929,29 @@ Item {
     }
 
     // ---- App menu (hold OK on an app) ----
-    FolderGrid {
-        id: folderGrid
-        parent: launcherScene; z: 1
-        anchors.fill: parent
-        iconScale: home.iconScale
-        backgroundItem: homeScene
-        folder: home.appById[folderId] || null
-        onLaunchMember: { shown = false; home.launch(member); }
-        onRenameRequested: home.renameFolder(folder)
-        menuMember: appMenu.shown && home.menuApp ? home.menuApp.id : ''
-        inputBlocked: !!home.menuApp || home.restoringMenuFocus || confirmDialog.active || nameDialog.visible
-        suspendFocus: home.restoringMenuFocus || confirmDialog.active
-        holding: home.pressTarget === 'held'
-        holdInterval: home.longPressMs
-        onMenuRequested: { home.openAppMenu(); if (home.menuApp) dragHold.arm(home.menuApp.id); }
-        onPointerHeld: home.selectStarted = Date.now()
-        onPointerReleased: dragHold.stop()
-        onReorderRequested: home.reorderFolderMember(folderId, memberId, targetId)
-        onBlockingChanged: if (!blocking) home.pointerLockUntil = Date.now() + 240
-        onShownChanged: if (!shown && home.menuApp && !home.menuApp.folder) home.closeMenu()
+    Component {
+        id: folderComponent
+        FolderGrid {
+            overlay: folderLayer
+            homeTile: parent ? parent.hostTile : null
+            homeLight: homeTile ? homeTile.focusLight : 0
+            folder: homeTile ? homeTile.app : null
+            iconScale: home.iconScale
+            backgroundItem: homeScene
+            onLaunchMember: { shown = false; home.launch(member); }
+            onRenameRequested: home.renameFolder(folder)
+            menuMember: shown && appMenu.shown && home.menuApp ? home.menuApp.id : ''
+            inputBlocked: !!home.menuApp || home.restoringMenuFocus || confirmDialog.active || nameDialog.visible
+            suspendFocus: home.restoringMenuFocus || confirmDialog.active
+            holding: home.pressTarget === 'held'
+            holdInterval: home.longPressMs
+            onMenuRequested: { home.openAppMenu(); if (home.menuApp) dragHold.arm(home.menuApp.id); }
+            onPointerHeld: home.selectStarted = Date.now()
+            onPointerReleased: dragHold.stop()
+            onReorderRequested: home.reorderFolderMember(folderId, memberId, targetId)
+            onBlockingChanged: if (!blocking) home.pointerLockUntil = Date.now() + 240
+            onShownChanged: if (!shown && home.menuApp && !home.menuApp.folder) home.closeMenu()
+        }
     }
 
     AppMenu {
@@ -1991,7 +2001,7 @@ Item {
         id: nameDialog
         anchors.fill: parent
         backKeys: home.backKeys
-        backgroundItem: settings.open ? settingsView : folderGrid.blocking ? folderGrid : homeScene
+        backgroundItem: settings.open ? settingsView : folderGrid.blocking ? folderLayer : homeScene
         onClosed: home.forceActiveFocus()
     }
 

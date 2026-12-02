@@ -2,10 +2,14 @@ import QtQuick 2.9
 import "."
 import "FolderMotion.js" as Motion
 import "FolderLayout.js" as Layout
+import "Catalog.js" as Catalog
 
 Item {
     id: grid
     property Item backgroundItem
+    property Item overlay
+    property real homeLight: 0
+    readonly property Item panelItem: panel
     property real iconScale: 1.67
     property bool shown: false
     property string menuMember: ''
@@ -18,9 +22,9 @@ Item {
     property bool waitingForRelease: false
     property bool membersFocused: false
     readonly property bool blocking: shown || waitingForRelease || motion.running || expansion > 0
-    property string folderId: ''
+    readonly property string folderId: folder && folder.id ? folder.id : ''
     property var folder
-    readonly property var members: folder ? folder.members : []
+    readonly property var members: folder && folder.members ? folder.members : []
     readonly property var memberById: {
         var lookup = {};
         members.forEach(function (app) { lookup[app.id] = app; });
@@ -40,9 +44,7 @@ Item {
     property point origin
     property Item homeTile
     readonly property real expansion: motion.value
-    readonly property real panelOpacity: Math.min(1, expansion * 32)
-    // Reveal the home tile in the blurred backdrop after the moving panel clears it.
-    readonly property real homeThumbnailOpacity: Math.max(1 - panelOpacity, Math.min(1, (expansion - 0.16) / 0.28))
+    readonly property real startScale: blocking ? originScale : 1
     signal launchMember(var member)
     signal renameRequested()
     signal menuRequested()
@@ -67,31 +69,27 @@ Item {
         if (editing) { editIdle.restart(); reorderRequested(editingId, target); }
     }
     function syncSlots() {
-        var ids = blocking ? members.map(function (m) { return m.id; }) : [];
-        for (var i = 0; i < ids.length; ++i) {
-            if (i < slotModel.count && slotModel.get(i).aid === ids[i]) continue;
-            var j = i + 1;
-            while (j < slotModel.count && slotModel.get(j).aid !== ids[i]) ++j;
-            if (j < slotModel.count) slotModel.move(j, i, 1);
-            else slotModel.insert(i, {aid: ids[i]});
-        }
-        if (slotModel.count > ids.length) slotModel.remove(ids.length, slotModel.count - ids.length);
+        var displayed = blocking ? members : members.slice(0, capacity);
+        Catalog.syncAppModel(slotModel, displayed.map(function (m) { return m.id; }));
     }
     ListModel { id: slotModel }
-    onBlockingChanged: syncSlots()
+    onBlockingChanged: {
+        if (!blocking) { slide.stop(); page = 0; slide.value = 0; }
+        syncSlots();
+    }
 
     function readHomeTile() {
         if (!homeTile) return;
-        origin = homeTile.mapToItem(grid, homeTile.width / 2, homeTile.height / 2);
+        origin = homeTile.mapToItem(overlay || grid, homeTile.width / 2, homeTile.height / 2);
         originScale = homeTile.width * homeTile.scale / Layout.tileWidth;
     }
-    function open(item, tile) {
-        homeTile = tile || null;
-        originScale = 1; origin = Qt.point(width / 2, height / 2);
+    function open() {
+        var target = overlay || grid;
+        originScale = 1; origin = Qt.point(target.width / 2, target.height / 2);
         readHomeTile();
         slide.stop();
         page = 0; slide.value = 0; selected = 0; headingReturn = 0;
-        folderId = item.id; shown = true;
+        shown = true;
     }
     function activate() {
         if (!canNavigate || inputBlocked) return;
@@ -172,30 +170,42 @@ Item {
     FolderTransition { id: motion; onFinished: grid.membersFocused = grid.shown }
     FolderTransition { id: slide }
     TimedBlend { id: menuShade; active: grid.menuMember !== ""; inMs: 150; outMs: 180 }
-    visible: blocking
+    Item {
+        id: stage
+        // Move this visual subtree out of the tile's transform for the duration of the zoom.
+        parent: grid.blocking && grid.overlay ? grid.overlay : grid
+        anchors.fill: parent
+        enabled: grid.blocking
+    }
     Loader {
+        parent: stage
+        z: -2
         anchors.fill: parent; active: grid.blocking
-        opacity: Math.min(1, grid.expansion * 5)
+        opacity: grid.expansion
         sourceComponent: FolderBackdrop { scene: grid.backgroundItem }
     }
-    Rectangle { anchors.fill: parent; color: 'black'; opacity: 0.24 * menuShade.progress }
+    Rectangle { parent: stage; z: -1; anchors.fill: parent; color: 'black'; opacity: 0.24 * menuShade.progress }
     MouseArea {
+        parent: stage
         anchors.fill: parent; onClicked: { if (grid.editing) grid.finishEditing(); else grid.shown = false; }
         onWheel: grid.scroll(wheel)
     }
     Rectangle {
         id: panel
+        parent: stage; z: 1
         readonly property real openWidth: 1220
         readonly property real openHeight: 768
-        width: Layout.between(Layout.tileWidth * grid.originScale, openWidth, grid.expansion)
-        height: Layout.between(Layout.tileHeight * grid.originScale, openHeight, grid.expansion)
-        radius: Layout.between(28 * grid.originScale, 42, grid.expansion)
-        color: Qt.rgba(0.32 - 0.11 * grid.expansion, 0.34 - 0.09 * grid.expansion,
-                       0.37 - 0.06 * grid.expansion, 0.86 - 0.57 * grid.expansion)
-        border.width: 2; border.color: '#2de1e8f2'
-        opacity: grid.panelOpacity
-        x: Layout.between(grid.origin.x, grid.width / 2, grid.expansion) - width / 2
-        y: Layout.between(grid.origin.y, grid.height / 2, grid.expansion) - height / 2
+        width: Layout.between(Layout.tileWidth * grid.startScale, openWidth, grid.expansion)
+        height: Layout.between(Layout.tileHeight * grid.startScale, openHeight, grid.expansion)
+        radius: Layout.between(28 * grid.startScale, 42, grid.expansion)
+        readonly property real lift: 0.21 * grid.homeLight
+        color: Qt.rgba(Layout.between(0.11 + lift, 0.21, grid.expansion),
+                       Layout.between(0.13 + lift, 0.25, grid.expansion),
+                       Layout.between(0.16 + lift, 0.31, grid.expansion), 0.86 - 0.57 * grid.expansion)
+        antialiasing: true
+        border.width: 2; border.color: Qt.rgba(0.88, 0.91, 0.95, 0.18 * grid.expansion)
+        x: (grid.blocking ? Layout.between(grid.origin.x, stage.width / 2, grid.expansion) : stage.width / 2) - width / 2
+        y: (grid.blocking ? Layout.between(grid.origin.y, stage.height / 2, grid.expansion) : stage.height / 2) - height / 2
         MouseArea { anchors.fill: parent }
         Rectangle {
             id: titlePill
@@ -253,17 +263,18 @@ Item {
                         readonly property int cell: index % grid.capacity
                         readonly property int memberIndex: index
                         readonly property var member: grid.memberById[aid] || ({id: aid})
-                        active: Math.abs(sheet - grid.pagePosition) <= 1 || (sheet === 0 && grid.thumbnailMix > 0)
+                        active: sheet === 0 || ((grid.membersFocused || grid.page > 0) && Math.abs(sheet - grid.pagePosition) <= 1)
+                        asynchronous: sheet > 0 && sheet !== grid.page
                         opacity: grid.thumbnailMix > 0 ? (sheet === 0 ? grid.thumbnailMix : 1 - grid.thumbnailMix) : 1
                         width: Layout.tileWidth; height: Layout.tileHeight
                         readonly property int column: cell % grid.columns
                         readonly property int row: Math.floor(cell / grid.columns)
-                        scale: Layout.between(Layout.miniWidth / width * grid.originScale, 1, grid.expansion)
+                        scale: Layout.between(Layout.miniWidth / width * grid.startScale, 1, grid.expansion)
                         x: (sheet === 0 && grid.thumbnailMix > 0 ? grid.pagePosition : sheet) * viewport.width - width / 2 + Layout.between(
-                               (Layout.insetX + column * Layout.columnPitch + Layout.miniWidth / 2) * grid.originScale,
+                               (Layout.insetX + column * Layout.columnPitch + Layout.miniWidth / 2) * grid.startScale,
                                panel.openWidth / 2 + (column - 1) * 400, grid.expansion)
                         y: -height / 2 + Layout.between(
-                               (Layout.insetY + row * Layout.rowPitch + Layout.miniHeight / 2) * grid.originScale,
+                               (Layout.insetY + row * Layout.rowPitch + Layout.miniHeight / 2) * grid.startScale,
                                122 + row * 241, grid.expansion)
                         Behavior on x { enabled: grid.editing; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                         Behavior on y { enabled: grid.editing; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -318,6 +329,12 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: grid.flip(index) }
                 }
             }
+        }
+        TileLight {
+            anchors.fill: parent; radius: panel.radius
+            lit: grid.homeLight
+            opacity: 1 - grid.expansion
+            visible: opacity > 0
         }
     }
 }
