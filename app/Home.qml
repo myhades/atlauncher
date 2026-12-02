@@ -100,7 +100,10 @@ Item {
     readonly property bool filmTurning: backdrop.turning
     property real filmDetailOpacity: filmDetails ? 1 : 0
     Behavior on filmDetailOpacity { NumberAnimation { duration: 230; easing.type: Easing.OutQuad } }
-    onCarouselFullChanged: if (!carouselFull) { filmDetails = false; pagerIdle.stop(); }
+    onCarouselFullChanged: {
+        if (carouselFull) pagerIdle.arm();
+        else { filmDetails = false; pagerIdle.stop(); }
+    }
     Timer {
         id: pagerIdle
         repeat: true
@@ -1647,16 +1650,10 @@ Item {
             opacity: hintFade.progress
             visible: opacity > 0
             TimedBlend { id: hintFade; active: shelfHint.on; inMs: 480 }
-            Canvas {
+            ShelfHintArrow {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 54; height: 21
-                onPaint: {
-                    var ctx = getContext('2d');
-                    ctx.clearRect(0, 0, width, height);
-                    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                    ctx.strokeStyle = 'rgba(255,255,255,0.74)';
-                    ctx.beginPath(); ctx.moveTo(3, 14); ctx.lineTo(27, 5); ctx.lineTo(51, 14); ctx.stroke();
-                }
+                background: backdrop
+                sceneY: shelfHint.y + y
             }
             Text {
                 visible: shelfHint.full

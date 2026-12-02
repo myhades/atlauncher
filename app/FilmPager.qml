@@ -55,6 +55,7 @@ Item {
     }
     PagerGlass {
         id: capsule
+        dark: 0.70
         opacity: dotsFade.value
         visible: opacity > 0
         FilmControlFade { id: dotsFade; active: pager.enabled }
