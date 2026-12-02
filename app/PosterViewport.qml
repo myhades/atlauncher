@@ -5,7 +5,6 @@ Item {
     id: viewport
     property var pictureLayer: null
     readonly property bool paging: !!pictureLayer && pictureLayer.paging
-    property bool fullTravel: false
     default property alias contents: plane.data
 
     x: pictureLayer ? pictureLayer.clipLeft : 0
@@ -15,10 +14,7 @@ Item {
 
     Item {
         id: plane
-        readonly property real pageX: !viewport.pictureLayer ? 0 : viewport.fullTravel && viewport.paging ?
-            (viewport.pictureLayer.onRight ? viewport.pictureLayer.clipLeft : viewport.pictureLayer.clipRight - width) :
-            viewport.pictureLayer.offset
-        x: pageX - viewport.x
+        x: (viewport.pictureLayer ? viewport.pictureLayer.offset : 0) - viewport.x
         width: 1920; height: viewport.height
     }
 }

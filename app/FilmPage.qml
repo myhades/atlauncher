@@ -4,8 +4,10 @@ import "."
 PosterViewport {
     id: page
     property var homeView
-    fullTravel: true
     height: 1080
+    // Extra travel from the artwork's position to the leading edge of the detail panel.
+    readonly property real detailShift: !paging ? 0 :
+        (pictureLayer.onRight ? pictureLayer.clipLeft : pictureLayer.clipRight - pictureLayer.width) - pictureLayer.offset
     readonly property var scene: pictureLayer ? pictureLayer.scene : null
     readonly property var film: scene && scene.item
     readonly property bool present: !!film && homeView.carouselFull && scene.style === 'carousel' &&
@@ -17,12 +19,13 @@ PosterViewport {
     enabled: present && pictureLayer.entering
 
     TitleMark {
-        x: 90; y: 500; width: 680; height: 220
+        x: 90 + page.detailShift * summary.opacity
+        y: 500; width: 680; height: 220
         maxW: width; maxH: height; scene: page.scene
     }
     Item {
         id: summary
-        x: 90; y: 810; width: 1740; height: 180
+        x: 90 + page.detailShift; y: 810; width: 1740; height: 180
         opacity: page.homeView.filmDetails ? 1 : 0
         visible: opacity > 0
         enabled: page.homeView.filmDetails
