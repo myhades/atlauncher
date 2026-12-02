@@ -59,7 +59,8 @@ Window {
                 luna: lunaStub
                 appId: 'com.ratelimits.atlauncher'
                 version: 'preview'
-                launchParams: ({ focus: win.snapshot && win.snapshot.focus || '' })
+                launchParams: ({ focus: win.snapshot && win.snapshot.focus || '',
+                                 activateType: Qt.application.arguments.indexOf('--settings') >= 0 ? 'settings' : '' })
                 tvLanguage: win.snapshot ? win.snapshot.language : Qt.locale().name.replace('_', '-')
                 tvRegion: win.snapshot && win.snapshot.region || 'US'
                 tvTimeFormat: win.snapshot && win.snapshot.timeFormat || 'HH12'

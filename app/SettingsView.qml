@@ -11,208 +11,96 @@ Item {
     property real reveal: 0
     visible: opened || reveal > 0
     enabled: opened
-    // { title, rows: [{ label, value, page, glyph, image, color, note }] }
-    property var page: ({ title: '', rows: [] })
-    property int index: 0
-    readonly property var row: page.rows[index] || ({})
-    readonly property var rowOffsets: {
-        var offsets = [], y = 0;
-        for (var i = 0; i < page.rows.length; i++) {
-            if (page.rows[i].group) y += 58;
-            offsets.push(y);
-            y += pitch;
-        }
-        return offsets;
-    }
-    readonly property int pitch: 84
-    readonly property int visibleRows: 10
-
-    property real iconScale: 1.67
     property bool pointerEnabled: true
-    // Magic Remote: hovering a row focuses it, clicking it activates it.
+    property int currentSlot: 0
+    property int arrivalSlot: 0
+    property int direction: 1
+    property real progress: 1
+    property int heldIndex: -1
+    readonly property bool transitioning: slide.running
+    readonly property var currentPanel: currentSlot === 0 ? first : second
+    readonly property var otherPanel: currentSlot === 0 ? second : first
+    readonly property var page: currentPanel.page
+    readonly property int index: currentPanel.rowIndex
     signal hovered(int row)
     signal clicked(int row)
 
-    function pressRow() { var r = rows.itemAt(index); if (r) r.pressAnim(); }
+    function reset() {
+        slide.stop();
+        heldIndex = -1;
+        currentSlot = arrivalSlot = 0;
+        progress = 1;
+        first.clear();
+        second.clear();
+    }
+    function present(id, model, selected, dir) {
+        if (id === currentPanel.pageId || !dir || !currentPanel.pageId) {
+            currentPanel.populate(id, model, selected);
+            return;
+        }
+        heldIndex = -1;
+        // A Back press during entry can use the two pages already on screen.
+        var reverse = slide.running && otherPanel.pageId === id;
+        slide.stop();
+        var nextSlot = 1 - currentSlot;
+        currentPanel.departingFromPress = dir > 0;
+        otherPanel.departingFromPress = false;
+        if (!reverse) {
+            direction = dir;
+            arrivalSlot = nextSlot;
+            progress = 0;
+        }
+        otherPanel.populate(id, model, selected);
+        currentSlot = nextSlot;
+        slide.to = nextSlot === arrivalSlot ? 1 : 0;
+        slide.duration = Math.max(1, Math.round(650 * Math.abs(slide.to - progress)));
+        slide.start();
+    }
+    function selectRow(n) {
+        if (index !== n) heldIndex = -1;
+        currentPanel.rowIndex = n;
+    }
+    function holdRow() {
+        if (opened && !transitioning) heldIndex = index;
+    }
+    function releaseRow() {
+        var activate = opened && heldIndex >= 0 && heldIndex === index;
+        heldIndex = -1;
+        return activate;
+    }
+    onOpenedChanged: if (!opened) heldIndex = -1
+
+    NumberAnimation {
+        id: slide; target: view; property: 'progress'
+        easing.type: Easing.Bezier
+        easing.bezierCurve: [0.26, 0.12, 0.25, 0.975, 1.0, 1.0]
+        onStopped: {
+            if (view.progress === (view.currentSlot === view.arrivalSlot ? 1 : 0)) view.otherPanel.clear();
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
         opacity: view.opened ? 1 : view.reveal
         gradient: Gradient {
-            GradientStop { position: 0; color: '#202020' }
-            GradientStop { position: 1; color: '#101011' }
+            GradientStop { position: 0; color: '#222428' }
+            GradientStop { position: 1; color: '#121418' }
         }
     }
-
-    // ---- Left: the focused row's picture and note ----
-    Item {
-        opacity: view.reveal
-        x: 190; y: 210; width: 480; height: 480
-        Shadow { shapeW: 480; shapeH: 480; radius: 112; blur: 50; dy: 24; strength: 0.25; visible: !view.row.image }
-        Rectangle {
-            anchors.fill: parent
-            visible: !view.row.image
-            radius: 112
-            antialiasing: true
-            gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.36) }
-                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.18) }
-            }
-            Glyph {
-                anchors.centerIn: parent
-                width: 300; height: 300
-                name: view.row.glyph || ''
-                color: '#2c2c30'
-            }
+    Rectangle {
+        x: 190; y: 210; width: 480; height: 480; radius: 108
+        antialiasing: true; opacity: view.reveal
+        gradient: Gradient {
+            GradientStop { position: 0; color: '#60646a' }
+            GradientStop { position: 1; color: '#474b51' }
         }
-        // An app row: the app's own tile at its 5:3 shape.
-        Item {
-            visible: !!view.row.image
-            y: 96; width: 480; height: 288
-            Rectangle { anchors.fill: parent; radius: 56; antialiasing: true; color: view.row.color || 'transparent' }
-            RoundedImage {
-                anchors.fill: parent; radius: 56; visible: !view.row.generic
-                loadAsync: false; source: visible ? view.row.image || '' : ''
-            }
-            IconTile {
-                anchors.fill: parent; radius: 56; visible: !!view.row.generic
-                loadAsync: false; source: visible ? view.row.image || '' : ''
-                color: view.row.color || '#3a3c46'; iconScale: view.iconScale
-            }
+        Image {
+            anchors.centerIn: parent
+            width: 112; height: 136
+            source: 'icons/settings-apple-mark.png'
+            fillMode: Image.PreserveAspectFit; smooth: true
         }
     }
-    Text {
-        opacity: view.reveal
-        x: 200; y: 726; width: 460
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        text: view.row.note || ''
-        font.family: Style.face(text)
-        font.weight: Font.Medium
-        font.pixelSize: 24
-        maximumLineCount: 9
-        elide: Text.ElideRight
-        lineHeight: 33
-        lineHeightMode: Text.FixedHeight
-        color: Qt.rgba(1, 1, 1, 0.6)
-    }
-
-    // ---- Right: title and rows ----
-    Text {
-        opacity: view.reveal
-        x: 860; y: 54; width: 900
-        elide: Text.ElideRight
-        text: view.page.title
-        font.family: Style.face(text)
-        font.weight: Font.Bold
-        font.pixelSize: 56
-        color: '#f0f2f5'
-    }
-    Item {
-        opacity: view.reveal
-        x: 846; y: 168; width: 948; height: 860
-        clip: true
-        Item {
-            id: track
-            readonly property real last: view.rowOffsets[view.rowOffsets.length - 1] || 0
-            y: 12 - Math.max(0, Math.min((view.rowOffsets[view.index] || 0) - 580, last + 100 - parent.height))
-            width: parent.width
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
-            Repeater {
-                model: view.page.rows.length
-                delegate: Text {
-                    readonly property string heading: (view.page.rows[index] || {}).group || ''
-                    visible: !!heading
-                    x: 48; y: (view.rowOffsets[index] || 0) - 46
-                    text: heading.toUpperCase()
-                    font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 28
-                    color: '#626262'
-                }
-            }
-            Repeater {
-                id: rows
-                model: view.page.rows.length
-                delegate: Item {
-                    id: rowItem
-                    readonly property var info: view.page.rows[index] || ({})
-                    readonly property bool focused: index === view.index
-                    x: 14; y: view.rowOffsets[index] || 0; width: 920; height: 70
-                    z: focused ? 1 : 0
-                    function pressAnim() { pressSeq.restart(); }
-                    scale: focused ? 1.03 : 1
-                    Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
-                    SequentialAnimation {
-                        id: pressSeq
-                        NumberAnimation { target: rowItem; property: 'scale'; to: 0.995; duration: 100 }
-                        NumberAnimation { target: rowItem; property: 'scale'; to: rowItem.focused ? 1.03 : 1; duration: 100 }
-                    }
-                    Shadow { shapeW: 920; shapeH: 70; radius: 35; blur: 30; dy: 14; strength: 0.3; visible: rowItem.focused }
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: view.pointerEnabled
-                        property point last: Qt.point(-1, -1)
-                        onPositionChanged: {
-                            var g = mapToItem(null, mouse.x, mouse.y);
-                            if (g.x === last.x && g.y === last.y) return;
-                            last = g;
-                            view.hovered(index);
-                        }
-                        onClicked: view.clicked(index)
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 35
-                        antialiasing: true
-                        color: rowItem.focused ? 'white' : Qt.rgba(1, 1, 1, 0.14)
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                    }
-                    Row {
-                        x: 34; width: parent.width - 68; height: parent.height
-                        spacing: 0
-                        Text {
-                            width: parent.width - valueText.width - chev.width
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: rowItem.info.label || ''
-                            elide: Text.ElideRight
-                            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 32
-                            color: rowItem.focused ? 'black' : 'white'
-                        }
-                        Text {
-                            id: valueText
-                            anchors.verticalCenter: parent.verticalCenter
-                            leftPadding: 24
-                            text: rowItem.info.value || ''
-                            visible: !!rowItem.info.value
-                            width: visible ? Math.min(implicitWidth, parent.width * 0.54) : 0
-                            elide: Text.ElideRight
-                            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 32
-                            color: rowItem.focused ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(1, 1, 1, 0.58)
-                        }
-                        Canvas {
-                            id: chev
-                            visible: !!rowItem.info.page
-                            width: visible ? 35 : 0
-                            height: 22
-                            anchors.verticalCenter: parent.verticalCenter
-                            property color stroke: rowItem.focused ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(1, 1, 1, 0.58)
-                            onStrokeChanged: requestPaint()
-                            onPaint: {
-                                var ctx = getContext('2d');
-                                ctx.reset();
-                                ctx.strokeStyle = stroke;
-                                ctx.lineWidth = 2.6;
-                                ctx.lineCap = 'round';
-                                ctx.lineJoin = 'round';
-                                ctx.beginPath();
-                                ctx.moveTo(22 + 2.5 * 13 / 12, 2.5 * 22 / 20);
-                                ctx.lineTo(22 + 9.5 * 13 / 12, 11);
-                                ctx.lineTo(22 + 2.5 * 13 / 12, 19.5 * 22 / 20);
-                                ctx.stroke();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    SettingsPage { id: first; host: view; slot: 0 }
+    SettingsPage { id: second; host: view; slot: 1 }
 }

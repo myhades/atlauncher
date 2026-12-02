@@ -1102,15 +1102,15 @@ Item {
         property bool open: false
         property var stack: []
     }
-    function refreshSettings() {
+    function refreshSettings(direction) {
         var level = settings.stack[settings.stack.length - 1];
         var pg = pageFor(level.page);
-        level.index = Math.min(level.index, pg.rows.length - 1);
-        settingsView.page = pg;
-        settingsView.index = level.index;
+        level.index = pg.rows.length ? Math.max(0, Math.min(level.index, pg.rows.length - 1)) : -1;
+        settingsView.present(level.page, pg, level.index, direction || 0);
     }
     function openSettings() { openPage('top'); }
     function openPage(id) {
+        settingsView.reset();
         settings.stack = [{ page: id, index: 0 }];
         settingsFade.animated = true;
         settings.open = true;
@@ -1126,25 +1126,26 @@ Item {
     function settingsKey(key, back) {
         var level = settings.stack[settings.stack.length - 1], n = settingsView.page.rows.length;
         if (back) {
-            if (settings.stack.length > 1) { settings.stack = settings.stack.slice(0, -1); refreshSettings(); } else closeSettings();
+            if (settings.stack.length > 1) { settings.stack = settings.stack.slice(0, -1); refreshSettings(-1); } else closeSettings();
+        } else if (settingsView.transitioning) {
+            return true;
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             var to = level.index + (key === Qt.Key_Up ? -1 : 1);
-            if (to >= 0 && to < n) { level.index = to; settingsView.index = to; }
+            if (to >= 0 && to < n) { level.index = to; settingsView.selectRow(to); }
         } else if (isOk(key)) {
             var info = settingsView.page.rows[level.index];
             if (!info) return true;
-            settingsView.pressRow();
             if (info.page) {
                 settings.stack = settings.stack.concat([{ page: info.page, index: 0 }]);
+                refreshSettings(1);
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
-                refreshSettings();
             }
             else if (info.act) info.act();
             else if (info.step) info.step(1);
         } else if (key === Qt.Key_Left || key === Qt.Key_Right) {
             // Rows with a list of choices (Streaming Region, Suggestion Language) also step back and forth.
             var row = settingsView.page.rows[level.index];
-            if (row && row.step) { settingsView.pressRow(); row.step(key === Qt.Key_Left ? -1 : 1); }
+            if (row && row.step) row.step(key === Qt.Key_Left ? -1 : 1);
         } else return false;
         return true;
     }
@@ -1230,7 +1231,11 @@ Item {
         interval: 70
         onTriggered: {
             holdTimer.stop(); dragHold.stop();
-            if (home.okSuppress) { home.okSuppress = false; return; }
+            if (home.okSuppress) {
+                home.okSuppress = false;
+                if (settings.open && settingsView.releaseRow()) home.settingsKey(Qt.Key_Return, false);
+                return;
+            }
             if (home.okDown) { home.okDown = false; home.pressTarget = ''; if (folderGrid.shown) folderGrid.activate(); else home.press(); }
         }
     }
@@ -1316,7 +1321,7 @@ Item {
         if (isOk(key)) {
             if (okGap.running) { okGap.stop(); return true; }      // a repeat pair: still held
             if (okSuppress || repeat || okDown) return true;
-            if (settings.open) { okSuppress = true; settingsKey(key, false); return true; }
+            if (settings.open) { okSuppress = true; settingsView.holdRow(); return true; }
             if (editing) { okSuppress = true; finishEditing(); return true; }
             okDown = true;
             if (mode !== 'shelf') { selectStarted = Date.now(); pressTarget = 'held'; holdTimer.restart(); }
@@ -2108,12 +2113,11 @@ Item {
     // ---- Settings ----
     SettingsView {
         id: settingsView
-        iconScale: home.iconScale
         opened: settings.open
         reveal: settingsFade.progress
         pointerEnabled: home.pointerEnabled
-        onHovered: if (settings.open) { var level = settings.stack[settings.stack.length - 1]; level.index = row; settingsView.index = row; }
-        onClicked: if (settings.open) { onHovered(row); home.settingsKey(Qt.Key_Return, false); }
+        onHovered: if (settings.open) { var level = settings.stack[settings.stack.length - 1]; level.index = row; settingsView.selectRow(row); }
+        onClicked: if (settings.open) { hovered(row); home.settingsKey(Qt.Key_Return, false); }
         TimedBlend { id: settingsFade; active: settings.open; inMs: 250; outMs: 300 }
     }
 
