@@ -12,6 +12,7 @@ Item {
     visible: opened || reveal > 0
     enabled: opened
     property bool pointerEnabled: true
+    property point lastPointer: Qt.point(-1, -1)
     property int currentSlot: 0
     property int arrivalSlot: 0
     property int direction: 1

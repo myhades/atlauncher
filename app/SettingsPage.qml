@@ -172,10 +172,12 @@ Item {
                             id: pointer
                             anchors.fill: parent; enabled: panel.interactive
                             hoverEnabled: panel.host.pointerEnabled
-                            property point last: Qt.point(-1, -1)
                             onPositionChanged: {
                                 var p = mapToItem(null, mouse.x, mouse.y);
-                                if (p.x !== last.x || p.y !== last.y) { last = p; panel.host.hovered(index); }
+                                var last = panel.host.lastPointer;
+                                if (Math.abs(p.x - last.x) < 0.5 && Math.abs(p.y - last.y) < 0.5) return;
+                                panel.host.lastPointer = p;
+                                panel.host.hovered(index);
                             }
                             onPressed: panel.host.hovered(index)
                             onClicked: panel.host.clicked(index)
