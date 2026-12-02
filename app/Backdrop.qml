@@ -103,7 +103,7 @@ Item {
         if (previous && scene.horizontal && previous.slot >= 0 && scene.slot >= 0) {
             if (previous.appId === scene.appId) {
                 if (!previous.item && scene.item) dir = front.direction;
-            } else if (scene.slot !== previous.slot) dir = scene.slot > previous.slot ? 1 : -1;
+            } else dir = scene.direction || 0;
         }
         var turn = scene.turn && previous && previous.appId === scene.appId &&
                    previous.style === 'carousel' && scene.style === 'carousel' ? scene.turn : null;

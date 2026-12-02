@@ -87,10 +87,7 @@ Item {
         id: posterFrost
         anchors.fill: parent; visible: false
         active: !!picture.src && !picture.gradient && !picture.wall
-        sourceComponent: MaterialBlur {
-            scene: sharpImg
-            spread: 1.35; contrast: 1; lift: 0; chroma: 1
-        }
+        sourceComponent: PosterBlur { scene: sharpImg }
     }
     FastBlur {
         id: wallBlur

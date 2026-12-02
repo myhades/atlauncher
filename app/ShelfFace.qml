@@ -1,5 +1,4 @@
 import QtQuick 2.9
-import QtGraphicalEffects 1.0
 import "."
 import "ShelfMotion.js" as Motion
 
@@ -11,7 +10,7 @@ PosterViewport {
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property bool heading: !!scene && scene.style === 'carousel'
     y: wall ? homeView.dockShift : 0
-    height: heading ? 1080 : 760
+    height: wall ? 760 : 1080
     property bool groupWithPicture: false
     z: groupWithPicture ? 2 : active ? 1 : 0
     readonly property bool hasContent: wall || heading || !!(scene && scene.mark)
@@ -121,29 +120,18 @@ PosterViewport {
         sourceItem: face.hasBrand ? branding : null
         hideSource: true; visible: false; smooth: true
     }
-    ShaderEffectSource {
-        id: smallBrand
-        sourceItem: face.hasBrand ? branding : null
-        width: 160; height: 64
-        textureSize: Qt.size(160, 64)
-        hideSource: true; visible: false; smooth: true
-    }
-    FastBlur {
+    Loader {
         id: diffuseBrand
-        width: smallBrand.width; height: smallBrand.height
-        source: smallBrand; radius: 63
+        width: branding.width; height: branding.height
+        active: face.hasBrand && face.visible && face.brandFrost > 0
         visible: false
-    }
-    ShaderEffectSource {
-        id: diffuseTexture
-        sourceItem: face.hasBrand ? diffuseBrand : null
-        visible: false; smooth: true
+        sourceComponent: PosterBlur { scene: branding }
     }
     ShaderEffect {
         width: branding.width; height: branding.height
         visible: face.hasBrand
         property variant sharp: sharpBrand
-        property variant diffuse: diffuseTexture
+        property variant diffuse: diffuseBrand.item ? diffuseBrand.item.texture : sharpBrand
         property real frost: face.brandFrost
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;

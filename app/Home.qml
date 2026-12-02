@@ -410,7 +410,7 @@ Item {
     function sceneFor(index, forDrag) {
         var app = apps[index], st = forDrag ? tmdbStyle(index) : styleOf(index), items = itemsOf(index);
         var item = st === 'carousel' ? items[page % items.length] : st === 'row' ? items[Math.min(card, items.length - 1)] : null;
-        var result = { appId: app.id, slot: index < cols ? index : -1, horizontal: shelfDirection !== 0,
+        var result = { appId: app.id, slot: index < cols ? index : -1, horizontal: shelfDirection !== 0, direction: shelfDirection,
                        item: item, style: st };
         if (item) {
             result.src = st === 'row' ? item.card : item.backdrop;
@@ -516,8 +516,8 @@ Item {
 
     function focusTile(index, dx, dy) {
         if (index === selected && mode !== 'shelf') return;
-        // Hold the vertical dissolve if focus moves again during the return dwell.
-        shelfDirection = dy || mode === 'grid' || returningToDock ? 0 : index > selected ? 1 : index < selected ? -1 : 0;
+        shelfDirection = !dy && row(selected) === 0 && row(index) === 0 ?
+                    (index > selected ? 1 : index < selected ? -1 : 0) : 0;
         var oldMode = mode;
         backdrop.discardPending();
         selected = index;

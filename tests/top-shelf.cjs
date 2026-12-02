@@ -66,7 +66,9 @@ const landing = loadMethods('Home.qml', ['focusTile'], {
 landing.focusTile(1);
 assert.equal(landing.shelfDirection, 0);
 landing.focusTile(2, 1, 0);
-assert.equal(landing.shelfDirection, 0);
+assert.equal(landing.shelfDirection, 1);
+landing.focusTile(1, -1, 0);
+assert.equal(landing.shelfDirection, -1);
 landing.returningToDock = false;
 landing.focusTile(3, 1, 0);
 assert.equal(landing.shelfDirection, 1);
