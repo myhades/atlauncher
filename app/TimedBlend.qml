@@ -14,7 +14,9 @@ Timer {
     property bool ready: false
     interval: 8; repeat: true
     Component.onCompleted: { progress = active ? 1 : 0; ready = true; }
-    onActiveChanged: {
+    onActiveChanged: retarget()
+    onOutMsChanged: if (running && !active) retarget()
+    function retarget() {
         if (!ready) return;
         from = progress;
         var goal = active ? 1 : 0;

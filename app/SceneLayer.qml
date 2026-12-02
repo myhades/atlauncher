@@ -44,7 +44,7 @@ Item {
     // Apply a wall's tint and blur before blending it with the other scene.
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property real drawerFrost: wall ? 0 : backdrop.gridFrost
-    readonly property real brightness: wall ? 0.48 : 1 - 0.48 * drawerFrost
+    readonly property real brightness: wall ? 0.48 : 1 - (gradient ? 0.48 : 0.36) * drawerFrost
     readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
     readonly property variant frost: gradient ? gradTex : frostTex
     readonly property variant thumbnail: gradient ? gradTex : smallTex
@@ -88,7 +88,8 @@ Item {
         width: picture.wall ? 192 : 128
         height: width * 9 / 16
         source: smallTex
-        radius: picture.wall ? 40 : 27 + 36 * picture.drawerFrost
+        // At 128 px wide a small kernel already spans a large part of the full-screen poster.
+        radius: picture.wall ? 40 : 27 - 5 * picture.drawerFrost
         transparentBorder: false
         visible: !picture.gradient
     }

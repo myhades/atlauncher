@@ -942,8 +942,8 @@ Item {
                   setPref('posterNumber', (count - 1 + dir + 10) % 10 + 1);
                   page = 0; card = 0; applyLocale();
               } },
-            { label: Ui.text('Swipe Up Hint'), value: Ui.text(prefs.shelfHint === 'arrow' ? 'Arrow' : 'Full'), glyph: 'shelf',
-              step: function () { setPref('shelfHint', prefs.shelfHint === 'arrow' ? 'full' : 'arrow'); refreshSettings(); } },
+            { label: Ui.text('Swipe Up Hint'), value: Ui.text(shelfHint.full ? 'Full' : 'Arrow'), glyph: 'shelf',
+              step: function () { setPref('shelfHint', shelfHint.full ? 'arrow' : 'full'); refreshSettings(); } },
             { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
               note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
               step: function (dir) { setPref('tmdbDelay', Locale.next(revealChoices, tmdbRevealSecs, dir)); refreshSettings(); } }
@@ -1702,7 +1702,7 @@ Item {
             id: shelfHint
             z: 0.5
             anchors.horizontalCenter: parent.horizontalCenter
-            readonly property bool full: home.prefs.shelfHint !== 'arrow'
+            readonly property bool full: home.prefs.shelfHint === 'full'
             y: home.barY - (full ? 69 : 41)
             spacing: 5
             readonly property bool carouselVisible: !!home.shownScene && home.shownScene.style === 'carousel' &&
@@ -1712,7 +1712,7 @@ Item {
             readonly property bool on: carouselVisible && (home.editing || settled) && !settings.open && !folderGrid.blocking && !confirmDialog.blocking
             opacity: hintFade.progress
             visible: opacity > 0
-            TimedBlend { id: hintFade; active: shelfHint.on; inMs: 480 }
+            TimedBlend { id: hintFade; active: shelfHint.on; inMs: 480; outMs: home.grid ? 145 : 480 }
             ShelfHintArrow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 background: backdrop
