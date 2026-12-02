@@ -46,7 +46,7 @@ Item {
     readonly property real drawerFrost: wall ? 0 : backdrop.gridFrost
     readonly property real brightness: wall ? 0.48 : 1 - (gradient ? 0.48 : 0.36) * drawerFrost
     readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
-    readonly property variant frost: gradient ? gradTex : frostTex
+    readonly property variant frost: gradient ? gradTex : posterFrost.item ? posterFrost.item.texture : wallFrost
     readonly property variant thumbnail: gradient ? gradTex : smallTex
 
     // Sharp art.
@@ -74,26 +74,31 @@ Item {
     }
     ShaderEffectSource { id: gradTex; sourceItem: gradSmall; hideSource: true; visible: false; smooth: true }
 
-    // Keep the source image available as a texture. The composite below is its sole on-screen draw.
+    // The hint samples a thumbnail; full-screen poster frost starts from the original art.
     ShaderEffectSource {
         id: smallTex
         sourceItem: sharpImg
-        textureSize: Qt.size(blurred.width, blurred.height)
+        textureSize: picture.wall ? Qt.size(192, 108) : Qt.size(128, 72)
         hideSource: true
         visible: false
         smooth: true
     }
-    FastBlur {
-        id: blurred
-        width: picture.wall ? 192 : 128
-        height: width * 9 / 16
-        source: smallTex
-        // At 128 px wide a small kernel already spans a large part of the full-screen poster.
-        radius: picture.wall ? 40 : 27 - 5 * picture.drawerFrost
-        transparentBorder: false
-        visible: !picture.gradient
+    Loader {
+        id: posterFrost
+        anchors.fill: parent; visible: false
+        active: !!picture.src && !picture.gradient && !picture.wall
+        sourceComponent: MaterialBlur {
+            scene: sharpImg
+            spread: 1.35; contrast: 1; lift: 0; chroma: 1
+        }
     }
-    ShaderEffectSource { id: frostTex; sourceItem: blurred; hideSource: true; visible: false; smooth: true }
+    FastBlur {
+        id: wallBlur
+        width: 192; height: 108
+        source: picture.wall ? smallTex : null
+        radius: 40; transparentBorder: false; visible: false
+    }
+    ShaderEffectSource { id: wallFrost; sourceItem: picture.wall ? wallBlur : null; visible: false; smooth: true }
 
     ShaderEffect {
         anchors.fill: parent
