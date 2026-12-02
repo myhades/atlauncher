@@ -61,11 +61,11 @@ assert.equal(general[2].group,'Language & Region');assert.equal(general[2].label
 const market=general[3];assert.deepEqual(Array.from(market.choices.slice(0,2)),['auto','DE']);
 assert.equal(c.choicePage(market).twoLineRows,false);market.choose('HK');
 assert.equal(c.pageFor('preferences').rows[3].value,'Hongkong');
-assert.equal(c.pageFor('preferences').rows[4].label,'24-Hour Time');
 const clockRow=()=>c.pageFor('preferences').rows[4];
-assert(!clockRow().choices);assert.equal(clockRow().value,'On');
-clockRow().act();assert.equal(c.prefs.clockMode,'12');assert.equal(clockRow().value,'Off');
-clockRow().act();assert.equal(c.prefs.clockMode,'24');assert.equal(clockRow().value,'On');
+assert.equal(clockRow().label,'Time Format');
+assert(!clockRow().choices);assert.equal(clockRow().value,'24-Hour');
+clockRow().act();assert.equal(c.prefs.clockMode,'12');assert.equal(clockRow().value,'12-Hour');
+clockRow().act();assert.equal(c.prefs.clockMode,'24');assert.equal(clockRow().value,'24-Hour');
 const picker=c.choicePage(general[2]), options=picker.rows;
 assert(picker.twoLineRows);
 assert.deepEqual(Array.from(options.slice(0,3),r=>[r.label,r.detail,r.checked]),[

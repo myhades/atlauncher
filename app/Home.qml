@@ -963,7 +963,7 @@ Item {
               choices: Regions.choices(Locale.effectiveRegion(prefs, tvRegion), Ui.language),
               current: Regions.code(prefs.tmdbRegion) || 'auto', format: regionLabel,
               choose: function (code) { setPref('tmdbRegion', code); applyLocale(); } },
-            { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
+            { label: Ui.text('Time Format'), value: Locale.use12Hour(prefs, tvTimeFormat) ? Ui.text('12-Hour') : Ui.text('24-Hour'),
               act: function () { setPref('clockMode', Locale.use12Hour(prefs, tvTimeFormat) ? '24' : '12'); clock.update(); refreshSettings(); } },
             { group: Ui.text('Home Screen'), label: Ui.text('Settings App'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
               note: Ui.text('Choose what the Settings app opens.'),

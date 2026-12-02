@@ -191,7 +191,7 @@ On entry, each picker lists the automatic option first, the effective language o
 country second, and the remaining names alphabetically (by pinyin for Chinese).
 Press OK to apply a choice in place. Focus and list order stay put until you
 leave with Back. Locale changes invalidate incompatible cached recommendations.
-Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
+Press OK on **Time Format** to switch the launcher clock between **24-Hour** and **12-Hour**.
 The clock shows the profile avatar alongside the time.
 
 Under **General → Appearance**, choose **Light**, **Dark**, or **Automatic** for launcher settings.
