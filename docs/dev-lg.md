@@ -20,6 +20,12 @@ Run `python scripts/navigation_sounds.py path/to/sounds.zip` with FFmpeg on PATH
 
 ### Runtime files
 
+The preview and TV use SDL2_mixer on a worker thread, with one stereo output and preloaded samples. Six voices handle focus and four handle navigation. Each accepted movement starts a one-shot on a free voice. A full group skips the new cue and lets audible tails finish. After focus leaves the launcher for 1.2 seconds, the worker releases the output device.
+
+Faster focus changes have a quieter onset, and focus position controls stereo balance. The local gain curve ranges from −5 dB for intervals up to 65 ms to the authored level at 420 ms. Events closer than 45 ms are coalesced by discarding the extra onset. Navigation cues use the authored stereo balance. Apple documents the speed and location behavior in [Focus Interaction in tvOS 11, slide 40](https://devstreaming-cdn.apple.com/videos/wwdc/2017/224sn8vw625k1e86/224/224_focus_interaction_in_tvos_11.pdf#page=40).
+
+The bundled `app/audio/libnavigationaudio.so` targets the LG's 32-bit ARM soft-float Qt 5.12 runtime. To rebuild with a matching target SDK, run its qmake on `native/navigation-audio/navigationaudio.pro` and run make in the project directory. It dynamically links the firmware's SDL2, SDL2_mixer and Qt. Deploying `NavigationSoundBank.qml` also stages the corresponding plugin binary and its qmldir.
+
 Use the LG for hardware performance, remote input and webOS service actions. Deploy the changed runtime files together, for example:
 
     python scripts/dev.py deploy Backdrop.qml SceneLayer.qml

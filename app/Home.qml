@@ -100,9 +100,25 @@ Item {
     NavigationFeedback {
         id: navigationFeedback
         directory: home.soundDirectory
-        silent: !home.Window.window || !home.Window.window.active
+        foreground: !!home.Window.window && home.Window.window.active
         readonly property bool inFolder: home.folderGrid.shown
         readonly property bool onWall: home.mode === 'shelf' && home.style === 'row'
+        focusX: {
+            if (confirmDialog.acceptAction) return confirmDialog.choice ? 0.58 : 0.42;
+            if (folderMenu.shown) return (folderMenu.x + folderMenu.width / 2) / home.width;
+            if (appMenu.shown) return (appMenu.x + appMenu.width / 2) / home.width;
+            if (settings.open) return 0.69;
+            if (inFolder) {
+                var tile = home.folderGrid.tileAt(home.folderGrid.selected);
+                return tile ? tile.mapToItem(home, tile.width / 2, 0).x / home.width : 0.5;
+            }
+            if (home.carouselFull) return 0.15;
+            if (onWall) {
+                var face = faces.itemAt(shelfFaces.current);
+                return face && home.card > face.firstVisibleCard ? 0.74 : 0.27;
+            }
+            return (home.marginX + (home.selected % home.cols) * (home.tileW + home.gap) + home.tileW / 2) / home.width;
+        }
         route: {
             if (home.renameAfterMenu || (inFolder && home.folderGrid.editNameOnOpen)) return '/folder/input';
             var path = inFolder ? '/folder' : home.carouselFull ? '/film' + (home.filmDetails ? '/details' : '') : '';

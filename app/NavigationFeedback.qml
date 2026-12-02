@@ -8,17 +8,40 @@ Loader {
     property string route
     property string selection
     property string focusCue
+    property real focusX: 0.5   // Normalized horizontal center of the destination.
+    property double lastFocus: 0
     property int film: -1
-    property bool silent: false
+    property bool foreground: true
+    property bool silent: !foreground
     property var previous: null
     readonly property var player: typeof previewNavigationSounds !== 'undefined' ? previewNavigationSounds : item
     active: typeof previewNavigationSounds === 'undefined'
     source: "NavigationSoundBank.qml"
+    // Let the longest navigation tail finish, then release the device to the
+    // foreground app (which might be switching the TV to a movie audio format).
+    Timer {
+        interval: 1200
+        running: !feedback.foreground
+        onTriggered: if (feedback.player) feedback.player.setAudible(false)
+    }
+    onForegroundChanged: if (foreground && player) player.setAudible(true)
     onLoaded: item.directory = Qt.binding(function () { return feedback.directory; })
     onRouteChanged: Qt.callLater(settle)
     onSelectionChanged: Qt.callLater(settle)
     onFilmChanged: Qt.callLater(settle)
     Component.onCompleted: Qt.callLater(settle)
+
+    function focusSound(cue, x) {
+        var now = Date.now(), interval = now - lastFocus;
+        if (interval >= 0 && interval < 45) return;
+        lastFocus = now;
+        // Per-onset gain, leaving existing tails alone. Recover to the authored
+        // level after a pause. These tuning values are local to the launcher.
+        var t = interval < 0 ? 1 : Math.max(0, Math.min(1, (interval - 65) / 355));
+        var gain = Math.pow(10, -5 * (1 - t * t * (3 - 2 * t)) / 20);
+        var pan = 0.38 * Math.max(-1, Math.min(1, 2 * x - 1));
+        player.play(cue, gain * (1 - Math.max(0, pan)), gain * (1 + Math.min(0, pan)));
+    }
 
     function settle() {
         var before = previous;
@@ -26,11 +49,12 @@ Loader {
         if (!before || silent || !player) return;
         if (before.route !== route) {
             var returning = (before.route + "/").indexOf(route + "/") === 0;
-            player.play(returning ? "navigation_pop" : "navigation_push");
+            lastFocus = 0;
+            player.play(returning ? "navigation_pop" : "navigation_push", 1, 1);
         } else if (film >= 0 && film !== before.film) {
-            player.play("focus_change_large");
+            focusSound("focus_change_large", 0.5);
         } else if (selection !== before.selection && focusCue) {
-            player.play(focusCue);
+            focusSound(focusCue, focusX);
         }
     }
 }

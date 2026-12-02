@@ -102,6 +102,9 @@ def deploy(args):
                 or (Path(name).suffix not in {".qml", ".js"} and name != "qmldir")):
             raise SystemExit("Use a runtime QML/JS filename from app/, or qmldir.")
         payload[name] = base64.b64encode(source_bytes(APP / name)).decode()
+    if "NavigationSoundBank.qml" in payload:
+        for name in ("audio/qmldir", "audio/libnavigationaudio.so"):
+            payload[name] = base64.b64encode(source_bytes(APP / name)).decode()
     script = (ROOT / "scripts" / "apply-qml.py").read_bytes()
     command = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
     if args.identity:

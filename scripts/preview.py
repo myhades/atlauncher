@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["PyQt5==5.15.11"]
+# dependencies = ["PyQt5==5.15.11", "pygame-ce==2.5.8"]
 # ///
 """Open the working tree's QML against the latest private LG snapshot."""
 import json
@@ -12,9 +12,8 @@ from urllib.parse import unquote, urlsplit
 
 from PyQt5.QtCore import QObject, QProcess, Qt, QUrl, pyqtSlot
 from PyQt5.QtGui import QFontDatabase, QGuiApplication
-from PyQt5.QtMultimedia import QSoundEffect
 from PyQt5.QtQml import QQmlApplicationEngine
-from navigation_sounds import CUES
+from preview_audio import NavigationSounds
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".preview"
@@ -78,28 +77,6 @@ def load_snapshot():
     return model
 
 
-class NavigationSounds(QObject):
-    """Use QSoundEffect directly because the Windows wheel lacks the QML video plugin dependency."""
-
-    def __init__(self, snapshot):
-        super().__init__()
-        self.effects = {}
-        for cue in CUES:
-            path = CACHE / "custom/sounds" / (cue + ".wav")
-            if not path.is_file():
-                path = CACHE / "snapshots" / snapshot["id"] / "custom/sounds" / (cue + ".wav")
-            if path.is_file():
-                effect = QSoundEffect(self)
-                effect.setSource(QUrl.fromLocalFile(str(path)))
-                self.effects[cue] = effect
-
-    @pyqtSlot(str)
-    def play(self, cue):
-        effect = self.effects.get(cue)
-        if effect is not None and effect.status() == QSoundEffect.Ready:
-            effect.play()
-
-
 class Host(QObject):
     @pyqtSlot(str)
     def reload(self, focus):
@@ -123,7 +100,8 @@ def main():
     app.setOrganizationName("ATLauncher")
     app.setApplicationName("Desktop Preview")
     engine = QQmlApplicationEngine()
-    sounds = NavigationSounds(snapshot)
+    sounds = NavigationSounds([CACHE / "custom/sounds", CACHE / "snapshots" / snapshot["id"] / "custom/sounds"])
+    app.aboutToQuit.connect(sounds.close)
     engine.rootContext().setContextProperty("previewNavigationSounds", sounds)
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
     host = Host()

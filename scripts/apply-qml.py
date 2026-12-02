@@ -68,15 +68,17 @@ def main():
         stage = Path(tmp)
         changes = []
         for name, encoded in request["files"].items():
-            if Path(name).name != name or (name != "qmldir" and Path(name).suffix not in {".qml", ".js"}):
+            audio_file = name in {"audio/qmldir", "audio/libnavigationaudio.so"}
+            if not audio_file and (Path(name).name != name or (name != "qmldir" and Path(name).suffix not in {".qml", ".js"})):
                 raise ValueError("Invalid runtime filename")
             target = APP / name
-            if target.is_symlink():
+            if target.is_symlink() or (audio_file and target.parent.is_symlink()):
                 raise ValueError("Unexpected symlink")
             data = base64.b64decode(encoded, validate=True)
             if target.is_file() and target.read_bytes() == data:
                 continue
             new = stage / name
+            new.parent.mkdir(exist_ok=True)
             new.write_bytes(data)
             st = (target if target.exists() else APP / "Home.qml").stat()
             os.chown(new, st.st_uid, st.st_gid)
@@ -88,22 +90,26 @@ def main():
             backup = Path(tempfile.mkdtemp(prefix="qml-", dir=BACKUPS))
             for target in changes:
                 if target.exists():
-                    copy = backup / target.name
+                    relative = target.relative_to(APP)
+                    copy = backup / relative
+                    copy.parent.mkdir(exist_ok=True)
                     shutil.copy2(target, copy)
                     os.chown(copy, target.stat().st_uid, target.stat().st_gid)
-                    old.add(target.name)
+                    old.add(relative)
         close()
         applied = []
         try:
             for target in changes:
-                os.replace(stage / target.name, target)
+                target.parent.mkdir(exist_ok=True)
+                os.replace(stage / target.relative_to(APP), target)
                 applied.append(target)
             launch()
         except Exception:
             close()
             for target in reversed(applied):
-                if target.name in old:
-                    src = backup / target.name
+                relative = target.relative_to(APP)
+                if relative in old:
+                    src = backup / relative
                     shutil.copy2(src, target)
                     os.chown(target, src.stat().st_uid, src.stat().st_gid)
                 else:
