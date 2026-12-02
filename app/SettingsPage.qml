@@ -135,7 +135,7 @@ Item {
                             x: 32; y: -44; text: row.info.group || ''
                             font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 28
                             font.capitalization: Ui.language === 'en' || Ui.language === 'de' ? Font.AllUppercase : Font.MixedCase
-                            color: '#92969c'
+                            color: Qt.rgba(1, 1, 1, 0.31)
                         }
                         Rectangle {
                             x: -row.outset; y: -row.outset
