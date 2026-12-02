@@ -121,14 +121,13 @@ Item {
         }
         route: {
             if (home.renameAfterMenu || (inFolder && home.folderGrid.editNameOnOpen)) return '/folder/input';
-            var path = inFolder ? '/folder' : home.carouselFull ? '/film' + (home.filmDetails ? '/details' : '') : '';
+            var path = inFolder ? '/folder' : home.carouselFull ? '/film/' + home.page + (home.filmDetails ? '/details' : '') : '';
             if (settings.open) path = '/settings/' + settings.stack.map(function (level) { return level.page; }).join('/');
             if (nameDialog.visible) return path + '/input';
             if (confirmDialog.acceptAction) return path + '/confirm';
             return path;
         }
         menuDepth: folderMenu.shown ? 2 : appMenu.shown ? 1 : 0
-        film: home.carouselFull && !settings.open && !nameDialog.visible && !confirmDialog.blocking ? home.page : -1
         selection: {
             if (nameDialog.visible) return '';
             if (confirmDialog.acceptAction) return 'button' + confirmDialog.choice;

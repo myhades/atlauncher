@@ -1,7 +1,6 @@
 import QtQuick 2.9
 
-// Observe the settled selection once per input event. Opening a page also selects its
-// first row, but only the navigation cue should play for that action.
+// A page or overlay change can assign a new selection without the user moving focus.
 Loader {
     id: feedback
     property url directory
@@ -11,7 +10,6 @@ Loader {
     property string focusCue
     property real focusX: 0.5   // Normalized horizontal center of the destination.
     property double lastFocus: 0
-    property int film: -1
     property bool foreground: true
     property bool silent: !foreground
     property var previous: null
@@ -30,7 +28,6 @@ Loader {
     onRouteChanged: Qt.callLater(settle)
     onMenuDepthChanged: Qt.callLater(settle)
     onSelectionChanged: Qt.callLater(settle)
-    onFilmChanged: Qt.callLater(settle)
     Component.onCompleted: Qt.callLater(settle)
 
     function focusSound(cue, x) {
@@ -47,19 +44,10 @@ Loader {
 
     function settle() {
         var before = previous;
-        previous = { route: route, menuDepth: menuDepth, selection: selection, film: film };
+        previous = { route: route, menuDepth: menuDepth, selection: selection };
         if (!before || silent || !player) return;
-        if (before.route !== route) {
-            var returning = (before.route + "/").indexOf(route + "/") === 0;
-            lastFocus = 0;
-            player.play(returning ? "navigation_pop" : "navigation_push", 1, 1);
-            return;
-        }
-        // Opening or dismissing a context menu assigns focus as part of the transition.
-        if (before.menuDepth !== menuDepth) return;
-        if (film >= 0 && film !== before.film) {
-            focusSound("focus_change_large", 0.5);
-        } else if (selection !== before.selection && focusCue) {
+        if (before.route !== route || before.menuDepth !== menuDepth) return;
+        if (selection !== before.selection && focusCue) {
             focusSound(focusCue, focusX);
         }
     }

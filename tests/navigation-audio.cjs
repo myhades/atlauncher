@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../app/NavigationFeedback.q
 const events = [];
 let now = 1000;
 const ctx = vm.createContext({
-    previous: null, lastFocus: 0, film: -1, route: '', menuDepth: 0, selection: 'tile0', focusX: 0.5,
+    previous: null, lastFocus: 0, route: '', menuDepth: 0, selection: 'tile0', focusX: 0.5,
     focusCue: 'focus_change_app_icon', silent: false, Date: {now: () => now},
     player: {play: (...args) => events.push(args)}
 });
@@ -39,7 +39,7 @@ function expectTransition(state, expected) {
 }
 const small = 'focus_change_small';
 for (const route of ['', '/folder']) {
-    expectTransition({route}, route ? ['navigation_push'] : []);
+    expectTransition({route}, []);
     expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
     expectTransition({selection: 'row1'}, [small]);
     expectTransition({menuDepth: 2, selection: 'row0'}, []);
@@ -47,13 +47,20 @@ for (const route of ['', '/folder']) {
     expectTransition({menuDepth: 1}, []);
     expectTransition({menuDepth: 0, selection: 'tile4', focusCue: icon}, []);
 }
-expectTransition({route: ''}, ['navigation_pop']);
+expectTransition({route: ''}, []);
 expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
 expectTransition({menuDepth: 2}, []);
 expectTransition({menuDepth: 0, selection: 'tile4', focusCue: icon}, []);
 expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
-expectTransition({menuDepth: 0, route: '/settings/top'}, ['navigation_push']);
-expectTransition({route: '', selection: 'tile4', focusCue: icon}, ['navigation_pop']);
+expectTransition({menuDepth: 0, route: '/settings/top'}, []);
+expectTransition({selection: 'row2'}, [small]);
+expectTransition({route: '/settings/top/apps', selection: 'row0'}, []);
+expectTransition({selection: 'row1'}, [small]);
+expectTransition({route: '/settings/top', selection: 'row2'}, []);
+expectTransition({route: '', selection: 'tile4', focusCue: icon}, []);
+expectTransition({route: '/film/0/details', selection: 'button0', focusCue: small}, []);
+expectTransition({selection: 'button1'}, [small]);
+expectTransition({route: '/film/1/details', selection: 'button0'}, []);
 const beforeSilent = events.length;
 ctx.silent = true; ctx.selection = 'tile5'; ctx.settle();
 ctx.silent = false; ctx.settle();
