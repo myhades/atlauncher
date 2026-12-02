@@ -264,7 +264,6 @@ Item {
                         readonly property int memberIndex: index
                         readonly property var member: grid.memberById[aid] || ({id: aid})
                         active: sheet === 0 || ((grid.membersFocused || grid.page > 0) && Math.abs(sheet - grid.pagePosition) <= 1)
-                        asynchronous: sheet > 0 && sheet !== grid.page
                         opacity: grid.thumbnailMix > 0 ? (sheet === 0 ? grid.thumbnailMix : 1 - grid.thumbnailMix) : 1
                         width: Layout.tileWidth; height: Layout.tileHeight
                         readonly property int column: cell % grid.columns
