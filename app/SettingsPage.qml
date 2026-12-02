@@ -121,6 +121,7 @@ Item {
                         width: track.width - 28; height: panel.rowHeight
                         readonly property var info: panel.page.rows[index] || ({})
                         readonly property bool highlighted: index === panel.rowIndex && (!panel.current || panel.interactive)
+                        readonly property color accessoryInk: highlighted ? '#999999' : '#727272'
                         readonly property bool pressed: highlighted && (panel.current ?
                             pointer.pressed || panel.host.heldIndex === index : panel.departingFromPress)
                         property real outset: highlighted ? (pressed ? 1 : 4) : 0
@@ -153,7 +154,7 @@ Item {
                                 Text {
                                     width: parent.width; text: row.info.label || ''; elide: Text.ElideRight
                                     font.family: Style.face(text); font.weight: panel.page.twoLineRows ? Font.DemiBold : Font.Medium; font.pixelSize: 38
-                                    color: row.highlighted ? '#08090b' : '#f7f8fa'
+                                    color: row.highlighted ? '#000000' : '#ffffff'
                                 }
                                 Text {
                                     width: parent.width; text: row.info.detail || ''; visible: !!text; elide: Text.ElideRight
@@ -163,19 +164,19 @@ Item {
                             }
                             Text {
                                 id: valueText
-                                anchors.verticalCenter: parent.verticalCenter; leftPadding: 24; rightPadding: arrow.visible ? 12 : 0
+                                anchors.verticalCenter: parent.verticalCenter; leftPadding: 24; rightPadding: arrow.visible ? 30 : 0
                                 text: row.info.value || ''; visible: !!text
                                 width: text ? Math.min(Math.ceil(valueMetrics.advanceWidth) + leftPadding + rightPadding, parent.width * 0.54) : 0
-                                elide: Text.ElideRight
-                                font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 38
-                                color: row.highlighted ? '#66686b' : '#bbc0c7'
+                                horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+                                font.family: Style.face(text); font.weight: Font.Normal; font.pixelSize: 38; font.letterSpacing: 0.5
+                                color: row.accessoryInk
                                 TextMetrics { id: valueMetrics; font: valueText.font; text: valueText.text }
                             }
                             Canvas {
                                 id: arrow
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: !!(row.info.page || row.info.choices || row.info.input); width: visible ? 21 : 0; height: 34
-                                property color ink: row.highlighted ? '#999999' : '#727477'
+                                visible: !!(row.info.page || row.info.choices || row.info.input); width: visible ? 24 : 0; height: 34
+                                property color ink: row.accessoryInk
                                 onInkChanged: requestPaint()
                                 onPaint: {
                                     var ctx = getContext('2d'); ctx.clearRect(0, 0, width, height);
