@@ -205,9 +205,8 @@ Item {
         height: Layout.between(Layout.tileHeight * grid.startScale, openHeight, grid.expansion)
         radius: Layout.between(28 * grid.startScale, 42, grid.expansion)
         readonly property real lift: 0.21 * grid.homeLight
-        color: Qt.rgba(Layout.between(0.11 + lift, 0.21, grid.expansion),
-                       Layout.between(0.13 + lift, 0.25, grid.expansion),
-                       Layout.between(0.16 + lift, 0.31, grid.expansion), 0.86 - 0.57 * grid.expansion)
+        readonly property real tone: Layout.between(0.13 + lift, 0.245, grid.expansion)
+        color: Qt.rgba(tone, tone, tone, 0.86 - 0.57 * grid.expansion)
         antialiasing: true
         x: (grid.blocking ? Layout.between(grid.origin.x, stage.width / 2, grid.expansion) : stage.width / 2) - width / 2
         y: (grid.blocking ? Layout.between(grid.origin.y, stage.height / 2, grid.expansion) : stage.height / 2) - height / 2
@@ -233,7 +232,8 @@ Item {
             height: 101; width: Math.min(1110, heading.implicitWidth + 100)
             scale: 1 + 0.021 * titleLight.value
             radius: height / 2; antialiasing: true
-            color: Qt.rgba(0.16 + 0.74 * titleLight.value, 0.19 + 0.74 * titleLight.value, 0.23 + 0.73 * titleLight.value, 0.75 + 0.22 * titleLight.value)
+            readonly property real tone: 0.18 + 0.75 * titleLight.value
+            color: Qt.rgba(tone, tone, tone, 0.75 + 0.22 * titleLight.value)
             opacity: grid.expansion
             visible: opacity > 0
             Loader {
@@ -349,15 +349,20 @@ Item {
             }
         }
         Row {
-            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 9
+            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 2
             visible: grid.pageCount > 1; opacity: grid.expansion
+            enabled: grid.canNavigate && !grid.inputBlocked
             Repeater {
                 model: grid.pageCount
                 Item {
-                    width: 28; height: 28
+                    width: 21; height: 36
                     Rectangle {
-                        anchors.centerIn: parent; width: 9; height: 9; radius: width / 2
-                        color: '#edf2fa'; opacity: 0.32 + 0.68 * Math.max(0, 1 - Math.abs(index - grid.pagePosition))
+                        anchors.centerIn: parent; width: 10; height: width; radius: width / 2
+                        color: 'white'; antialiasing: true
+                        opacity: index === grid.page ? 1 : 0.45
+                        Behavior on opacity {
+                            NumberAnimation { duration: index === grid.page ? 16 : 235; easing.type: Easing.OutQuad }
+                        }
                     }
                     MouseArea { anchors.fill: parent; onClicked: grid.flip(index) }
                 }
