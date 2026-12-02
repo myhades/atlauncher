@@ -6,6 +6,7 @@ Loader {
     id: feedback
     property url directory
     property string route
+    property int menuDepth: 0
     property string selection
     property string focusCue
     property real focusX: 0.5   // Normalized horizontal center of the destination.
@@ -27,6 +28,7 @@ Loader {
     onForegroundChanged: if (foreground && player) player.setAudible(true)
     onLoaded: item.directory = Qt.binding(function () { return feedback.directory; })
     onRouteChanged: Qt.callLater(settle)
+    onMenuDepthChanged: Qt.callLater(settle)
     onSelectionChanged: Qt.callLater(settle)
     onFilmChanged: Qt.callLater(settle)
     Component.onCompleted: Qt.callLater(settle)
@@ -45,13 +47,17 @@ Loader {
 
     function settle() {
         var before = previous;
-        previous = { route: route, selection: selection, film: film };
+        previous = { route: route, menuDepth: menuDepth, selection: selection, film: film };
         if (!before || silent || !player) return;
         if (before.route !== route) {
             var returning = (before.route + "/").indexOf(route + "/") === 0;
             lastFocus = 0;
             player.play(returning ? "navigation_pop" : "navigation_push", 1, 1);
-        } else if (film >= 0 && film !== before.film) {
+            return;
+        }
+        // Opening or dismissing a context menu assigns focus as part of the transition.
+        if (before.menuDepth !== menuDepth) return;
+        if (film >= 0 && film !== before.film) {
             focusSound("focus_change_large", 0.5);
         } else if (selection !== before.selection && focusCue) {
             focusSound(focusCue, focusX);

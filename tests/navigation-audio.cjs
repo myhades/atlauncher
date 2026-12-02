@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../app/NavigationFeedback.q
 const events = [];
 let now = 1000;
 const ctx = vm.createContext({
-    previous: null, lastFocus: 0, film: -1, route: '', selection: 'tile0', focusX: 0.5,
+    previous: null, lastFocus: 0, film: -1, route: '', menuDepth: 0, selection: 'tile0', focusX: 0.5,
     focusCue: 'focus_change_app_icon', silent: false, Date: {now: () => now},
     player: {play: (...args) => events.push(args)}
 });
@@ -30,11 +30,32 @@ assert.equal(events.length, 2);
 now += 480; ctx.focusX = 1; ctx.selection = 'tile4'; ctx.settle();
 assert.equal(events.at(-1)[2], 1);
 assert.ok(events.at(-1)[1] < 1);
-ctx.route = '/menu'; ctx.selection = 'row0'; ctx.settle();
-assert.deepEqual(events.at(-1), ['navigation_push', 1, 1]);
-ctx.route = ''; ctx.selection = 'tile4'; ctx.settle();
-assert.deepEqual(events.at(-1), ['navigation_pop', 1, 1]);
+function expectTransition(state, expected) {
+    now += 500;
+    const start = events.length;
+    Object.assign(ctx, state);
+    ctx.settle();
+    assert.deepEqual(events.slice(start).map(([cue]) => cue), expected);
+}
+const small = 'focus_change_small';
+for (const route of ['', '/folder']) {
+    expectTransition({route}, route ? ['navigation_push'] : []);
+    expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
+    expectTransition({selection: 'row1'}, [small]);
+    expectTransition({menuDepth: 2, selection: 'row0'}, []);
+    expectTransition({selection: 'row1'}, [small]);
+    expectTransition({menuDepth: 1}, []);
+    expectTransition({menuDepth: 0, selection: 'tile4', focusCue: icon}, []);
+}
+expectTransition({route: ''}, ['navigation_pop']);
+expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
+expectTransition({menuDepth: 2}, []);
+expectTransition({menuDepth: 0, selection: 'tile4', focusCue: icon}, []);
+expectTransition({menuDepth: 1, selection: 'row0', focusCue: small}, []);
+expectTransition({menuDepth: 0, route: '/settings/top'}, ['navigation_push']);
+expectTransition({route: '', selection: 'tile4', focusCue: icon}, ['navigation_pop']);
+const beforeSilent = events.length;
 ctx.silent = true; ctx.selection = 'tile5'; ctx.settle();
 ctx.silent = false; ctx.settle();
-assert.equal(events.length, 5);
-console.log('PASS: focus onset spacing, velocity gain, stereo balance, menu priority and silent restoration');
+assert.equal(events.length, beforeSilent);
+console.log('PASS: focus spacing, gain and stereo balance, silent context menus, page navigation and focus restoration');

@@ -125,9 +125,9 @@ Item {
             if (settings.open) path = '/settings/' + settings.stack.map(function (level) { return level.page; }).join('/');
             if (nameDialog.visible) return path + '/input';
             if (confirmDialog.acceptAction) return path + '/confirm';
-            if (appMenu.shown) return path + '/menu' + (folderMenu.shown ? '/move' : '');
             return path;
         }
+        menuDepth: folderMenu.shown ? 2 : appMenu.shown ? 1 : 0
         film: home.carouselFull && !settings.open && !nameDialog.visible && !confirmDialog.blocking ? home.page : -1
         selection: {
             if (nameDialog.visible) return '';
