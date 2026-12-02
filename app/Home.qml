@@ -94,6 +94,9 @@ Item {
     readonly property bool dockSeated: Math.abs(dockShift) <= 2
     readonly property bool grid: mode === 'grid'
     readonly property bool carouselFull: mode === 'shelf' && style === 'carousel'
+    property bool filmDetails: false
+    onCarouselFullChanged: if (!carouselFull) { filmDetails = false; pagerIdle.stop(); }
+    Timer { id: pagerIdle; interval: 6250 }
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
     property real gridProgress: 0
     readonly property real gridFrost: Motion.drawerFrostAt(gridProgress)
@@ -489,6 +492,10 @@ Item {
         var app = mode === 'shelf' ? apps[shelfApp] : apps[selected];
         if (!app || app.gap) return;
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
+        if (carouselFull) {
+            pagerIdle.restart();
+            if (!filmDetails) { filmDetails = true; pill = 0; return; }
+        }
         pressTarget = mode === 'shelf' ? (style === 'row' ? 'card' : (pill === 0 ? 'play' : 'info')) : 'tile';
         pressTimer.app = app;
         pressTimer.restart();
@@ -530,14 +537,21 @@ Item {
 
     function shelfKey(key, back) {
         var n = itemsOf(shelfApp).length;
-        if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); return true; }
         if (styleOf(shelfApp) === 'carousel') {
-            if (key === Qt.Key_Left) { if (pill > 0) pill = 0; else if (n > 1) { turnPage(-1, false); return true; } }
-            else if (key === Qt.Key_Right) { if (pill === 0) pill = 1; else if (n > 1) { turnPage(1, false); return true; } }
-            else if (key !== Qt.Key_Up) return false;
-            render();
+            if (key === Qt.Key_Left || key === Qt.Key_Right) {
+                pagerIdle.restart();
+                if (n > 1) turnPage(key === Qt.Key_Left ? -1 : 1, false);
+            } else if (filmDetails && back) {
+                filmDetails = false; pill = 0; pagerIdle.stop();
+            } else if (filmDetails && (key === Qt.Key_Up || key === Qt.Key_Down)) {
+                pill = key === Qt.Key_Up ? 0 : 1; pagerIdle.restart();
+            } else if (key === Qt.Key_Down || back) {
+                setMode('home'); render();
+            } else if (key === Qt.Key_Up) pagerIdle.restart();
+            else return false;
             return true;
         }
+        if (key === Qt.Key_Down || back) { setMode('home'); pill = 0; render(); return true; }
         if (key === Qt.Key_Left) {
             if (card > 0) { card--; render(); }
         } else if (key === Qt.Key_Right) {
@@ -1416,22 +1430,15 @@ Item {
         readonly property real scrimAmount: (backdrop.back.scene && backdrop.back.scene.darkSettingsShelf ? 0 : 1) * (1 - backdrop.mix)
                                          + (backdrop.front.scene && backdrop.front.scene.darkSettingsShelf ? 0 : 1) * backdrop.mix
         ShelfScrim { visible: !backdrop.wallDissolve; opacity: homeLayer.scrimAmount }
-        // Full-screen carousel: darken the left for the title and buttons.
-        Item {
-            width: 1190; height: 1080
-            opacity: home.carouselFull ? 1 : 0
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width; height: 430
+            opacity: home.filmDetails ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            // Left to right: a vertical gradient turned -90 degrees (Gradient.orientation needs Qt 5.12; webOS 5 has 5.9).
-            Rectangle {
-                anchors.centerIn: parent
-                width: 1080; height: 1190
-                rotation: -90
-                gradient: Gradient {
-                    GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.55) }
-                    GradientStop { position: 0.645; color: Qt.rgba(0, 0, 0, 0.18) }
-                    GradientStop { position: 1; color: 'transparent' }
-                }
+            Behavior on opacity { NumberAnimation { duration: 230 } }
+            gradient: Gradient {
+                GradientStop { position: 0; color: 'transparent' }
+                GradientStop { position: 1; color: '#b8000000' }
             }
         }
 
@@ -1672,83 +1679,32 @@ Item {
             }
         }
 
-        // ---- Full-screen carousel: logo, synopsis, Play / More Info ----
-        Repeater {
-            model: 2
-            delegate: PosterViewport {
-                id: detail
-                pictureLayer: backdrop.layerAt(index)
-                height: 1080
-                Column {
-                    id: foreground
-                    readonly property var scene: detail.pictureLayer.scene
-                    x: 90
-                    y: 1080 - 120 - height
-                    spacing: 0
-                    readonly property bool hasContent: home.mode === 'shelf' && home.style === 'carousel' &&
-                        !!scene && !!scene.item && scene.appId === (home.apps[home.shelfApp] || {}).id
-                    readonly property bool on: hasContent && detail.pictureLayer === backdrop.front
-                    property real detailOpacity: on ? 1 : 0
-                    property real lift: on ? 0 : 30
-                    enabled: on
-                    opacity: detail.paging && hasContent ? 1 : detailOpacity
-                    visible: opacity > 0
-                    layer.enabled: opacity > 0 && opacity < 1
-                    transform: Translate { y: detail.paging && foreground.hasContent ? 0 : foreground.lift }
-                    Behavior on lift { NumberAnimation { duration: 500; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
-                    Behavior on detailOpacity { NumberAnimation { duration: 400 } }
-                    TitleMark { width: 700; height: 240; scene: foreground.scene; maxW: 700; maxH: 240; twoLines: true }
-                    Item { width: 1; height: 20 }
-                    Text {
-                        width: 900
-                        visible: text !== ''
-                        text: foreground.scene && foreground.scene.item ? foreground.scene.item.overview : ''
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 29
-                        lineHeight: 38; lineHeightMode: Text.FixedHeight
-                        color: Qt.rgba(1, 1, 1, 0.85)
-                    }
-                    Item { width: 1; height: 34 }
-                    Row {
-                        spacing: 20
-                        Repeater {
-                            model: [{ label: Ui.text('Play'), icon: true }, { label: Ui.text('More Info'), icon: false }]
-                            Pill {
-                                label: modelData.label
-                                playIcon: modelData.icon
-                                focused: home.pill === index
-                                pressed: focused && home.pressTarget === (index === 0 ? 'play' : 'info')
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: home.pointerEnabled
-                                    onEntered: if (home.mode === 'shelf' && home.pointerLive) home.pill = index
-                                    onPositionChanged: home.pointerLive = true
-                                    onClicked: if (home.mode === 'shelf') { home.pill = index; home.press(); }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        MouseArea {
+            anchors.fill: parent
+            visible: home.carouselFull
+            hoverEnabled: home.pointerEnabled
+            onPositionChanged: if (home.pointerEnabled) pagerIdle.restart()
+            onClicked: { if (!home.filmDetails) home.press(); else pagerIdle.restart(); }
         }
 
-        // Carousel page dots.
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 1080 - 64 - 10
-            spacing: 12
-            opacity: home.mode === 'shelf' && home.style === 'carousel' ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            Repeater {
-                model: (home.rev, home.style === 'carousel' && home.itemsOf(home.shelfApp).length > 1 ? home.itemsOf(home.shelfApp).length : 0)
-                Rectangle {
-                    width: 10; height: 10; radius: 5; antialiasing: true
-                    color: index === home.page % Math.max(1, home.itemsOf(home.shelfApp).length) ? 'white' : Qt.rgba(1, 1, 1, 0.35)
-                }
+        Repeater {
+            model: 2
+            FilmPage {
+                pictureLayer: backdrop.layerAt(index)
+                homeView: home
             }
+        }
+        FilmPager {
+            onScreen: home.carouselFull && pagerIdle.running
+            count: home.carouselFull ? home.itemsOf(home.shelfApp).length : 0
+            current: {
+                var items = home.itemsOf(home.shelfApp);
+                var item = home.shownScene && home.shownScene.item;
+                var i = item ? items.indexOf(item) : -1;
+                return i >= 0 ? i : home.page;
+            }
+            background: backdrop
+            onNavigate: home.shelfKey(step < 0 ? Qt.Key_Left : Qt.Key_Right, false)
         }
 
         // ---- Dock glass (moves with the Dock row) ----

@@ -32,6 +32,7 @@ ShaderEffect {
     property real edge: 36
     property real liquid: 1
     property real bodyFrost: 0.55
+    property bool showRim: true
     property real frosted: 0
     property real dark: 0
     property real band: 18
@@ -60,6 +61,7 @@ ShaderEffect {
         uniform highp float edge;
         uniform lowp float liquid;
         uniform lowp float bodyFrost;
+        uniform bool showRim;
         uniform lowp float frosted;
         uniform lowp float dark;
         uniform highp float band;
@@ -115,9 +117,9 @@ ShaderEffect {
             col = mix(col, frostAt(center), 0.14);
             col = mix(col, vec3(0.0), dark);
 
-            if (liquid > 0.5) {
+            if (showRim && liquid > 0.5) {
                 col = glassRim(col, transmitted * (1.0 - dark), n, d, 0.0);
-            } else {
+            } else if (showRim) {
                 highp float lit = max(dot(n, vec2(-0.707107)), 0.0);
                 col += vec3(0.05 * (1.0 - smoothstep(0.0, px.y * 0.4, p.y)));
                 lowp float hair = 1.0 - smoothstep(0.75, 1.75, d);

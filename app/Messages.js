@@ -2,6 +2,8 @@
 
 // English source strings are stable keys. Parameters and user-supplied names are never translated.
 var entries = {
+    "%1 min": ["%1 Min.", "%1 分钟", "%1 分鐘"],
+    "%1 min per episode": ["%1 Min. pro Folge", "每集 %1 分钟", "每集 %1 分鐘"],
     "%1 AM": ["%1 AM", "上午 %1", "上午 %1"],
     "%1 PM": ["%1 PM", "下午 %1", "下午 %1"],
     "Could not restart into LG Home.": ["Neustart mit LG Home fehlgeschlagen.", "无法重启至 LG 主页。", "無法重新啟動至 LG 主畫面。"],

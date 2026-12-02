@@ -16,7 +16,7 @@ Item {
     Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.9, 0.3, 1.15, 1, 1] } }
 
     Shadow {
-        shapeW: pill.width; shapeH: pill.height; radius: 37; blur: 32; dy: 16; strength: 0.35
+        shapeW: pill.width; shapeH: pill.height; radius: pill.height / 2; blur: 32; dy: 16; strength: 0.35
         opacity: pill.focused ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -34,8 +34,8 @@ Item {
         spacing: 12
         Canvas {
             visible: pill.playIcon
-            width: 24
-            height: 24
+            width: 28
+            height: 30
             anchors.verticalCenter: parent.verticalCenter
             property color fill: label.color
             onFillChanged: requestPaint()
@@ -44,7 +44,7 @@ Item {
                 ctx.reset();
                 ctx.fillStyle = fill;
                 ctx.beginPath();
-                ctx.moveTo(7, 4.6); ctx.lineTo(7, 19.4); ctx.lineTo(20.2, 12); ctx.closePath();
+                ctx.moveTo(3, 2); ctx.lineTo(3, 28); ctx.lineTo(26, 15); ctx.closePath();
                 ctx.fill();
             }
         }
