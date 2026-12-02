@@ -24,7 +24,9 @@ assert(requests[0].includes('watch_region=DE'));assert(requests[0].includes('lan
 function reply(data){const r=queue.shift();r.readyState=4;r.status=200;r.responseText=JSON.stringify(data);r.onreadystatechange()}
 reply({results:[{id:1,name:'Deutscher Titel',overview:'Beschreibung',backdrop_path:'/art.jpg'}]});
 assert(requests[1].includes('de%2Cen%2Cnull'));
-reply({logos:[{iso_639_1:'en',file_path:'/english.png'},{iso_639_1:'de',file_path:'/deutsch.png'}]});
+assert(requests[1].includes('append_to_response=images'));
+reply({genres:[{name:'Drama'}],episode_run_time:[42],images:{logos:[{iso_639_1:'en',file_path:'/english.png'},{iso_639_1:'de',file_path:'/deutsch.png'}]}});
+assert.equal(result.netflix[0].genre,'Drama');assert.equal(result.netflix[0].episodeMinutes,42);
 assert.equal(result.netflix[0].name,'Deutscher Titel');assert(result.netflix[0].logo.endsWith('/deutsch.png'));
 console.log('PASS: TV defaults, manual overrides, legacy clock migration, locale-specific cache identity, German TMDB requests and logo preference');
 const home=read('Home.qml');

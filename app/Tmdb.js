@@ -39,14 +39,20 @@ function refresh(key, apps, done, options) {
                 if (!data || !Array.isArray(data.results)) unavailable.push(app.id);
                 var shows = ((data && Array.isArray(data.results)) ? data.results : []).filter(function (s) { return s.backdrop_path; }).slice(0, options.posterNumber || 4);
                 var items = shows.map(function (s) {
-                    return { name: s.name, overview: s.overview || '', backdrop: IMG + 'original' + s.backdrop_path,
+                    return { name: s.name, overview: s.overview || '', year: (s.first_air_date || '').slice(0, 4),
+                             backdrop: IMG + 'original' + s.backdrop_path,
                              card: IMG + 'w1280' + s.backdrop_path, logo: '' };
                 });
                 var logosLeft = app.style === 'carousel' ? shows.length : 0;
                 if (!logosLeft) return finish();
                 shows.forEach(function (s, i) {
-                    getJSON(API + '/tv/' + s.id + '/images?api_key=' + key + '&include_image_language=' + encodeURIComponent(logoLanguage + ',en,null'), function (img) {
-                        var logos = (img && img.logos) || [];
+                    getJSON(API + '/tv/' + s.id + '?api_key=' + key + '&language=' + language +
+                        '&append_to_response=images&include_image_language=' + encodeURIComponent(logoLanguage + ',en,null'), function (detail) {
+                        if (detail) {
+                            items[i].genre = (detail.genres || []).map(function (g) { return g.name; }).slice(0, 2).join(' / ');
+                            items[i].episodeMinutes = (detail.episode_run_time || [])[0] || 0;
+                        }
+                        var logos = (detail && detail.images && detail.images.logos) || [];
                         var logo = logos.filter(function (l) { return l.iso_639_1 === logoLanguage; })[0] ||
                             logos.filter(function (l) { return l.iso_639_1 === 'en'; })[0] ||
                             logos.filter(function (l) { return !l.iso_639_1; })[0];
