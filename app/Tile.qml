@@ -258,6 +258,7 @@ Item {
 
     // Name: only under the focused icon, only in rows below the Dock (as on tvOS). Scaled with the tile.
     Text {
+        id: caption
         x: (tile.width - width) / 2
         width: tile.labelWidth
         transformOrigin: Item.Top
@@ -276,5 +277,11 @@ Item {
         opacity: tile.inGrid ? menuFade * focusAmount : 0
         visible: opacity > 0
 
+        // Keep the thumbnail's caption in the captured home scene throughout the folder zoom.
+        states: State {
+            when: !!tile.folderView && tile.folderView.blocking && !!tile.folderView.backgroundItem
+            ParentChange { target: caption; parent: tile.folderView ? tile.folderView.backgroundItem : tile }
+            PropertyChanges { target: caption; explicit: true; opacity: caption.opacity }
+        }
     }
 }
