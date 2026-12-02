@@ -1107,8 +1107,8 @@ Item {
         property bool open: false
         property var stack: []
     }
-    function choicePage(owner) {
-        return { title: owner.label, illustration: owner.illustration, twoLineRows: !!owner.formatDetail, rows: owner.choices.map(function (v) {
+    function choicePage(owner, order) {
+        return { title: owner.label, illustration: owner.illustration, twoLineRows: !!owner.formatDetail, rows: (order || owner.choices).map(function (v) {
             return { label: owner.format ? owner.format(v) : Ui.text(String(v)),
                      note: owner.choiceNote ? owner.choiceNote(v) : '',
                      detail: owner.formatDetail ? owner.formatDetail(v) : '', checked: v === owner.current,
@@ -1125,7 +1125,7 @@ Item {
                 refreshSettings(-1);
                 return;
             }
-            pg = choicePage(owner);
+            pg = choicePage(owner, level.choiceOrder);
         } else pg = pageFor(level.page);
         level.index = pg.rows.length ? Math.max(0, Math.min(level.index, pg.rows.length - 1)) : -1;
         settingsView.present(level.page, pg, level.index, direction || 0);
@@ -1164,14 +1164,12 @@ Item {
             }
             else if (info.choices) {
                 settings.stack = settings.stack.concat([{ page: 'choice:' + level.page + ':' + level.index,
-                    parentPage: level.page, parentIndex: level.index,
+                    parentPage: level.page, parentIndex: level.index, choiceOrder: info.choices.slice(),
                     index: Math.max(0, info.choices.indexOf(info.current)) }]);
                 refreshSettings(1);
             }
             else if (info.pick) {
-                // Start the return before applying a choice that may refresh the UI language or the input inventory.
-                settings.stack = settings.stack.slice(0, -1);
-                refreshSettings(-1);
+                if (info.checked) return true;
                 info.pick();
                 refreshSettings();
             }

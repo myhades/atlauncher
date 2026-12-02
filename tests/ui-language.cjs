@@ -14,6 +14,7 @@ assert.equal(messages.resolve('de', 'zh-CN'), 'de');
 for (const language of ['en','de','zh-Hans','zh-Hant']) {
     const options = Array.from(messages.languageChoices(language));
     assert.deepEqual(options.slice(0, 2), ['auto', language]);
+    assert.deepEqual(options.slice(2), ['de', 'en', 'zh-Hant', 'zh-Hans'].filter(tag => tag !== language));
     assert.deepEqual(options.slice().sort(), ['auto', 'de', 'en', 'zh-Hans', 'zh-Hant']);
 }
 assert.equal(messages.genres('zh-Hant', 'Science Fiction / Adventure'), '科幻 / 冒險');

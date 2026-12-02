@@ -187,8 +187,10 @@ While a show is open full-screen, a small credit reads "Uses the TMDB API · not
 Under **Settings → General → Language & Region**, **Language** sets the language of
 the launcher and Top Shelf recommendations. **Region** sets the streaming market.
 Choose **Automatic** to follow the TV service country, or select a country by name.
-Each picker lists the automatic option first and the effective language or country
-second. Locale changes invalidate incompatible cached recommendations.
+On entry, each picker lists the automatic option first, the effective language or
+country second, and the remaining names alphabetically (by pinyin for Chinese).
+Press OK to apply a choice in place. Focus and list order stay put until you
+leave with Back. Locale changes invalidate incompatible cached recommendations.
 Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
 The clock shows the profile avatar alongside the time.
 

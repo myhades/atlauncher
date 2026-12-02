@@ -20,6 +20,10 @@ assert.equal(locale.options({uiLanguage:'en'}, 'US', 'en_GB').language,'en-GB');
 for (const lang of ['en','de','zh-Hans','zh-Hant']) {
     const choices=Array.from(regions.choices('HK',lang));
     assert.deepEqual(choices.slice(0,2),['auto','HK']);assert.equal(new Set(choices).size,choices.length);
+    const collator = new Intl.Collator(lang.startsWith('zh') ? lang + '-u-co-pinyin' : lang, {sensitivity:'base'});
+    const alphabetical = Object.keys(regions.countries).filter(code => code !== 'HK').sort((a,b) =>
+        collator.compare(regions.name(a,lang), regions.name(b,lang)) || a.localeCompare(b));
+    assert.deepEqual(choices.slice(2), alphabetical);
     for (const code of choices.slice(1)) assert(regions.name(code,lang).length>0 && regions.name(code,lang)!==code);
 }
 assert.equal(regions.name('DE','zh-Hans'),'德国');assert.equal(regions.name('DE','de'),'Deutschland');

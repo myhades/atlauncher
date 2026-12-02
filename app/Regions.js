@@ -257,7 +257,42 @@ var countries = {
 var alpha2 = {};
 Object.keys(countries).forEach(function (code) { alpha2[countries[code][0]] = code; });
 var columns = {'en': 1, 'de': 2, 'zh-Hans': 3, 'zh-Hant': 4};
-var sorted = {};
+// CLDR display names sorted with base-letter collation (pinyin in Chinese).
+// Precomputed because Qt 5's localeCompare ignores the requested locale.
+var alphabetical = {
+    'en': ('AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BA BW BV BR IO ' +
+        'VG BN BG BF BI KH CM CA CV BQ KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM ' +
+        'DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW ' +
+        'GY HT HM HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KW KG LA LV LB LS LR LY LI LT ' +
+        'LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG ' +
+        'NU NF KP MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW WS SM ST SA SN RS SC SL ' +
+        'SG SX SK SI SB SO ZA GS KR SS ES LK BL SH KN LC MF PM VC SD SR SJ SE CH SY TW TJ TZ TH TL TG TK ' +
+        'TO TT TN TR TM TC TV UM VI UG UA AE GB US UY UZ VU VA VE VN WF EH YE ZM ZW').split(' '),
+    'de': ('AF EG AX AL DZ AS VI UM AD AO AI AQ AG GQ AR AM AW AZ ET AU BS BH BD BB BY BE BZ BJ BM BT BO BA ' +
+        'BW BV BR VG IO BN BG BF BI CV CL CN CK CR CI CW DK DE DM DO DJ EC SV ER EE SZ FK FO FJ FI FR GF ' +
+        'PF TF GA GM GE GH GI GD GR GL GP GU GT GG GN GW GY HT HM HN HK IN ID IQ IR IE IS IM IL IT JM JP ' +
+        'YE JE JO KY KH CM CA BQ KZ QA KE KG KI CC CO KM CG CD HR CU KW LA LS LV LB LR LY LI LT LU MO MG ' +
+        'MW MY MV ML MT MA MH MQ MR MU YT MX FM MC MN ME MS MZ MM NA NR NP NC NZ NI NL NE NG NU KP MP MK ' +
+        'NF NO OM AT PK PS PW PA PG PY PE PH PN PL PT PR MD RE RW RO RU SB ZM WS SM ST SA SE CH SN RS SC ' +
+        'SL ZW SG SX SK SI SO ES SJ LK BL SH KN LC MF PM VC ZA SD GS KR SS SR SY TJ TW TZ TH TL TG TK TO ' +
+        'TT TD CZ TN TR TM TC TV UG UA HU UY UZ VU VA VE AE US GB VN WF CX EH CF CY').split(' '),
+    'zh-Hans': ('AL DZ AF AR AE AW OM AZ EG ET IE EE AD AO AI AG AT AX AU MO BB PG BS PK PY PS BH PA BR BY BM BG ' +
+        'MP MK BJ BE IS PR PL BA BO BZ BW BT BF BI BV KP GQ DK DE TL TG DO DM RU EC ER FR FO PF GF TF MF ' +
+        'VA PH FJ FI CV FK GM CG CD CO CR GD GL GE GG CU GP GU GY KZ HT KR NL BQ SX HM ME HN KI DJ KG GN ' +
+        'GW CA GH GA KH CZ ZW CM QA KY CC KM CI KW HR KE CK CW LV LS LA LB LT LR LY LI RE LU RW RO MG IM ' +
+        'MV MT MW MY ML MH MQ YT MU MR US UM AS VI MN MS BD PE FM MM MD MA MC MZ MX NA ZA AQ GS SS NR NI ' +
+        'NP NE NG NU NO NF PW PN PT JP SE CH SV WS RS SL SN CY SC SA BL CX ST SH KN LC SM PM VC LK SK SI ' +
+        'SJ SZ SD SR SB SO TJ TW TH TZ TO TC TT TN TV TR TM TK WF VU GT VE BN UG UA UY UZ ES EH GR HK SG ' +
+        'NC NZ HU SY JM AM YE IQ IR IL IT IN ID GB VG IO JO VN ZM JE TD GI CL CF CN').split(' '),
+    'zh-Hant': ('AL DZ AF AR AE OM EG IE EE AD AG AO AI AT AX MO AU BB PG BS PK PY PS BH PA BR BY BM BG KP MP MK ' +
+        'BZ BJ BE IS PR PL BA BW BO PW BT BF BV TD GQ DK DE TL TO TG DM DO RU EC ER FR FO PF GF TF MF VA ' +
+        'PH FJ FI FK GY GM CG CD CO CR GL GD KM GG CU GP GT GU KZ HT NL BQ AW SX HM HN DJ KG KI GN GW CA ' +
+        'GA GH KH CZ CM QA KY CC KW HR KE CK CW LV LR LS LB LT LY LA LI RE RW LU RO MG MQ MV MT MW MY ML ' +
+        'MH YT IM MR US UM AS VI MN ME MS BD PE FM MM MU MD MA MC MZ MX NA NG ZA KR AQ GS SS NI NP NE NU ' +
+        'NZ NO SJ NF NR PN PT BI TT GE JP SE CH SV WS RS SN SC CY SA ZM BL CX ST SH KN LC SM PM VC SL SZ ' +
+        'LK SK SI SD SR SB SO TJ TW TH TZ TN TR TC TM TV TK WF VU CV VE BN UG UA UY UZ ES EH GR HK CI ZW ' +
+        'SG NC HU SY JM AM AZ YE IQ IR ET IL IT IN ID GB VG IO JO VN JE GI CL CF CN').split(' ')
+};
 
 function code(value) {
     var tag = String(value || '').trim().toUpperCase();
@@ -269,10 +304,6 @@ function name(code, language) {
 }
 
 function choices(current, language) {
-    if (!sorted[language]) {
-        sorted[language] = Object.keys(countries).sort(function (a, b) {
-            return name(a, language).localeCompare(name(b, language), language);
-        });
-    }
-    return ['auto', current].concat(sorted[language].filter(function (code) { return code !== current; }));
+    var order = alphabetical[language] || alphabetical.en;
+    return ['auto', current].concat(order.filter(function (code) { return code !== current; }));
 }

@@ -186,7 +186,8 @@ function genres(language, names, ids) {
 }
 
 function languageChoices(current) {
-    return ['auto', current].concat(['en'].concat(languages).filter(function (tag) { return tag !== current; }));
+    // Native labels in alphabetical order: Deutsch, English, Fántǐ Zhōngwén, Jiǎntǐ Zhōngwén.
+    return ['auto', current].concat(['de', 'en', 'zh-Hant', 'zh-Hans'].filter(function (tag) { return tag !== current; }));
 }
 
 function resolve(preference, tvLanguage) {
