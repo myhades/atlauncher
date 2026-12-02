@@ -16,6 +16,7 @@ Item {
     property int arrivalSlot: 0
     property int direction: 1
     property real progress: 1
+    property real titleMix: 1
     property int heldIndex: -1
     readonly property bool transitioning: slide.running
     readonly property var currentPanel: currentSlot === 0 ? first : second
@@ -29,7 +30,7 @@ Item {
         slide.stop();
         heldIndex = -1;
         currentSlot = arrivalSlot = 0;
-        progress = 1;
+        progress = titleMix = 1;
         first.clear();
         second.clear();
     }
@@ -48,12 +49,12 @@ Item {
         if (!reverse) {
             direction = dir;
             arrivalSlot = nextSlot;
-            progress = 0;
+            progress = titleMix = 0;
         }
         otherPanel.populate(id, model, selected);
         currentSlot = nextSlot;
-        slide.to = nextSlot === arrivalSlot ? 1 : 0;
-        slide.duration = Math.max(1, Math.round(650 * Math.abs(slide.to - progress)));
+        travel.to = titleFade.to = nextSlot === arrivalSlot ? 1 : 0;
+        travel.duration = titleFade.duration = Math.max(1, Math.round(650 * Math.abs(titleFade.to - titleMix)));
         slide.start();
     }
     function selectRow(n) {
@@ -70,10 +71,14 @@ Item {
     }
     onOpenedChanged: if (!opened) heldIndex = -1
 
-    NumberAnimation {
-        id: slide; target: view; property: 'progress'
-        easing.type: Easing.Bezier
-        easing.bezierCurve: [0.26, 0.12, 0.25, 0.975, 1.0, 1.0]
+    ParallelAnimation {
+        id: slide
+        NumberAnimation {
+            id: travel; target: view; property: 'progress'
+            easing.type: Easing.Bezier
+            easing.bezierCurve: [0.26, 0.12, 0.25, 0.975, 1.0, 1.0]
+        }
+        NumberAnimation { id: titleFade; target: view; property: 'titleMix' }
         onStopped: {
             if (view.progress === (view.currentSlot === view.arrivalSlot ? 1 : 0)) view.otherPanel.clear();
         }
@@ -88,7 +93,7 @@ Item {
         }
     }
     Rectangle {
-        x: 190; y: 210; width: 480; height: 480; radius: 108
+        x: 255; y: 237; width: 540; height: 540; radius: 115
         antialiasing: true; opacity: view.reveal
         gradient: Gradient {
             GradientStop { position: 0; color: '#60646a' }
@@ -96,7 +101,8 @@ Item {
         }
         Image {
             anchors.centerIn: parent
-            width: 112; height: 136
+            anchors.verticalCenterOffset: -12
+            width: 122; height: 148
             source: 'icons/settings-apple-mark.png'
             fillMode: Image.PreserveAspectFit; smooth: true
         }

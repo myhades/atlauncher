@@ -15,10 +15,15 @@ Item {
     readonly property bool current: slot === host.currentSlot
     readonly property bool interactive: current && host.opened && !host.transitioning
     readonly property real position: arrival ? 1 - host.progress : -host.progress
+    readonly property real offsetX: 200 * host.direction * position
+    readonly property real listLeft: 1060
+    readonly property real listWidth: 780
+    readonly property real listOpacity: arrival ? Math.pow(host.progress, 0.75) : Math.pow(1 - host.progress, 3)
     readonly property var selection: page.rows[rowIndex] || ({})
     visible: pageId !== ''
-    z: arrival ? 1 : 0
-    opacity: host.reveal * (arrival ? Math.pow(host.progress, 0.75) : Math.pow(1 - host.progress, 3))
+    // Keep the child page in front until it finishes returning to its parent.
+    z: arrival === (host.direction > 0) ? 1 : 0
+    opacity: host.reveal
 
     function populate(id, model, selected) {
         populating = true;
@@ -42,27 +47,53 @@ Item {
     }
 
     Text {
-        x: 200; y: 726; width: 460
+        x: 255; y: 804; width: 540
+        opacity: panel.listOpacity
         horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         text: panel.selection.note || ''
         font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 24
-        maximumLineCount: 9; elide: Text.ElideRight
+        maximumLineCount: 8; elide: Text.ElideRight
         lineHeight: 33; lineHeightMode: Text.FixedHeight
         color: '#a9aeb6'
     }
+    Text {
+        readonly property bool chineseTitle: /[\u3400-\u9fff]/.test(text)
+        x: panel.listLeft; y: chineseTitle ? 59 : 56; width: panel.listWidth
+        opacity: panel.arrival ? panel.host.titleMix : 1 - panel.host.titleMix
+        elide: Text.ElideRight
+        text: panel.page.title
+        font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: chineseTitle ? 54 : 58
+        color: '#59595b'
+    }
     Item {
-        x: 860 + 200 * panel.host.direction * panel.position
-        width: 920; height: parent.height
-        Text {
-            x: 0; y: 54; width: parent.width
-            elide: Text.ElideRight
-            text: panel.page.title
-            font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 57
-            color: '#59595b'
-        }
+        x: panel.listLeft + panel.offsetX
+        width: panel.listWidth; height: parent.height
+        opacity: panel.listOpacity
         Item {
-            x: -14; y: 168; width: parent.width + 28; height: 870
+            id: listWindow
+            x: -14; y: 173; width: parent.width + 28; height: 870
             clip: true
+            // These positions are relative to the resting list edge, in 1080p pixels.
+            // On push the fade advances into the parent; on pop it recedes to the left.
+            readonly property real fadeCenter: panel.host.direction > 0
+                ? -60 + 130 * Math.pow(panel.host.progress, 0.45)
+                : -60 - 65 * panel.host.progress
+            layer.enabled: panel.host.transitioning && panel.offsetX < 0
+            layer.effect: ShaderEffect {
+                readonly property real midpoint: (listWindow.fadeCenter - panel.offsetX - listWindow.x) / listWindow.width
+                readonly property real halfBand: 56 / listWindow.width
+                fragmentShader: "
+                    varying highp vec2 qt_TexCoord0;
+                    uniform sampler2D source;
+                    uniform highp float midpoint;
+                    uniform highp float halfBand;
+                    uniform lowp float qt_Opacity;
+                    void main() {
+                        highp float t = clamp((qt_TexCoord0.x - midpoint + halfBand) / (2.0 * halfBand), 0.0, 1.0);
+                        highp float alpha = mix(t, smoothstep(0.0, 1.0, t), 0.2);
+                        gl_FragColor = texture2D(source, qt_TexCoord0) * (alpha * qt_Opacity);
+                    }"
+            }
             Item {
                 id: track
                 width: parent.width
