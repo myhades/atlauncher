@@ -192,11 +192,16 @@ second. Locale changes invalidate incompatible cached recommendations.
 Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
 The clock shows the profile avatar alongside the time.
 
+Under **General → Appearance**, choose **Light**, **Dark**, or **Automatic** for launcher settings.
+Automatic uses Light from 07:00 until 19:00 on the device clock and Dark overnight.
+
 Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 
 ## App Store icons
 
-With **Settings → General → Appearance → App Store Icons** on (the default), the TV looks each app up on Apple's App Store and
+**Apps → Icon Sources → Built-in** controls the installed layered artwork and brand transitions for supported apps.
+
+With **Settings → Apps → Icon Sources → App Store** on (the default), the TV looks each app up on Apple's App Store and
 uses its Apple TV icon as the tile. Icons are downloaded once by the TV into `/var/lib/atlauncher/storeicons/` (none
 are bundled) and refreshed monthly. Apps without an Apple TV version keep their own webOS icon, drawn at
 Medium size. Popular apps use exact App Store ids; others are matched by

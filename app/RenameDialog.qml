@@ -6,6 +6,7 @@ Item {
     visible: false
     property var backKeys: []
     property Item backgroundItem
+    property bool lightAppearance: false
     property string heading: ''
     property string subtitle: ''
     property var commit
@@ -65,6 +66,7 @@ Item {
         enabled: !dialog.departing
         layer.enabled: fade.running
         sourceComponent: NameInput {
+            lightAppearance: dialog.lightAppearance
             backgroundItem: dialog.backgroundItem
             heading: dialog.heading
             subtitle: dialog.subtitle

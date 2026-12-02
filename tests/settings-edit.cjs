@@ -29,7 +29,6 @@ c.Ui.localizedLanguageName=tag=>c.Messages.format(c.Ui.language,({de:'German',en
 c.tvTimeFormat='HH24';c.clock={update(){}};c.onOff=v=>v?'On':'Off';
 vm.runInContext(fn('choicePage'),c);
 const pages=id=>c.pageFor(id).rows.map(r=>r.page);
-assert.deepEqual(Array.from(c.pageFor('look').rows, r => r.label), ['App Store Icons', 'Layered Artwork']);
 assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','sources','apps','system']);
 assert(c.pageFor('top').rows.every(r=>!r.note));
 assert.deepEqual(Array.from(c.pageFor('accounts').rows,r=>[r.group,r.label,!!(r.page||r.act||r.choices||r.input)]),
@@ -44,8 +43,13 @@ assert.equal(clicks().value,'On');
 assert.equal(clicks().label,'Navigation Clicks');assert.equal(clicks().value,'On');
 clicks().act();assert.equal(c.prefs.navigationClicks,false);assert.equal(clicks().value,'Off');
 clicks().act();assert.equal(c.prefs.navigationClicks,true);assert.equal(clicks().value,'On');
-assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look']);
+assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about']);
 const general=c.pageFor('preferences').rows;
+const appearance = general[1];
+assert.deepEqual(Array.from(appearance.choices), ['Automatic', 'Light', 'Dark']);
+assert.equal(appearance.current, 'Automatic');
+appearance.choose('Light');
+assert.equal(c.pageFor('preferences').rows[1].value, 'Light');
 const tile=general.find(row=>row.label==='Settings Tile');
 assert.equal(tile.note,'Choose what the Settings tile opens.');
 const holdHint='Press and hold the Settings app to open Launcher Settings.';
@@ -90,7 +94,11 @@ assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps']
 assert(pages('preferences').includes('about'));
 c.onTv=true;
 const appRows=c.pageFor('apps').rows;
-assert.deepEqual(Array.from(appRows.slice(0,5),r=>r.group||r.label),['Home Screen','Top Shelf','Poster Number','Swipe Up Hint','Show Delay']);
+assert.deepEqual(Array.from(appRows.slice(0,7),r=>r.group||r.label),['Home Screen','Icon Sources','Built-in','Top Shelf','Poster Number','Swipe Up Hint','Show Delay']);
+assert.equal(appRows[1].label,'App Store');
+c.updateApps=()=>{};
+appRows[1].act();appRows[2].act();
+assert.equal(c.prefs.storeIcons,false);assert.equal(c.prefs.layeredArtwork,false);
 assert(!appRows.some(r=>r.label==='Edit Apps'));
 const upd=appRows[0];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
 c.settings.open=true;

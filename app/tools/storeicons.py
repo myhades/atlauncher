@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""App Store icons for ATLauncher (Settings > Appearance > App Store Icons). For each app on the TV, find its App Store
+"""App Store icons for ATLauncher (Settings > Apps > Icon Sources > App Store). For each app on the TV, find its App Store
 app and download its Apple TV tile (the flat render of its tvOS icon, 500x300) into /var/lib/atlauncher/storeicons.
 Apps without an Apple TV version keep their own LG icon (no iPhone icon is used). Nothing is bundled: this runs on the TV (started by
 apps-watch.sh) and only talks to itunes.apple.com, apps.apple.com and Apple's image server.

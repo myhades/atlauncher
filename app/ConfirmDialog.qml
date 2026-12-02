@@ -6,6 +6,7 @@ import "GlassLighting.js" as Lighting
 Item {
     id: dialog
     property Item sceneSource
+    property bool lightAppearance: false
     property real blurScale: 1
     property real refraction: 5
     property real reveal: 0
@@ -105,6 +106,7 @@ Item {
             property real bleed: sample.bleed
             property real zoom: panel.scale
             property real dimmer: veil.opacity
+            property real tintLevel: dialog.lightAppearance ? 0.94 : 0.102
             fragmentShader: "
                 varying highp vec2 qt_TexCoord0;
                 uniform sampler2D source;
@@ -115,6 +117,7 @@ Item {
                 uniform highp float bleed;
                 uniform highp float zoom;
                 uniform lowp float dimmer;
+                uniform lowp float tintLevel;
                 uniform lowp float qt_Opacity;
                 " + MenuBlur.dialogShader + Lighting.shader + "
                 void main() {
@@ -131,7 +134,7 @@ Item {
                     highp vec2 uv = 0.5 + zoom * (p - normal * glassBend(depth, 10.0, bend)) / extent;
                     lowp vec3 ground = blurMenu(uv, vec2(0.0, blurScale / extent.y));
                     ground = panelGlass(ground, sharp, uv, normal, depth);
-                    lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
+                    lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(tintLevel), 0.54);
                     gl_FragColor = vec4(clamp(body, 0.0, 1.0) * a, a);
                 }"
         }
@@ -142,13 +145,13 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 font.family: Style.face(text); font.pixelSize: 32; font.weight: Font.Bold
-                color: "white"; text: dialog.heading; textFormat: Text.PlainText
+                color: dialog.lightAppearance ? 'black' : 'white'; text: dialog.heading; textFormat: Text.PlainText
                 wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 font.family: Style.face(text); font.pixelSize: 25; font.weight: Font.Medium
-                color: Qt.rgba(1, 1, 1, 0.65); text: dialog.message; textFormat: Text.PlainText
+                color: dialog.lightAppearance ? '#373737' : Qt.rgba(1, 1, 1, 0.65); text: dialog.message; textFormat: Text.PlainText
                 wrapMode: Text.Wrap
             }
             Row {
@@ -160,7 +163,8 @@ Item {
                         readonly property bool action: index === 1
                         readonly property bool neutral: !action || dialog.actionRole === "normal"
                         readonly property color accent: dialog.actionRole === "destructive" ? "#ff4245" : "#0091ff"
-                        readonly property color ink: dialog.actionRole === "destructive" ? "#ff4f53" : "#00aeff"
+                        readonly property color ink: dialog.actionRole === "destructive" ? (dialog.lightAppearance ? "#891b20" : "#ff4f53")
+                                                                                         : (dialog.lightAppearance ? "#003d72" : "#00aeff")
                         readonly property bool highlighted: dialog.showFocus && dialog.choice === index
                         readonly property real emphasis: focusMotion.progress
                         TimedBlend {
@@ -187,7 +191,7 @@ Item {
                             font.family: Style.face(text); font.pixelSize: 29; font.weight: Font.DemiBold
                             scale: 1 + 0.025 * button.emphasis
                             color: {
-                                var idle = button.neutral ? Qt.rgba(1,1,1,1) : button.ink;
+                                var idle = button.neutral ? (dialog.lightAppearance ? Qt.rgba(0,0,0,1) : Qt.rgba(1,1,1,1)) : button.ink;
                                 var on = button.neutral ? 0 : 1;
                                 return Qt.rgba(idle.r + (on-idle.r) * button.emphasis,
                                                idle.g + (on-idle.g) * button.emphasis,

@@ -945,7 +945,11 @@ Item {
         ] };
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },
-            { label: Ui.text('Appearance'), page: 'look', note: Ui.text('Change the appearance of backgrounds and menus.') },
+            { label: Ui.text('Appearance'), value: Ui.text(prefs.appearance || 'Automatic'),
+              note: Ui.text('Change the appearance of backgrounds and menus.'),
+              choices: ['Automatic', 'Light', 'Dark'], current: prefs.appearance || 'Automatic',
+              choiceNote: function () { return Ui.text('Choose Light or Dark. Automatic uses Light during the day and Dark at night.'); },
+              choose: function (v) { setPref('appearance', v); } },
             { group: Ui.text('Language & Region'), label: Ui.text('Language'), value: Ui.localizedLanguageName(Ui.language),
               illustration: 'globe', choices: Messages.languageChoices(Ui.language),
               current: !prefs.uiLanguage || prefs.uiLanguage === 'auto' ? 'auto' : Ui.language,
@@ -1005,6 +1009,12 @@ Item {
                 note: Ui.text('Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.'),
                 act: function () { requestRefetch('*'); } });
             rows.push(
+                { group: Ui.text('Icon Sources'), label: Ui.text('App Store'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
+                  note: Ui.text('Use Apple TV or iPhone icons from the App Store. Turn this off to use the LG app icons.'),
+                  act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
+                { label: Ui.text('Built-in'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
+                  note: Ui.text('Use installed icon layers and brand transitions for supported apps.'),
+                  act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
                 { group: Ui.text('Top Shelf'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
                   note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
                                 : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
@@ -1036,14 +1046,6 @@ Item {
             return { title: Ui.text('Apps'), rows: rows };
         }
         if (id.indexOf('app:') === 0) return appPage(id.slice(4));
-        if (id === 'look') return { title: Ui.text('Appearance'), rows: [
-            { group: Ui.text('Home Screen'), label: Ui.text('App Store Icons'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
-              note: Ui.text('Use Apple TV or iPhone icons from the App Store. Turn this off to use the LG app icons.'),
-              act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
-            { label: Ui.text('Layered Artwork'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
-              note: Ui.text('Use installed icon layers and brand transitions for supported apps.'),
-              act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } }
-        ] };
         return { title: Ui.text('System'), rows: [
             { label: Ui.text('Open System Settings'), act: openTvSettings },
             { label: Ui.text('Open System Home'), act: restartIntoLgHome,
@@ -1735,7 +1737,9 @@ Item {
                     font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 26
                     color: Qt.rgba(1, 1, 1, 0.60)
                     function update() {
-                        text = home.formatClock(new Date());
+                        var now = new Date();
+                        text = home.formatClock(now);
+                        settingsView.localHour = now.getHours();
                     }
                     Component.onCompleted: update()
                     Timer { interval: 15000; repeat: true; running: true; onTriggered: clock.update() }
@@ -2135,6 +2139,7 @@ Item {
     // ---- Settings ----
     SettingsView {
         id: settingsView
+        appearance: home.prefs.appearance || 'Automatic'
         opened: settings.open
         reveal: settingsFade.progress
         pointerEnabled: home.pointerEnabled
@@ -2145,6 +2150,7 @@ Item {
 
     ConfirmDialog {
         id: confirmDialog
+        lightAppearance: settings.open && settingsView.light
         onActiveChanged: if (!active && !settings.open) {
             home.restoringMenuFocus = true;
             menuFocusDelay.restart();
@@ -2155,6 +2161,7 @@ Item {
 
     RenameDialog {
         id: nameDialog
+        lightAppearance: settings.open && settingsView.light
         anchors.fill: parent
         backKeys: home.backKeys
         backgroundItem: settings.open ? settingsView : folderGrid.blocking ? folderLayer : homeScene

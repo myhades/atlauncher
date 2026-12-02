@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import QtGraphicalEffects 1.0
 import "."
 import "ShelfMotion.js" as Motion
 
@@ -10,6 +11,18 @@ Item {
 
     property bool opened: false
     property real reveal: 0
+    property string appearance: 'Automatic'
+    property int localHour: new Date().getHours()
+    readonly property bool light: appearance === 'Light' || (appearance === 'Automatic' && localHour >= 7 && localHour < 19)
+    readonly property color baseColor: light ? '#b2b1b3' : '#1c1c1c'
+    readonly property color illustrationColor: light ? '#7d7c7d' : '#555555'
+    readonly property color titleColor: light ? '#6b6a6b' : '#555555'
+    readonly property color groupColor: light ? '#6b6a6b' : '#616161'
+    readonly property color noteColor: light ? '#474748' : '#909090'
+    readonly property color rowColor: light ? '#c1c1c2' : '#323232'
+    readonly property color labelColor: light ? 'black' : 'white'
+    readonly property color secondaryColor: light ? '#737273' : '#707070'
+    readonly property color focusedSecondary: '#999999'
     visible: opened || reveal > 0
     enabled: opened
     property bool pointerEnabled: true
@@ -101,27 +114,21 @@ Item {
     Rectangle {
         anchors.fill: parent
         opacity: view.opened ? 1 : view.reveal
-        gradient: Gradient {
-            GradientStop { position: 0; color: '#222428' }
-            GradientStop { position: 1; color: '#121418' }
-        }
+        color: view.baseColor
     }
     Rectangle {
         id: deviceBox
         x: 255; y: 237; width: 540; height: 540; radius: 115
         visible: !view.showGlobe
         antialiasing: true; opacity: view.reveal
-        gradient: Gradient {
-            GradientStop { position: 0; color: '#60646a' }
-            GradientStop { position: 1; color: '#474b51' }
-        }
+        color: view.illustrationColor
         Text {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: -1
             anchors.verticalCenterOffset: -8
             visible: Style.sfPro
             text: visible ? '\uf8ff' : ''
-            color: '#222429'
+            color: view.baseColor
             // Rasterize the locally installed outline at 4K density before scaling it to the box.
             font.family: Style.font; font.pixelSize: 512; scale: 0.36
             renderType: Text.NativeRendering
@@ -136,17 +143,21 @@ Item {
             width: 122; height: 148
             source: visible ? 'icons/settings-apple-mark.png' : ''
             fillMode: Image.PreserveAspectFit; smooth: true
+            layer.enabled: visible
+            layer.effect: ColorOverlay { color: view.baseColor }
         }
     }
     Canvas {
         visible: view.showGlobe; opacity: view.reveal
+        property color ink: view.illustrationColor
+        onInkChanged: requestPaint()
         x: 279; y: 262; width: 492; height: 492
         // Meridians and parallels share the same circular boundary.
         onPaint: {
             var ctx = getContext('2d');
             ctx.clearRect(0, 0, width, height);
             ctx.save(); ctx.scale(width / 100, height / 100);
-            ctx.strokeStyle = '#555960'; ctx.lineWidth = 3.15; ctx.lineCap = 'round';
+            ctx.strokeStyle = ink; ctx.lineWidth = 3.15; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.arc(50, 50, 48, 0, 2 * Math.PI); ctx.stroke();
             ctx.beginPath(); ctx.ellipse(27.5, 2, 45, 96); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(50, 2); ctx.lineTo(50, 98);

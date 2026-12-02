@@ -63,7 +63,7 @@ Item {
         font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: chinese ? 29 : 30
         maximumLineCount: 8; elide: Text.ElideRight
         lineHeight: 36; lineHeightMode: Text.FixedHeight
-        color: '#8f8f8f'
+        color: panel.host.noteColor
     }
     Text {
         readonly property bool chineseTitle: /[\u3400-\u9fff]/.test(text)
@@ -74,7 +74,7 @@ Item {
         elide: Text.ElideRight
         text: panel.page.title
         font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: chineseTitle ? 54 : 58
-        color: '#59595b'
+        color: panel.host.titleColor
     }
     Item {
         x: panel.listLeft + panel.offsetX
@@ -133,7 +133,7 @@ Item {
                         readonly property int itemIndex: parent ? parent.modelIndex : -1
                         readonly property var info: panel.page.rows[itemIndex] || ({})
                         readonly property bool highlighted: itemIndex === panel.rowIndex && (!panel.current || panel.interactive)
-                        readonly property color accessoryInk: highlighted ? '#999999' : '#727272'
+                        readonly property color accessoryInk: highlighted ? panel.host.focusedSecondary : panel.host.secondaryColor
                         readonly property bool pressed: highlighted && (panel.current ?
                             pointer.pressed || panel.host.heldIndex === itemIndex : panel.departingFromPress)
                         property real outset: highlighted ? (pressed ? 1 : 4) : 0
@@ -149,13 +149,19 @@ Item {
                             x: 32; y: -48; text: row.info.group || ''
                             font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 28
                             font.capitalization: Ui.language === 'en' || Ui.language === 'de' ? Font.AllUppercase : Font.MixedCase
-                            color: Qt.rgba(1, 1, 1, 0.31)
+                            color: panel.host.groupColor
+                        }
+                        Shadow {
+                            visible: panel.host.light && row.highlighted
+                            shapeW: row.width + 2 * row.outset; shapeH: row.height + 2 * row.outset
+                            radius: shapeH / 2; blur: 24; dy: 9; strength: 0.28
+                            x: -row.outset - blur; y: -row.outset - blur + dy
                         }
                         Rectangle {
                             x: -row.outset; y: -row.outset
                             width: row.width + 2 * row.outset; height: row.height + 2 * row.outset
                             radius: Math.min(33 + row.outset, height / 2); antialiasing: true
-                            color: row.highlighted ? (row.pressed ? '#fcfcfc' : '#ffffff') : '#33363b'
+                            color: row.highlighted ? (row.pressed ? '#fcfcfc' : '#ffffff') : panel.host.rowColor
                             Behavior on color { ColorAnimation { duration: row.highlighted ? 82 : 65; easing.type: Easing.OutQuad } }
                         }
                         Row {
@@ -166,12 +172,12 @@ Item {
                                 Text {
                                     width: parent.width; text: row.info.label || ''; elide: Text.ElideRight
                                     font.family: Style.face(text); font.weight: panel.page.twoLineRows ? Font.DemiBold : Font.Medium; font.pixelSize: 38
-                                    color: row.highlighted ? '#000000' : '#ffffff'
+                                    color: row.highlighted ? 'black' : panel.host.labelColor
                                 }
                                 Text {
                                     width: parent.width; text: row.info.detail || ''; visible: !!text; elide: Text.ElideRight
                                     font.family: Style.face(text); font.pixelSize: 30; font.weight: Font.Medium
-                                    color: row.highlighted ? '#999999' : '#717171'
+                                    color: row.accessoryInk
                                 }
                             }
                             Text {
@@ -203,7 +209,7 @@ Item {
                                 horizontalAlignment: Text.AlignRight
                                 text: Style.symbol('checkmark') || '\u2713'
                                 font.family: Style.font; font.pixelSize: 35; font.weight: Font.DemiBold
-                                color: row.highlighted ? '#32363c' : '#e0e3e9'
+                                color: row.accessoryInk
                             }
                         }
                         MouseArea {
