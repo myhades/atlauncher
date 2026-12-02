@@ -21,7 +21,7 @@ function qmlLibrary(file, imports={}) {
 }
 c.Messages=qmlLibrary('Messages.js');c.Regions=qmlLibrary('Regions.js');
 c.Locale=qmlLibrary('Locale.js',{Regions:c.Regions,Messages:c.Messages});
-c.tvRegion='DE';c.applyLocale=()=>{};c.tmdbKey='';c.shelfHint={full:false};c.tmdbRevealSecs=0;c.revealChoices=[0,1];
+c.tvRegion='DE';c.applyLocale=()=>{};c.tmdbKey='';c.shelfHint={full:false};
 for(const n of ['regionLabel','localeOptions']) vm.runInContext(fn(n),c);
 c.Ui.language='de';c.prefs.uiLanguage='de';c.tvLanguage='en';
 c.Ui.languageName=tag=>({de:'Deutsch',en:'English',auto:'Sprache des Fernsehers'})[tag]||tag;
@@ -93,10 +93,12 @@ for(const asHome of [false,true]){
 c.onTv=false;
 assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps']);
 assert(pages('preferences').includes('about'));
+const desktopRows=c.pageFor('apps').rows;
+assert.equal(desktopRows[0].group,'Icon Sources');assert.equal(desktopRows[0].label,'App Store');
 c.onTv=true;
 const appRows=c.pageFor('apps').rows;
-assert.deepEqual(Array.from(appRows.slice(0,7),r=>r.group||r.label),['Home Screen','Icon Sources','Built-in','Top Shelf','Poster Number','Swipe Up Hint','Show Delay']);
-assert.equal(appRows[1].label,'App Store');
+assert.deepEqual(Array.from(appRows,r=>r.label),['Update App Store Icons','App Store','Built-in','Movies and Shows','Poster Number','Swipe Up Hint']);
+assert.deepEqual(Array.from(appRows.filter(r=>r.group),r=>[r.group,r.label]),[['Icon Sources','Update App Store Icons'],['Top Shelf','Movies and Shows']]);
 c.updateApps=()=>{};
 appRows[1].act();appRows[2].act();
 assert.equal(c.prefs.storeIcons,false);assert.equal(c.prefs.layeredArtwork,false);

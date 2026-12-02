@@ -45,9 +45,6 @@ Item {
     readonly property int barY: 784
 
     // Delay only the request for new metadata. Decoded artwork can appear on the Dock commit.
-    readonly property var revealChoices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30]
-    readonly property int tmdbRevealSecs: revealChoices.indexOf(prefs.tmdbDelay) >= 0 ? prefs.tmdbDelay : 0
-    readonly property int tmdbRevealMs: tmdbRevealSecs * 1000
     readonly property int carouselMs: 11500
     readonly property int shelfDwellMs: 350
     readonly property int longPressMs: 395
@@ -1005,11 +1002,11 @@ Item {
         }) };
         if (id === 'apps') {
             var rows = [];
-            if (onTv) rows.push({ group: Ui.text('Home Screen'), label: Ui.text('Update App Store Icons'), glyph: 'apps',
+            if (onTv) rows.push({ group: Ui.text('Icon Sources'), label: Ui.text('Update App Store Icons'), glyph: 'apps',
                 note: Ui.text('Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.'),
                 act: function () { requestRefetch('*'); } });
             rows.push(
-                { group: Ui.text('Icon Sources'), label: Ui.text('App Store'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
+                { group: onTv ? '' : Ui.text('Icon Sources'), label: Ui.text('App Store'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
                   note: Ui.text('Use Apple TV or iPhone icons from the App Store. Turn this off to use the LG app icons.'),
                   act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
                 { label: Ui.text('Built-in'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
@@ -1029,12 +1026,7 @@ Item {
                 { label: Ui.text('Swipe Up Hint'), value: Ui.text(shelfHint.full ? 'Full' : 'Arrow'), glyph: 'shelf',
                   choices: ['arrow','full'], current: shelfHint.full ? 'full' : 'arrow',
                   format: function (v) { return Ui.text(v === 'full' ? 'Full' : 'Arrow'); },
-                  choose: function (v) { setPref('shelfHint', v); } },
-                { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
-                  note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
-                  choices: revealChoices, current: tmdbRevealSecs,
-                  format: function (v) { return v === 0 ? Ui.text('Immediately') : Ui.text(v === 1 ? '%1 second' : '%1 seconds', v); },
-                  choose: function (v) { setPref('tmdbDelay', v); } }
+                  choose: function (v) { setPref('shelfHint', v); } }
             );
             candidates.filter(function (app) { return !app.systemEntry; }).forEach(function (app, i) {
                 rows.push({ group: i === 0 ? Ui.text('Applications') : '', label: Ui.appName(app), value: Ui.text(isHidden(app.id) ? 'Hidden' : 'Shown'), page: 'app:' + app.id,
@@ -1557,7 +1549,7 @@ Item {
     }
 
     // ---- Timers ----
-    Timer { id: revealTimer; interval: home.tmdbRevealMs; property int index: -1; onTriggered: home.reveal(index) }
+    Timer { id: revealTimer; interval: 0; property int index: -1; onTriggered: home.reveal(index) }
     Timer {
         id: carouselTimer
         property string heldPage: ''
