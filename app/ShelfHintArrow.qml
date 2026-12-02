@@ -5,7 +5,7 @@ PagerGlass {
     width: 54; height: 21
     property var background
     backdrop: background
-    dark: 0.43
+    dark: 0 // The arrow applies its own charcoal tint to the sampled glass.
     radius: 0
     opacity: 0.65
 
@@ -17,7 +17,7 @@ PagerGlass {
             uniform sampler2D source;
             uniform lowp float qt_Opacity;
             void main() {
-                lowp vec3 glass = texture2D(source, qt_TexCoord0).rgb;
+                lowp vec3 glass = mix(texture2D(source, qt_TexCoord0).rgb, vec3(0.22), 0.43);
                 lowp float peak = max(glass.r, max(glass.g, glass.b));
                 lowp float chroma = peak - min(glass.r, min(glass.g, glass.b));
                 lowp float lift = max(0.0, 0.40 - peak) * (1.0 - smoothstep(0.025, 0.18, chroma));
