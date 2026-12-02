@@ -14,10 +14,17 @@ var drawer = { duration: 1160, curve: [0.0158, 0.01264, 0.03161, 0.05595, 0.0474
         0.45489, 0.9535, 0.56408, 0.98399, 0.67328, 0.99,
         0.78218, 0.996, 0.89109, 1.0, 1.0, 1.0] };
 
-// Normalize the exponential so the slow tail ends with the drawer in either direction.
-function drawerFrostAt(travel) {
+function drawerShadeAt(travel) {
     var t = Math.min(1, Math.max(0, travel));
     return (1 - Math.exp(-3 * t)) / (1 - Math.exp(-3));
+}
+
+// The first movement leaves fine detail visible. Reach about 90% of the final
+// radius at three quarters of the travel, with a continuous tail in both directions.
+var drawerRadius = timingForSamples([0, 0.10, 0.20, 0.36, 0.50, 0.75, 0.90, 1],
+                                   [0, 0.005, 0.11, 0.29, 0.48, 0.90, 0.974, 1]);
+function drawerFrostAt(travel) {
+    return progressAt(drawerRadius, travel);
 }
 
 // Within one carousel the boundary crosses the screen while each picture travels about one fifth of it.
@@ -25,21 +32,24 @@ var pageTravel = 0.196;
 var fractions = [0, 0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1];
 
 // Interpolate the measured crossing times with a monotone cubic. Both end speeds are zero.
-function pageTiming(times) {
+function timingForSamples(times, values) {
     var end = times.length - 1, duration = times[end], slopes = [0], curve = [];
     for (var i = 1; i < end; i++) {
-        var before = (fractions[i] - fractions[i - 1]) / (times[i] - times[i - 1]);
-        var after = (fractions[i + 1] - fractions[i]) / (times[i + 1] - times[i]);
+        var before = (values[i] - values[i - 1]) / (times[i] - times[i - 1]);
+        var after = (values[i + 1] - values[i]) / (times[i + 1] - times[i]);
         slopes.push(2 * before * after / (before + after));
     }
     slopes.push(0);
     for (var j = 0; j < end; j++) {
         var third = (times[j + 1] - times[j]) / 3;
-        curve.push((times[j] + third) / duration, fractions[j] + third * slopes[j],
-                   (times[j + 1] - third) / duration, fractions[j + 1] - third * slopes[j + 1],
-                   times[j + 1] / duration, fractions[j + 1]);
+        curve.push((times[j] + third) / duration, values[j] + third * slopes[j],
+                   (times[j + 1] - third) / duration, values[j + 1] - third * slopes[j + 1],
+                   times[j + 1] / duration, values[j + 1]);
     }
     return { duration: duration, curve: curve };
+}
+function pageTiming(times) {
+    return timingForSamples(times, fractions);
 }
 // Each segment has evenly spaced time controls, so its x coordinate is linear.
 function progressAt(timing, time) {

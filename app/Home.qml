@@ -179,6 +179,7 @@ Item {
     readonly property int deep: grid && row(selected) >= 3 ? (row(selected) - 2) * rowPitch : 0
     property real gridProgress: 0
     readonly property real gridFrost: Motion.drawerFrostAt(gridProgress)
+    readonly property real gridShade: Motion.drawerShadeAt(gridProgress)
     onGridChanged: drawerTravel.retarget(grid ? 1 : 0)
     Timer {
         id: drawerTravel
@@ -1593,6 +1594,7 @@ Item {
         id: backdrop
         artSize: home.art4k ? Qt.size(3840, 2160) : Qt.size(1920, 1080)
         gridFrost: home.gridFrost
+        gridShade: home.gridShade
         frostLevel: settings.open ? 1 : 0
         onShown: { home.shownScene = scene; shelfFaces.display(scene, front); home.scheduleCarousel(); }
         onTurningChanged: if (!turning && home.carouselFull && !home.filmDetails && pagerIdle.running) pagerIdle.arm()

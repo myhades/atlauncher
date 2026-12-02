@@ -16,6 +16,7 @@ Item {
     property int cardGap: 48
     property real dockShift: 0
     property real gridFrost: 0
+    property real gridShade: 0
     function wallTexture() { return null; }
 
     Item {

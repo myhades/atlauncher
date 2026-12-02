@@ -113,7 +113,7 @@ PosterViewport {
             scene: visible ? face.scene : null
         }
     }
-    // Capture the mark before applying opacity. One composite controls its sharp and diffuse contributions.
+    // Capture the premultiplied mark before applying the drawer radius and dimming.
     readonly property bool hasBrand: !!scene && (!!scene.mark || scene.style === 'carousel')
     ShaderEffectSource {
         id: sharpBrand
@@ -123,26 +123,23 @@ PosterViewport {
     Loader {
         id: diffuseBrand
         width: branding.width; height: branding.height
-        active: face.hasBrand && face.visible && face.brandFrost > 0
+        active: face.hasBrand && face.visible
         visible: false
-        sourceComponent: PosterBlur { scene: branding }
+        sourceComponent: DrawerBlur { scene: branding; original: sharpBrand; amount: face.brandFrost }
     }
     ShaderEffect {
         width: branding.width; height: branding.height
         visible: face.hasBrand
-        property variant sharp: sharpBrand
-        property variant diffuse: diffuseBrand.item ? diffuseBrand.item.texture : sharpBrand
-        property real frost: face.brandFrost
+        property variant source: diffuseBrand.item ? diffuseBrand.item.currentTexture : sharpBrand
+        property real shade: !face.wall && face.hasContent ? homeView.gridShade : 0
         fragmentShader: "
             varying highp vec2 qt_TexCoord0;
-            uniform sampler2D sharp;
-            uniform sampler2D diffuse;
-            uniform lowp float frost;
+            uniform sampler2D source;
+            uniform lowp float shade;
             uniform lowp float qt_Opacity;
             void main() {
-                lowp float clear = (1.0 - frost) * (1.0 - frost);
-                lowp vec4 col = mix(texture2D(diffuse, qt_TexCoord0), texture2D(sharp, qt_TexCoord0), clear);
-                col.rgb *= 1.0 - 0.48 * frost;
+                lowp vec4 col = texture2D(source, qt_TexCoord0);
+                col.rgb *= 1.0 - 0.48 * shade;
                 gl_FragColor = col * qt_Opacity;
             }"
     }

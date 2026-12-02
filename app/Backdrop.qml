@@ -6,6 +6,7 @@ Item {
     width: 1920; height: 1080
     property real frostLevel: 0
     property real gridFrost: 0
+    property real gridShade: 0
     property int dissolveMs: 550
     property size artSize: Qt.size(1920, 1080)
 

@@ -9,6 +9,9 @@ Item {
     property real lift: 0.188
     property real chroma: 0.78
     readonly property alias texture: output
+    readonly property alias halfTexture: capture
+    readonly property alias quarterTexture: quarter
+    readonly property alias eighthTexture: eighth
     readonly property alias coarseTexture: small
     function level(divisor) {
         return Qt.size(Math.max(1, Math.ceil(width / divisor)), Math.max(1, Math.ceil(height / divisor)));

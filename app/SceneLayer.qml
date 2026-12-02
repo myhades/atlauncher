@@ -34,7 +34,7 @@ Item {
     property var gradient: null
     property color topColor: gradient ? gradient[0] : '#000'
     property color bottomColor: gradient ? gradient[1] : '#000'
-    // 0..1: how much of the frost covers the sharp art (the grid, the sectioned shelf, Settings).
+    // Settings applies its own overlay on the current drawer appearance.
     property real frostLevel: 0
     // Decoded size of the art (test: 3840x2160).
     property size artSize: Qt.size(1920, 1080)
@@ -44,8 +44,8 @@ Item {
     // Apply a wall's tint and blur before blending it with the other scene.
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property real drawerFrost: wall ? 0 : backdrop.gridFrost
-    readonly property real brightness: wall ? 0.48 : 1 - (gradient ? 0.48 : 0.36) * drawerFrost
-    readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
+    readonly property real brightness: wall ? 0.48 : 1 - (gradient ? 0.48 : 0.36) * backdrop.gridShade
+    readonly property variant sharp: wall ? frost : gradient ? gradTex : posterFrost.item ? posterFrost.item.currentTexture : sharpImg
     readonly property variant frost: gradient ? gradTex : posterFrost.item ? posterFrost.item.texture : wallFrost
     readonly property variant thumbnail: gradient ? gradTex : smallTex
 
@@ -87,7 +87,7 @@ Item {
         id: posterFrost
         anchors.fill: parent; visible: false
         active: !!picture.src && !picture.gradient && !picture.wall
-        sourceComponent: PosterBlur { scene: sharpImg }
+        sourceComponent: DrawerBlur { scene: sharpImg; original: sharpImg; amount: picture.drawerFrost }
     }
     FastBlur {
         id: wallBlur
@@ -101,7 +101,7 @@ Item {
         anchors.fill: parent
         property variant sharpTex: picture.sharp
         property variant frostTex: picture.frost
-        property real blurMix: Math.max(picture.frostLevel, picture.drawerFrost)
+        property real blurMix: picture.frostLevel
         property real light: picture.brightness
         property real dx: picture.pictureShift
         property real progress: picture.compositeWall ? 1 : picture.progress
