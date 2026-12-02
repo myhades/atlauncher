@@ -290,6 +290,10 @@ icons are SF Symbols drawn from the font you installed: the Settings tile and pi
 the person icon. Delete the folder to go back. For the desktop preview, put the files in `app/userfonts/` (ignored by
 git and never packaged).
 
+The offline preview loads private Shelf UI SC and TC font files from `.preview/fonts/`.
+After editing Chinese translations or country names, run `python tests/settings-fonts.py`
+in the PyQt5 preview environment to check glyph coverage at each weight.
+
 ## Development
 
 ### App launch regression checks
