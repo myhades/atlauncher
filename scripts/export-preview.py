@@ -40,6 +40,11 @@ def export():
     for name in ("appicons", "storeicons", "custom", "fonts"):
         files.extend(p for p in (ROOT / name).rglob("*") if p.is_file() and
                      p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".svg", ".otf", ".ttf", ".json"})
+    for cue in ("focus_change_app_icon", "focus_change_small", "focus_change_large",
+                "navigation_push", "navigation_pop"):
+        sound = ROOT / "custom/sounds" / (cue + ".wav")
+        if sound.is_file():
+            files.append(sound)
     with tarfile.open(fileobj=sys.stdout.buffer, mode="w|gz", compresslevel=2, dereference=True) as out:
         for path in files:
             path.resolve().relative_to(ROOT)

@@ -14,6 +14,12 @@ Sync reads the TV and downloads the images referenced by its recommendation cach
 
 ## Check the finished change on webOS
 
+### Navigation sounds
+
+Run `python scripts/navigation_sounds.py path/to/sounds.zip` with FFmpeg on PATH. The preview loads the five stereo WAV files from `.preview/custom/sounds/`. To use the same pack on the TV, copy those five files to `/var/lib/atlauncher/custom/sounds/`. This directory survives launcher updates. Syncing a snapshot also copies the installed sound pack for offline previews. A launcher without a sound pack runs silently.
+
+### Runtime files
+
 Use the LG for hardware performance, remote input and webOS service actions. Deploy the changed runtime files together, for example:
 
     python scripts/dev.py deploy Backdrop.qml SceneLayer.qml

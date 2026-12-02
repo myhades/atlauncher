@@ -4,6 +4,7 @@ function fn(n){let a=s.indexOf('function '+n+'('),b=s.indexOf('{',a),d=1,i=b+1;f
 const Qt={Key_Left:1,Key_Right:2,Key_Up:3,Key_Down:4,Key_Return:5,Key_Back:6};
 const c={Qt,Ui:{text:s=>s,appName:a=>a.name},confirmDialog:{blocking:false},touchEditTimer(){},restoringMenuFocus:false,folderGrid:{blocking:false},shelfApp:0,shelfTimer:{stop(){}},revealTimer:{running:true,index:0},armReveal(){},apps:[{id:'a'},{id:'b'},{id:'c'},{id:'hdmi',fixed:true}],selected:0,cols:6,editing:false,visualEdit:false,settings:{open:true},appMenu:{shown:false},Cat:{movable:a=>a&&!a.fixed},closeSettings(){c.settings.open=false},pressTimer:{stop(){}},holdTimer:{stop(){}},setMode(m){c.mode=m},render(){},tileAt:()=>null,bumpTile(){},appModel:{move(){}},saveOrder(){c.saved=c.apps.map(a=>a.id).join(',')},row:i=>Math.floor(i/6),move(dx,dy){c.selected=Math.max(0,Math.min(c.apps.length-1,c.selected+dx+dy*6))},isBack:k=>k===6,isOk:k=>k===5,okSuppress:false,okGap:{running:false,stop(){}},lastMove:0};
 c.shownScene=null;
+c.tileFocusStep=0;
 c.renameAfterMenu='';
 c.backdrop={discardPending() {}};
 c.commitShelf=()=>{c.shelfApp=c.selected;};

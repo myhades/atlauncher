@@ -59,6 +59,9 @@ Item {
     property var installed: null
     property int rev: 0                 // bumped whenever apps / TMDB items change (bindings read it)
     property int selected: 0
+    // Programmatic focus restoration and background inventory updates stay silent.
+    property int tileFocusStep: 0
+    property url soundDirectory: Cat.dataUrl('custom/sounds')
     property string mode: 'home'        // home | grid | shelf
     property int shelfApp: 0
     property int page: 0
@@ -93,6 +96,41 @@ Item {
     property string renameAfterMenu: ''
     readonly property QtObject folderGrid: activeFolder || closedFolder
     QtObject { id: closedFolder; property bool shown: false; readonly property bool blocking: false }
+
+    NavigationFeedback {
+        id: navigationFeedback
+        directory: home.soundDirectory
+        silent: !home.Window.window || !home.Window.window.active
+        readonly property bool inFolder: home.folderGrid.shown
+        readonly property bool onWall: home.mode === 'shelf' && home.style === 'row'
+        route: {
+            if (home.renameAfterMenu || (inFolder && home.folderGrid.editNameOnOpen)) return '/folder/input';
+            var path = inFolder ? '/folder' : home.carouselFull ? '/film' + (home.filmDetails ? '/details' : '') : '';
+            if (settings.open) path = '/settings/' + settings.stack.map(function (level) { return level.page; }).join('/');
+            if (nameDialog.visible) return path + '/input';
+            if (confirmDialog.acceptAction) return path + '/confirm';
+            if (appMenu.shown) return path + '/menu' + (folderMenu.shown ? '/move' : '');
+            return path;
+        }
+        film: home.carouselFull && !settings.open && !nameDialog.visible && !confirmDialog.blocking ? home.page : -1
+        selection: {
+            if (nameDialog.visible) return '';
+            if (confirmDialog.acceptAction) return 'button' + confirmDialog.choice;
+            if (folderMenu.shown) return 'row' + folderMenu.index;
+            if (appMenu.shown) return 'row' + appMenu.index;
+            if (settings.open) return 'row' + settingsView.index;
+            if (inFolder) return 'member' + home.folderGrid.selected;
+            if (home.carouselFull) return 'button' + home.pill;
+            if (onWall) return 'poster' + home.card;
+            return 'tile' + home.tileFocusStep;
+        }
+        focusCue: {
+            if (nameDialog.visible) return '';
+            if (confirmDialog.acceptAction || appMenu.shown || settings.open || home.carouselFull ||
+                (inFolder && home.folderGrid.selected < 0)) return 'focus_change_small';
+            return onWall ? 'focus_change_large' : 'focus_change_app_icon';
+        }
+    }
 
     readonly property int focusIndex: {
         if (folderGrid.blocking && apps[selected] && apps[selected].id === folderGrid.folderId) return selected;
@@ -523,6 +561,7 @@ Item {
 
     function focusTile(index, dx, dy) {
         if (index === selected && mode !== 'shelf') return;
+        tileFocusStep++;
         shelfDirection = !dy && row(selected) === 0 && row(index) === 0 ?
                     (index > selected ? 1 : index < selected ? -1 : 0) : 0;
         var oldMode = mode;
@@ -746,6 +785,7 @@ Item {
     }
     function moveGrabbedApp(index) {
         var from = selected, entersDock = row(from) > 0 && row(index) === 0;
+        if (from !== index) tileFocusStep++;
         var shelfId = apps[shelfApp].id;
         var list = apps.slice();
         list.splice(index, 0, list.splice(from, 1)[0]);
@@ -1068,7 +1108,7 @@ Item {
     function settingsKey(key, back) {
         var level = settings.stack[settings.stack.length - 1], n = settingsView.page.rows.length;
         if (back) {
-            if (settings.stack.length > 1) { settings.stack.pop(); refreshSettings(); } else closeSettings();
+            if (settings.stack.length > 1) { settings.stack = settings.stack.slice(0, -1); refreshSettings(); } else closeSettings();
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             var to = level.index + (key === Qt.Key_Up ? -1 : 1);
             if (to >= 0 && to < n) { level.index = to; settingsView.index = to; }
@@ -1077,7 +1117,7 @@ Item {
             if (!info) return true;
             settingsView.pressRow();
             if (info.page) {
-                settings.stack.push({ page: info.page, index: 0 });
+                settings.stack = settings.stack.concat([{ page: info.page, index: 0 }]);
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
                 refreshSettings();
             }
@@ -1395,7 +1435,7 @@ Item {
                               Ui.text('Delete'), 'destructive', function () {
             deleteApp(app);
             if (settings.open) {
-                settings.stack.pop();
+                settings.stack = settings.stack.slice(0, -1);
                 refreshSettings();
             }
         });

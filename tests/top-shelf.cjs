@@ -59,6 +59,7 @@ assert(!home.shelfTimer.running && home.dockDwell.seatedAt>0);
 
 // A pointer can cross rows without a dy, then move again before the drawer is seated.
 const landing = loadMethods('Home.qml', ['focusTile'], {
+    tileFocusStep: 0,
     mode: 'grid', selected: 7, shelfApp: 0, returningToDock: false, shelfDirection: 1,
     row: i => Math.floor(i / 6), setMode(next) { landing.mode = next; },
     backdrop: {discardPending() {}}, carouselTimer: {stop() {}}, followFocus() {}, render() {}
