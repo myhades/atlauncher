@@ -122,17 +122,13 @@ assert.equal(c.style,'carousel');
 console.log('PASS: pickup retains the visible poster and crossing into the Dock adopts the grabbed app');
 console.log('PASS: Settings structure, region ordering, app selection, two consecutive moves, saving, Back while selecting/moving, removed permanent button');
 
-// Settings commits on the first genuine release, before the remote's repeat guard expires.
-let activations = 0, armed = true;
+// A release arms the timer. Only the quiet-gap handler may activate the selected row.
+let restarts = 0;
 const release = vm.runInNewContext('(' + fn('keyUp') + ')', {
     isOk: key => key === Qt.Key_Return, okSuppress: true, settings: { open: true },
-    okGap: { restart() {} },
-    settingsView: { releaseRow() { const wasArmed = armed; armed = false; return wasArmed; } },
-    settingsKey() { activations++; }
+    okGap: { restart() { restarts++; } },
+    settingsView: { releaseRow() { assert.fail('Settings activated before the release gap elapsed'); } }
 });
 release(Qt.Key_Return, true);
-assert(armed);
 release(Qt.Key_Return, false);
-assert.equal(activations, 1);
-release(Qt.Key_Return, false);
-assert.equal(activations, 1);
+assert.equal(restarts, 2);

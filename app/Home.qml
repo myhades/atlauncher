@@ -1237,7 +1237,7 @@ Item {
 
     property double lastMove: 0
     // On the home screen, wait for a quiet gap after release so remote repeat pairs cannot turn a hold into a tap.
-    // Settings activates its armed row on release and uses the same gap to suppress subsequent repeat pairs.
+    // Settings activates its armed row once the same quiet gap confirms the release.
     // One continuous Select gesture may pass through the menu and pick up the same tile.
     property double selectStarted: 0
     Timer {
@@ -1275,6 +1275,7 @@ Item {
             holdTimer.stop(); dragHold.stop();
             if (home.okSuppress) {
                 home.okSuppress = false;
+                if (settings.open && settingsView.releaseRow()) home.settingsKey(Qt.Key_Return, false);
                 return;
             }
             if (home.okDown) { home.okDown = false; home.pressTarget = ''; if (folderGrid.shown) folderGrid.activate(); else home.press(); }
@@ -1383,8 +1384,6 @@ Item {
     function keyUp(key, repeat) {
         if (!isOk(key)) return false;
         okGap.restart();
-        // Activate the armed settings row on release. The gap still absorbs repeat pairs after activation.
-        if (!repeat && okSuppress && settings.open && settingsView.releaseRow()) settingsKey(key, false);
         return true;
     }
 
