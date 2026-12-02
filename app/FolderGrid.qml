@@ -10,6 +10,10 @@ Item {
     property Item overlay
     property real homeLight: 0
     property bool glassEdges: true
+    property bool reflowing: false
+    property var fadingRemovals: ({})
+    property string leavingId: ''
+    property string arrivingId: ''
     readonly property Item panelItem: panel
     property real iconScale: 1.67
     property bool shown: false
@@ -290,20 +294,26 @@ Item {
                         active: sheet === 0 || ((grid.membersFocused || grid.page > 0) && Math.abs(sheet - grid.pagePosition) <= 1)
                         opacity: grid.thumbnailMix > 0 ? (sheet === 0 ? grid.thumbnailMix : 1 - grid.thumbnailMix) : 1
                         width: Layout.tileWidth; height: Layout.tileHeight
-                        readonly property int column: cell % grid.columns
-                        readonly property int row: Math.floor(cell / grid.columns)
+                        property real column: cell % grid.columns
+                        property real row: Math.floor(cell / grid.columns)
+                        property real layoutSheet: sheet
+                        readonly property bool animateCells: grid.editing || grid.reflowing
+                        Behavior on column { enabled: slot.animateCells; ReorderAnimation {} }
+                        Behavior on row { enabled: slot.animateCells; ReorderAnimation {} }
+                        Behavior on layoutSheet { enabled: slot.animateCells; ReorderAnimation {} }
                         scale: Layout.between(Layout.miniWidth / width * grid.startScale, 1, grid.expansion)
-                        x: (sheet === 0 && grid.thumbnailMix > 0 ? grid.pagePosition : sheet) * viewport.width - width / 2 + Layout.between(
+                        x: (sheet === 0 && grid.thumbnailMix > 0 ? grid.pagePosition : layoutSheet) * viewport.width - width / 2 + Layout.between(
                                (Layout.insetX + column * Layout.columnPitch + Layout.miniWidth / 2) * grid.startScale,
                                panel.openWidth / 2 + (column - 1) * 400, grid.expansion)
                         y: -height / 2 + Layout.between(
                                (Layout.insetY + row * Layout.rowPitch + Layout.miniHeight / 2) * grid.startScale,
                                122 + row * 241, grid.expansion)
-                        Behavior on x { enabled: grid.editing; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                        Behavior on y { enabled: grid.editing; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                         z: grid.selected === index ? 1 : 0
                         sourceComponent: Tile {
                             app: slot.member; inGrid: true; labelWidth: 344
+                            departing: !!grid.fadingRemovals[aid] || grid.leavingId === aid
+                            enabled: !departing
+                            appearOnInsert: grid.arrivingId === aid
                             iconScale: grid.iconScale
                             focused: grid.canNavigate && !grid.suspendFocus && !viewport.drag.active && grid.selected === slot.memberIndex
                             editing: grid.editingId !== '' && grid.editingId === app.id

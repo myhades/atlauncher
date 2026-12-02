@@ -7,6 +7,7 @@ import "Tmdb.js" as Tmdb
 import "Locale.js" as Locale
 import "Messages.js" as Messages
 import "ShelfMotion.js" as Motion
+import "FocusMotion.js" as FocusMotion
 
 /* ATLauncher: a Home Screen for LG webOS TVs, inspired by Apple TV, native QtQuick (drawn on the GPU). Runs inside
    main.qml (the TV's WebOSWindow and luna calls) or preview.qml (a desktop window with stubs).
@@ -643,7 +644,9 @@ Item {
         Store.set('hidden', hidden);
     }
 
-    function updateApps() {
+    function updateApps(animateLayout) {
+        if (animateLayout) layoutSettle.restart();
+        if (pendingMove && moveExit.running) return;
         var focusId = apps[selected] && apps[selected].id, shelfId = apps[shelfApp] && apps[shelfApp].id;
         var st = storeState();
         var hadSeen = !!st.seen;
@@ -794,21 +797,39 @@ Item {
         setPref('folders', folders);
         updateApps();
     }
+    property var pendingMove: null
+    property var arrivingMove: null
+    Timer { id: moveExit; interval: FocusMotion.tileExitMs; onTriggered: home.finishFolderMove() }
+    Timer { id: layoutSettle; interval: 360; onTriggered: home.arrivingMove = null }
     function moveToFolder(app, target) {
-        var source = folderGrid.shown ? folderGrid.folderId : '';
+        if (pendingMove) finishFolderMove();
         var list = JSON.parse(JSON.stringify(prefs.folders || []));
+        var source = '';
+        list.forEach(function (f) { if (f.members.indexOf(app.id) >= 0) source = f.id; });
+        if (source === target) return;
         if (target === 'new') {
             target = 'folder:' + Date.now();
             list.push({ id: target, name: Ui.text('Folder'), members: [] });
-        }
+        } else if (target && !list.some(function (f) { return f.id === target; })) return;
         list.forEach(function (f) {
             f.members = f.members.filter(function (id) { return id !== app.id; });
             if (f.id === target) f.members.push(app.id);
         });
+        pendingMove = {id: app.id, source: source, target: target};
         setPref('folders', list.filter(function (f) { return f.members.length; }));
-        updateApps();
-        if (source && appById[source]) return;
-        var focus = apps.map(function (a) { return a.id; }).indexOf(target || app.id);
+        if (settings.open) finishFolderMove();
+        else moveExit.restart();
+    }
+    function finishFolderMove() {
+        var change = pendingMove;
+        if (!change) return;
+        moveExit.stop();
+        arrivingMove = change;
+        // Retire the old delegate while it is still transparent.
+        updateApps(true);
+        pendingMove = null;
+        if (folderGrid.shown && change.source === folderGrid.folderId && appById[change.source]) return;
+        var focus = apps.map(function (a) { return a.id; }).indexOf(change.target || change.id);
         if (focus >= 0) openAt(focus);
     }
     function renameFolder(folder) {
@@ -1365,7 +1386,6 @@ Item {
     property var removalRequests: ({})
     property var fadingRemovals: ({})
     property var pendingInventory: null
-    readonly property int removalFadeMs: 220
 
     function deleteApp(app) {
         var info = installed && installed[app.id];
@@ -1404,12 +1424,12 @@ Item {
         }
     }
     Timer {
-        id: removalFinish; interval: home.removalFadeMs
+        id: removalFinish; interval: FocusMotion.tileExitMs
         onTriggered: {
             Object.keys(home.fadingRemovals).forEach(function (id) { delete home.removalRequests[id]; });
             home.installed = home.pendingInventory;
             home.pendingInventory = null;
-            home.updateApps();
+            if (home.pendingMove) home.finishFolderMove(); else home.updateApps(true);
             home.fadingRemovals = {};
         }
     }
@@ -1847,13 +1867,18 @@ Item {
                 readonly property int r: Math.floor(index / home.cols)
                 app: (home.rev, home.appById[aid] || ({}))
                 visible: !app.gap
-                readonly property bool removing: !!home.fadingRemovals[aid]
-                enabled: !removing
-                opacity: removing ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
+                departing: !!home.fadingRemovals[aid] || !!(home.pendingMove && !home.pendingMove.source && home.pendingMove.id === aid)
+                enabled: !departing
+                appearOnInsert: !!(home.arrivingMove && !home.arrivingMove.target && home.arrivingMove.id === aid)
                 folderContent: folderComponent
-                x: home.marginX + (index % home.cols) * (home.tileW + home.gap)
-                y: r === 0 ? home.dockTop + home.dockShift : home.gridTop + (r - 1) * home.rowPitch + home.gridShift
+                property real layoutColumn: index % home.cols
+                property real layoutRow: r
+                Behavior on layoutColumn { enabled: home.editing || layoutSettle.running; ReorderAnimation {} }
+                Behavior on layoutRow { enabled: home.editing || layoutSettle.running; ReorderAnimation {} }
+                readonly property real dockY: home.dockTop + home.dockShift
+                readonly property real gridY: home.gridTop + home.gridShift
+                x: home.marginX + layoutColumn * (home.tileW + home.gap)
+                y: layoutRow < 1 ? dockY + (gridY - dockY) * layoutRow : gridY + (layoutRow - 1) * home.rowPitch
                 inGrid: r > 0
                 focused: index === home.focusIndex
                 editing: home.editing
@@ -1863,7 +1888,6 @@ Item {
                 menuSelected: ownsMenu && appMenu.shown
                 holding: focused && ((!app.folder && home.pressTarget === 'held') || (ownsMenu && !appMenu.shown) || (!app.folder && pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
                 pressed: focused && home.pressTarget === 'tile'
-                Behavior on x { enabled: home.editing; NumberAnimation { duration: 320; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
                 MouseArea {
                     anchors.fill: parent
                     id: pointer
@@ -1936,6 +1960,10 @@ Item {
             homeTile: parent ? parent.hostTile : null
             homeLight: homeTile ? homeTile.focusLight : 0
             glassEdges: home.liquidGlass
+            reflowing: layoutSettle.running
+            fadingRemovals: home.fadingRemovals
+            leavingId: home.pendingMove && home.pendingMove.source === folderId ? home.pendingMove.id : ''
+            arrivingId: home.arrivingMove && home.arrivingMove.target === folderId ? home.arrivingMove.id : ''
             folder: homeTile ? homeTile.app : null
             iconScale: home.iconScale
             backgroundItem: homeScene

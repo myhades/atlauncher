@@ -17,6 +17,13 @@ Item {
     property bool holding: false
     property bool pressed: false
     property bool editing: false
+    property bool departing: false
+    property bool appearOnInsert: false
+    property real departure: departing ? 1 : 0
+    property real arrival: 1
+    opacity: arrival * (1 - departure)
+    Behavior on departure { NumberAnimation { duration: FocusMotion.tileExitMs; easing.type: Easing.OutQuad } }
+    NumberAnimation { id: appear; target: tile; property: "arrival"; from: 0; to: 1; duration: 210; easing.type: Easing.OutQuad }
     property Component folderContent
     readonly property Item folderView: folderLoader.item
     // Size of an app's own icon on its tile, in tile heights (Settings > Appearance > Icon Size).
@@ -30,6 +37,7 @@ Item {
 
     // Focus: scale + lift (around the centre).
     transform: [
+        Scale { origin.x: tile.width / 2; origin.y: tile.height / 2; xScale: 1 + 0.09 * tile.departure; yScale: xScale },
         Translate {
             x: tile.wiggling ? -0.81 * Math.cos(tile.phase) + 0.40 * Math.cos(2 * tile.phase) : 0
             y: tile.wiggling ? -0.39 * Math.sin(tile.phase) - 0.43 * Math.cos(tile.phase) - 0.80 * Math.cos(2 * tile.phase) : 0
@@ -49,7 +57,10 @@ Item {
         }
     }
     property bool poseReady: false
-    Component.onCompleted: { scale = poseScale(); poseReady = true; }
+    Component.onCompleted: {
+        scale = poseScale(); poseReady = true;
+        if (appearOnInsert) { arrival = 0; appear.start(); }
+    }
     onPoseChanged: {
         if (!poseReady) return;
         if (pose === "held") heldLight = scaleLight;

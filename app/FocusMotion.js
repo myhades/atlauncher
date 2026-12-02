@@ -1,5 +1,7 @@
 .pragma library
 
+var tileExitMs = 150;
+
 // Poster lighting and geometry share one response, with a slower release.
 function posterProgress(gaining, elapsed) {
     var duration = gaining ? 120 : 450;

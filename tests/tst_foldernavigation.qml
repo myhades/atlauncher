@@ -33,6 +33,7 @@ Item {
             tryCompare(grid, 'canNavigate', true);
         }
         function cleanup() {
+            grid.reflowing = false; grid.arrivingId = ''; grid.fadingRemovals = {};
             grid.shown = false;
             tryCompare(grid, 'blocking', false);
         }
@@ -73,6 +74,24 @@ Item {
             compare(grid.selected, 0);
             grid.folder = group(0);
             tryCompare(grid, 'blocking', false);
+        }
+        function test_memberRemovalAndArrival() {
+            enter(5);
+            var kept = grid.tileAt(3), leaving = grid.tileAt(2);
+            grid.fadingRemovals = {app2:true};
+            tryVerify(function () { return leaving.opacity < 0.1; });
+            grid.fadingRemovals = {};
+            tryCompare(leaving, 'opacity', 1);
+            var items = grid.members.slice();
+            items.splice(2, 1);
+            items.push({id:'new', name:'New'});
+            grid.reflowing = true; grid.arrivingId = 'new';
+            grid.folder = {id:grid.folder.id, name:grid.folder.name, members:items};
+            compare(grid.tileAt(2), kept);
+            verify(grid.tileAt(4).arrival < 1);
+            tryVerify(function () { return kept.parent.column > 0 && kept.parent.column < 2; });
+            tryCompare(kept.parent, 'column', 2);
+            tryCompare(grid.tileAt(4), 'arrival', 1);
         }
         function test_reorderAcrossPages() {
             enter(10);
