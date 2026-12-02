@@ -65,7 +65,7 @@ Item {
     property int card: 0
     property int pill: 0
     property bool visualEdit: false
-    // The artwork belongs to the grabbed app for the entire move, including across the Dock boundary.
+    // Freeze the displayed page until a grabbed tile takes a Dock slot.
     property var dragScene: null
     readonly property bool editing: !!dragScene
     property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
@@ -680,7 +680,7 @@ Item {
         }
         var ids = apps.map(function (a) { return a.id; });
         Cat.syncAppModel(appModel, ids);
-        if (editing && ids.indexOf(dragScene.appId) < 0) dragScene = null;
+        if (editing && ids.indexOf(focusId) < 0) dragScene = null;
         var last = Math.max(0, apps.length - 1);
         selected = ids.indexOf(focusId) >= 0 ? ids.indexOf(focusId) : Math.min(selected, last);
         shelfApp = ids.indexOf(shelfId) >= 0 ? ids.indexOf(shelfId) : Math.min(shelfApp, last);
@@ -741,34 +741,43 @@ Item {
     }
     function placeEditApp(index) {
         if (!Cat.movable(apps[index])) return;
-        var list = apps.slice();
-        list.splice(index, 0, list.splice(selected, 1)[0]);
-        apps = list;
-        appModel.move(selected, index, 1);
-        selected = index;
-        shelfApp = index;
-        if (revealTimer.running) revealTimer.index = index;
-        setMode(row(index) > 0 ? 'grid' : 'home');
+        moveGrabbedApp(index);
         finishEditing();
+    }
+    function moveGrabbedApp(index) {
+        var from = selected, entersDock = row(from) > 0 && row(index) === 0;
+        var shelfId = apps[shelfApp].id;
+        var list = apps.slice();
+        list.splice(index, 0, list.splice(from, 1)[0]);
+        apps = list;
+        appModel.move(from, index, 1);
+        selected = index;
+        shelfApp = list.map(function (entry) { return entry.id; }).indexOf(shelfId);
+        setMode(row(index) > 0 ? 'grid' : 'home');
+        if (entersDock && dragScene.appId !== apps[index].id) {
+            shelfDirection = 0;
+            shelfApp = index;
+            page = 0; card = 0;
+            armReveal();
+            dragScene = sceneFor(index, true);
+        }
+        if (revealTimer.running) revealTimer.index = shelfApp;
+        render();
     }
     function startEditing() {
         var app = apps[selected];
         if (!Cat.movable(app)) return;
         returningToDock = false;
-        var current = shownScene && shownScene.appId === app.id ? shownScene : null;
         shelfTimer.stop();
-        if (shelfApp !== selected) {
-            shelfApp = selected;
-            page = 0; card = 0;
-            armReveal();
-        }
-        dragScene = current || sceneFor(selected, true);
+        backdrop.discardPending();
+        dragScene = shownScene || sceneFor(shelfApp, true);
         render(true);
     }
     function finishEditing() {
         dragScene = null;
         saveOrder();
-        render();
+        if (row(selected) === 0 && shelfApp !== selected) commitShelf();
+        else render();
     }
     function editKey(key, back) {
         if (back) { finishEditing(); return true; }
@@ -780,15 +789,7 @@ Item {
         else return false;
         if (to >= 0 && !Cat.movable(apps[to])) to = -1;
         if (to < 0) return true;
-        var list = apps.slice();
-        list.splice(to, 0, list.splice(selected, 1)[0]);
-        apps = list;
-        appModel.move(selected, to, 1);
-        selected = to;
-        shelfApp = to;
-        if (revealTimer.running) revealTimer.index = to;
-        setMode(row(selected) > 0 ? 'grid' : 'home');
-        render();
+        moveGrabbedApp(to);
         saveOrder();
         return true;
     }

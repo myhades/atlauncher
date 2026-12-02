@@ -4,16 +4,19 @@ function fn(n){let a=s.indexOf('function '+n+'('),b=s.indexOf('{',a),d=1,i=b+1;f
 const Qt={Key_Left:1,Key_Right:2,Key_Up:3,Key_Down:4,Key_Return:5,Key_Back:6};
 const c={Qt,Ui:{text:s=>s,appName:a=>a.name},confirmDialog:{blocking:false},touchEditTimer(){},restoringMenuFocus:false,folderGrid:{blocking:false},shelfApp:0,shelfTimer:{stop(){}},revealTimer:{running:true,index:0},armReveal(){},apps:[{id:'a'},{id:'b'},{id:'c'},{id:'hdmi',fixed:true}],selected:0,cols:6,editing:false,visualEdit:false,settings:{open:true},appMenu:{shown:false},Cat:{movable:a=>a&&!a.fixed},closeSettings(){c.settings.open=false},pressTimer:{stop(){}},holdTimer:{stop(){}},setMode(m){c.mode=m},render(){},tileAt:()=>null,bumpTile(){},appModel:{move(){}},saveOrder(){c.saved=c.apps.map(a=>a.id).join(',')},row:i=>Math.floor(i/6),move(dx,dy){c.selected=Math.max(0,Math.min(c.apps.length-1,c.selected+dx+dy*6))},isBack:k=>k===6,isOk:k=>k===5,okSuppress:false,okGap:{running:false,stop(){}},lastMove:0};
 c.shownScene=null;
+c.renameAfterMenu='';
+c.backdrop={discardPending() {}};
+c.commitShelf=()=>{c.shelfApp=c.selected;};
 c.dragScene=null;
 c.sceneFor=index=>({appId:c.apps[index].id, key:c.apps[index].id});
 Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
-vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
+vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetched=id};
 const upd=c.pageFor('apps').rows[1];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
 c.settings.open=true;
 c.pageFor('apps').rows[0].act();assert(c.visualEdit&&!c.settings.open&&!c.editing);
 function key(k){c.okSuppress=false;c.keyDown(k,false)}
-key(2);assert.equal(c.selected,1);key(5);assert(c.editing);key(1);assert.equal(c.apps[0].id,'b');assert.equal(c.apps[c.shelfApp].id,'b');assert.equal(c.revealTimer.index,0);key(5);assert(!c.editing&&c.visualEdit);
+key(2);assert.equal(c.selected,1);key(5);assert(c.editing);key(1);assert.equal(c.apps[0].id,'b');assert.equal(c.apps[c.shelfApp].id,'a');assert.equal(c.revealTimer.index,c.shelfApp);key(5);assert(!c.editing&&c.visualEdit);
 key(2);key(2);key(5);assert(c.editing);key(1);key(5);assert.equal(c.saved,'b,c,a,hdmi');assert(c.visualEdit);
 key(6);assert(!c.visualEdit&&!c.editing);
 c.startVisualEdit();key(5);key(6);assert(!c.visualEdit&&!c.editing);
@@ -22,15 +25,17 @@ assert(!s.includes('editButtonFocused'));assert(!s.includes('toggleVisualEdit'))
 Object.assign(c, {
     apps: [{id:'movie'}, {id:'player'}], cols:1, selected:1, shelfApp:0, mode:'grid',
     shownScene:{appId:'movie', key:'movie|poster-2'}, rev:0, returningToDock:false, styleOf:()=>'none',
-    scheduleCarousel(){}, backdrop:{show(scene){ c.shownScene=scene; }}
+    row:i=>Math.floor(i/c.cols), scheduleCarousel(){}, backdrop:{discardPending(){}, show(scene){ c.shownScene=scene; }}
 });
 Object.defineProperty(c,'grid',{get(){return this.mode==='grid';}});
 vm.runInContext(fn('render'),c);
 c.startEditing();
-assert.equal(c.shownScene.appId,'player');
-const grabbed=c.shownScene;
+assert.equal(c.shownScene.key,'movie|poster-2');
+c.render(true);
+assert.equal(c.shownScene.key,'movie|poster-2');
 c.editKey(Qt.Key_Up,false);
-assert.strictEqual(c.shownScene,grabbed);
+assert(c.editing);
+assert.equal(c.shownScene.appId,'player');
 c.finishEditing();
 assert(!c.grid);
 c.shownScene={appId:'player',key:'player|poster-3',style:'carousel'};
@@ -39,5 +44,5 @@ c.sceneFor=()=>({appId:'movie',key:'unexpected replacement'});
 c.render(true);
 assert.equal(c.shownScene.key,'player|poster-3');
 assert.equal(c.style,'carousel');
-console.log('PASS: grabbed app owns its backdrop in both rows and retains the current poster');
+console.log('PASS: pickup retains the visible poster and crossing into the Dock adopts the grabbed app');
 console.log('PASS: Settings entry, app selection, two consecutive moves, saving, Back while selecting/moving, removed permanent button');
