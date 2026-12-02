@@ -4,12 +4,13 @@ import "."
 Item {
     id: editor
     property Item backgroundItem
-    property alias value: field.text
+    property string originalName
+    readonly property string value: field.text.trim() || originalName
     signal finished(bool save)
 
     function begin(label, limit) {
-        field.maximumLength = limit; field.text = label;
-        field.forceActiveFocus(); field.selectAll();
+        originalName = label; field.maximumLength = limit; field.clear();
+        field.forceActiveFocus();
         showKeyboard.restart();
     }
     Timer { id: showKeyboard; interval: 0; onTriggered: if (field.activeFocus) Qt.inputMethod.show() }
@@ -18,24 +19,23 @@ Item {
 
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.23; spacing: 24
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Ui.text('Rename Folder'); color: '#dae1eb'
-            font.family: Style.face(text); font.pixelSize: 29; font.weight: Font.Medium
-        }
+        y: parent.height * 0.30; spacing: 34
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 780; height: 90; radius: 21
-            color: field.activeFocus ? '#df344257' : '#bf252e3c'
-            border.width: field.activeFocus ? 3 : 1
-            border.color: field.activeFocus ? '#c9d9e9' : '#536376'
+            width: 690; height: 78; radius: height / 2
+            color: field.activeFocus ? '#c82c3544' : '#a8222b39'
+            Text {
+                anchors.fill: field
+                visible: !field.text.length && !field.preeditText.length
+                text: editor.originalName; color: '#b7c0cb'
+                font: field.font; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+            }
             TextInput {
                 id: field
                 anchors.fill: parent; anchors.leftMargin: 30; anchors.rightMargin: 30
-                verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignHCenter
+                verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignLeft
                 color: '#f5f7fb'; selectionColor: '#6984a3'; selectedTextColor: 'white'
-                font.family: Style.face(text); font.pixelSize: 41; clip: true
+                font.family: Style.face(text || editor.originalName); font.pixelSize: 40; clip: true
                 selectByMouse: true; activeFocusOnPress: true
                 onAccepted: if (!inputMethodComposing) editor.finished(true)
                 Keys.onPressed: {
@@ -51,7 +51,7 @@ Item {
         Rectangle {
             id: done
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(148, caption.implicitWidth + 58); height: 60; radius: 30
+            width: Math.max(148, caption.implicitWidth + 58); height: 60; radius: 22
             color: activeFocus ? '#e1eaf2' : '#b3313d4b'
             Text {
                 id: caption; anchors.centerIn: parent; text: Ui.text('Done')

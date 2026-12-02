@@ -7,6 +7,7 @@ Rectangle {
     visible: false
     property var backKeys: []
     property bool systemEntry: false
+    property bool departing: false
     property Item backgroundItem
     property string heading
     property var commit
@@ -23,20 +24,38 @@ Rectangle {
     signal closed()
 
     function edit(title, label, limit, callback, nativeKeyboard) {
-        systemEntry = !!nativeKeyboard;
+        renameFade.stop(); departing = false; systemEntry = !!nativeKeyboard;
         heading = title; commit = callback; field.maximumLength = limit; field.text = label;
         row = 0; column = 0; uppercase = false; composing = false; visible = true;
-        if (systemEntry) folderEditor.item.begin(label, limit);
+        if (systemEntry) {
+            folderEditor.opacity = 0;
+            folderEditor.item.begin(label, limit);
+            renameFade.travel(0, 1, openFade, 0, 0);
+        }
         else { dialog.forceActiveFocus(); field.selectAll(); }
     }
     function finish(save) {
-        if (!visible) return;
+        if (!visible || departing) return;
+        departing = true;
         var callback = commit;
         if (systemEntry && save) Qt.inputMethod.commit();
         var value = systemEntry ? folderEditor.item.value : field.text;
-        commit = null; composing = false; Qt.inputMethod.hide(); visible = false;
+        commit = null; composing = false; Qt.inputMethod.hide();
         if (save && callback) callback(value.trim());
-        closed();
+        if (systemEntry) {
+            forceActiveFocus();
+            renameFade.travel(folderEditor.opacity, 0, closeFade, 0, 0);
+        } else completeClose();
+    }
+    function completeClose() {
+        visible = false; departing = false; closed();
+    }
+    readonly property var openFade: [[0,0],[30,.10],[94,.5],[257,.90],[335,1]]
+    readonly property var closeFade: [[0,0],[45,.10],[145,.5],[367,.90],[460,1]]
+    FolderTransition {
+        id: renameFade
+        onValueChanged: folderEditor.opacity = value
+        onFinished: if (dialog.departing) dialog.completeClose()
     }
     function insertText(value) {
         var position = field.selectionStart;
@@ -77,6 +96,7 @@ Rectangle {
         column = Math.round(fraction * (rows[row].length - 1));
     }
     Keys.onPressed: {
+        if (departing) { event.accepted = true; return; }
         var k = event.key;
         if (k === Qt.Key_Escape || k === Qt.Key_Back || backKeys.indexOf(k) >= 0) finish(false);
         else if (systemEntry || composing) { event.accepted = false; return; }
@@ -93,6 +113,8 @@ Rectangle {
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: dialog.finish(false) }
     Loader {
         id: folderEditor
+        layer.enabled: renameFade.running
+        enabled: !dialog.departing
         anchors.fill: parent; active: dialog.visible && dialog.systemEntry
         sourceComponent: FolderNameInput {
             backgroundItem: dialog.backgroundItem
