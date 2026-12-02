@@ -19,13 +19,6 @@ PosterViewport {
     opacity: paging && present ? 1 : presence
     enabled: present && pictureLayer.entering
 
-    TitleMark {
-        // Reserve the previous-page control even while it is idle, so the title stays with the picture.
-        readonly property bool needsClearance: page.scene && page.scene.pageIndex > 0 && y + height - inkHeight < 590
-        x: 90 + (needsClearance ? 105 : 0)
-        y: 500; width: 680; height: 220
-        maxW: width; maxH: height; scene: page.scene
-    }
     Item {
         id: summary
         x: 90 + page.detailShift; y: 816; width: 1740; height: 180

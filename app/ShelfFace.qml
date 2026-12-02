@@ -9,9 +9,9 @@ PosterViewport {
     property var scene: null
     property bool active: false
     readonly property bool wall: !!scene && scene.style === 'row'
-    readonly property bool heading: !!scene && scene.style === 'carousel' && homeView.mode !== 'shelf'
+    readonly property bool heading: !!scene && scene.style === 'carousel'
     y: wall ? homeView.dockShift : 0
-    height: 760
+    height: heading ? 1080 : 760
     property bool groupWithPicture: false
     z: groupWithPicture ? 2 : active ? 1 : 0
     readonly property bool hasContent: wall || heading || !!(scene && scene.mark)
@@ -105,8 +105,12 @@ PosterViewport {
             }
         }
         TitleMark {
-            x: 90; y: 70; width: 620; height: 220; maxW: 620; maxH: 220
-            visible: !!face.scene && face.scene.style === 'carousel'
+            // Keep the same title on the artwork as the Dock moves out and the pager appears.
+            readonly property bool needsClearance: !!scene && scene.pageIndex > 0 && y + height - inkHeight < 590
+            x: 90 + (needsClearance ? 105 : 0)
+            y: 500; width: 680; height: 220
+            maxW: width; maxH: height
+            visible: face.heading
             scene: visible ? face.scene : null
         }
     }
