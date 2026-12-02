@@ -20,6 +20,7 @@ Item {
     readonly property real listWidth: 780
     readonly property real listOpacity: arrival ? Math.pow(host.progress, 0.75) : Math.pow(1 - host.progress, 3)
     readonly property var selection: page.rows[rowIndex] || ({})
+    readonly property int rowHeight: page.twoLineRows ? 120 : 66
     visible: pageId !== ''
     // Keep the child page in front until it finishes returning to its parent.
     z: arrival === (host.direction > 0) ? 1 : 0
@@ -41,7 +42,7 @@ Item {
         for (var i = 0; i < page.rows.length; ++i) {
             if (page.rows[i].group) y += 58;
             offsets.push(y);
-            y += (page.rows[i].detail ? 120 : 66) + 14;
+            y += rowHeight + 14;
         }
         return offsets;
     }
@@ -100,7 +101,7 @@ Item {
                 id: track
                 width: parent.width
                 readonly property int lastIndex: panel.page.rows.length - 1
-                readonly property real contentHeight: lastIndex < 0 ? 0 : panel.rowOffsets[lastIndex] + (panel.page.rows[lastIndex].detail ? 120 : 66)
+                readonly property real contentHeight: lastIndex < 0 ? 0 : panel.rowOffsets[lastIndex] + panel.rowHeight
                 y: 16 - Math.max(0, Math.min((panel.rowOffsets[panel.rowIndex] || 0) - 580, contentHeight + 34 - parent.height))
                 Behavior on y {
                     enabled: panel.interactive && !panel.populating
@@ -111,7 +112,7 @@ Item {
                     delegate: Item {
                         id: row
                         x: 14; y: panel.rowOffsets[index] || 0
-                        width: track.width - 28; height: info.detail ? 120 : 66
+                        width: track.width - 28; height: panel.rowHeight
                         readonly property var info: panel.page.rows[index] || ({})
                         readonly property bool highlighted: index === panel.rowIndex && (!panel.current || panel.interactive)
                         readonly property bool pressed: highlighted && (panel.current ?
@@ -144,13 +145,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     width: parent.width; text: row.info.label || ''; elide: Text.ElideRight
-                                    font.family: Style.face(text); font.weight: row.info.detail ? Font.DemiBold : Font.Medium; font.pixelSize: 38
+                                    font.family: Style.face(text); font.weight: panel.page.twoLineRows ? Font.DemiBold : Font.Medium; font.pixelSize: 38
                                     color: row.highlighted ? '#08090b' : '#f7f8fa'
                                 }
                                 Text {
                                     width: parent.width; text: row.info.detail || ''; visible: !!text; elide: Text.ElideRight
                                     font.family: Style.face(text); font.pixelSize: 30; font.weight: Font.Medium
-                                    color: row.highlighted ? '#676a70' : '#afb1b7'
+                                    color: row.highlighted ? '#999999' : '#717171'
                                 }
                             }
                             Text {

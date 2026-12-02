@@ -935,10 +935,10 @@ Item {
             { label: Ui.text('General'), page: 'preferences' },
             { label: Ui.text('Profiles and Accounts'), page: 'accounts' },
             { label: Ui.text('Video and Audio'), page: 'av' },
-            { label: Ui.text('Apps'), page: 'apps', glyph: 'apps', note: Ui.text('Show or hide apps on the Home Screen, and rearrange them.') },
-            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') }
+            { label: Ui.text('Apps'), page: 'apps', glyph: 'apps' },
+            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf' }
         ].concat(onTv ? [
-            { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources', note: Ui.text('Rename inputs and choose when they appear on the Home Screen.') },
+            { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources' },
             { label: Ui.text('System'), page: 'system', glyph: 'system' }
         ] : []) };
         if (id === 'accounts') return { title: Ui.text('Profiles and Accounts'), rows: [
@@ -953,16 +953,18 @@ Item {
         ] };
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },
-            { label: Ui.text('Appearance'), page: 'look', note: Ui.text('How the Dock and app icons look.') },
-            { group: Ui.text('Language and Region'), label: Ui.text('Interface Language'), value: Ui.localizedLanguageName(Ui.language),
-              illustration: 'globe', choices: Ui.choices, current: Ui.language, pinCurrent: true,
+            { label: Ui.text('Appearance'), page: 'look', note: Ui.text('Change the appearance of backgrounds and menus.') },
+            { group: Ui.text('Language & Region'), label: Ui.text('Interface Language'), value: Ui.localizedLanguageName(Ui.language),
+              illustration: 'globe', choices: Messages.languageChoices(Ui.language),
+              current: !prefs.uiLanguage || prefs.uiLanguage === 'auto' ? 'auto' : Ui.language,
               format: function (tag) { return Ui.languageName(tag); },
-              formatDetail: function (tag) { return Ui.localizedLanguageName(tag === 'auto' ? Messages.resolve('auto', tvLanguage) : tag); },
+              formatDetail: function (tag) {
+                  var translation = Ui.localizedLanguageName(tag === 'auto' ? Messages.resolve('auto', tvLanguage) : tag);
+                  return tag === Ui.language || translation === Ui.languageName(tag) ? '' : translation;
+              },
               choose: function (tag) { setPref('uiLanguage', tag); } },
             { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
-              choices: ['auto', '24', '12'], current: Locale.clockMode(prefs),
-              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', onOff(tvTimeFormat !== 'HH12')) : onOff(v === '24'); },
-              choose: function (v) { setPref('clockMode', v); clock.update(); } },
+              act: function () { setPref('clockMode', Locale.use12Hour(prefs, tvTimeFormat) ? '24' : '12'); clock.update(); refreshSettings(); } },
             { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
               note: prefs.settingsDestination === 'Launcher Settings' ? Ui.text('Open launcher settings with a single press.') :
                     Ui.text('Hold the Settings tile and choose Launcher Settings to return here.'),
@@ -1128,10 +1130,7 @@ Item {
         property var stack: []
     }
     function choicePage(owner) {
-        var values = owner.choices.slice();
-        var currentIndex = values.indexOf(owner.current);
-        if (owner.pinCurrent && currentIndex > 0) values.unshift(values.splice(currentIndex, 1)[0]);
-        return { title: owner.label, illustration: owner.illustration, rows: values.map(function (v) {
+        return { title: owner.label, illustration: owner.illustration, twoLineRows: !!owner.formatDetail, rows: owner.choices.map(function (v) {
             return { label: owner.format ? owner.format(v) : Ui.text(String(v)),
                      detail: owner.formatDetail ? owner.formatDetail(v) : '', checked: v === owner.current,
                      pick: function () { owner.choose(v); } };
@@ -1187,7 +1186,7 @@ Item {
             else if (info.choices) {
                 settings.stack = settings.stack.concat([{ page: 'choice:' + level.page + ':' + level.index,
                     parentPage: level.page, parentIndex: level.index,
-                    index: info.pinCurrent ? 0 : Math.max(0, info.choices.indexOf(info.current)) }]);
+                    index: Math.max(0, info.choices.indexOf(info.current)) }]);
                 refreshSettings(1);
             }
             else if (info.pick) {

@@ -6,7 +6,6 @@ import "Catalog.js" as Catalog
 QtObject {
     property string language: "en"
     property string region: ""
-    readonly property var choices: ["en", "de", "zh-Hans", "zh-Hant", "auto"]
 
     function text(source, first, second) { return Messages.format(language, source, first, second, region); }
     function genres(names, ids) { return Messages.genres(language, names, ids); }

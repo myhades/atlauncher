@@ -189,9 +189,9 @@ Automatic follows the TV service country and menu language; manual overrides are
 also available. TV values are refreshed every minute. Locale changes invalidate
 incompatible cached suggestions and discard requests from the previous locale.
 
-Under **Settings → General → Language and Region**, open **Interface Language**
-to choose the launcher language. **24-Hour Time** controls the launcher clock.
-Choose On, Off, or Automatic to follow the TV. Existing clock preferences carry over.
+Under **Settings → General → Language & Region**, open **Interface Language**.
+The list starts with **Follow TV language**, followed by the language currently in use.
+Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
 The avatar visibility setting is under **General → Appearance**.
 
 Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.

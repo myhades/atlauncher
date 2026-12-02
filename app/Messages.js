@@ -27,8 +27,8 @@ var entries = {
     "Navigation Clicks": ["Navigationsklicks", "导航点按", "導覽點按"],
     "Audio": ["Audio", "音频", "音訊"],
     "Sound Effects and Music": ["Toneffekte und Musik", "声音效果和音乐", "音效與音樂"],
-    "Language and Region": ["Sprache und Region", "语言与地区", "語言與地區"],
-    "24-Hour Time": ["24-Stunden-Format", "24 小时制时钟", "24 小時制時鐘"],
+    "Language & Region": ["Sprache & Region", "语言与地区", "語言與地區"],
+    "24-Hour Time": ["24-Stunden-Format", "24小时制", "24小時制"],
     "English": ["Englisch", "英语", "英文"],
     "German": ["Deutsch", "德语", "德文"],
     "Simplified Chinese": ["Chinesisch (vereinfacht)", "简体中文", "簡體中文"],
@@ -130,11 +130,8 @@ var entries = {
     "Downloading its Apple TV icon again…": ["Das Apple-TV-Symbol wird erneut geladen …", "正在重新下载 Apple TV 图标…", "正在重新下載 Apple TV 圖示…"],
     "%1 is running. Press OK to quit it.": ["%1 läuft. Mit OK beenden.", "%1 正在运行。按确定退出。", "%1 正在執行。按確認退出。"],
     "Delete %1 and its data from this TV.": ["%1 und die zugehörigen Daten von diesem Fernseher entfernen.", "从电视上删除 %1 及其数据。", "從電視上刪除 %1 及其資料。"],
-    "Show or hide apps on the Home Screen, and rearrange them.": ["Apps auf dem Home-Bildschirm einblenden, ausblenden und anordnen.", "显示、隐藏或重新排列主屏幕上的应用。", "顯示、隱藏或重新排列主畫面上的應用。"],
-    "What appears above the Dock.": ["Inhalte oberhalb des Docks auswählen.", "选择程序坞上方展示的内容。", "選擇Dock上方展示的內容。"],
-    "How the Dock and app icons look.": ["Aussehen des Docks und der App-Symbole anpassen.", "调整程序坞和应用图标的外观。", "調整Dock和應用圖示的外觀。"],
+    "Change the appearance of backgrounds and menus.": ["Ändere das Erscheinungsbild für Hintergründe und Menüs.", "更改背景和菜单的外观。", "更改背景及選單的外觀。"],
     "Choose the Settings shortcut and edit your profile initial.": ["Ziel der Einstellungs-Kachel wählen und Profilinitiale ändern.", "选择设置图标的打开目标，编辑头像首字。", "選擇設定圖示的開啟目標，編輯頭像首字。"],
-    "Rename inputs and choose when they appear on the Home Screen.": ["Eingänge umbenennen und ihre Sichtbarkeit auf dem Home-Bildschirm festlegen.", "重命名输入源，选择何时在主屏幕上显示。", "重新命名輸入源，選擇何時在主畫面上顯示。"],
     "Open TV settings or LG Home, and view launcher information.": ["TV-Einstellungen oder LG Home öffnen und Launcher-Informationen anzeigen.", "打开电视设置、LG 主页或查看启动器信息。", "開啟電視設定、LG 主頁或檢視啟動器資訊。"],
     "A Home Screen for this Mac.": ["Ein Home-Bildschirm für diesen Mac.", "适用于此 Mac 的主屏幕。", "適用於此 Mac 的主畫面。"],
     "Open launcher settings with a single press.": ["Einmal drücken, um die Launcher-Einstellungen zu öffnen.", "按一下即可打开启动器设置。", "按一下即可開啟啟動器設定。"],
@@ -204,6 +201,10 @@ function genres(language, names, ids) {
     return result.join(' / ');
 }
 
+function languageChoices(current) {
+    return ['auto', current].concat(['en'].concat(languages).filter(function (tag) { return tag !== current; }));
+}
+
 function resolve(preference, tvLanguage) {
     var tag = String(preference && preference !== 'auto' ? preference : tvLanguage || '').replace(/_/g, '-').toLowerCase();
     if (/^de(?:-|$)/.test(tag)) return 'de';
@@ -219,7 +220,10 @@ function chineseRegion(tvLanguage, country) {
     var match = /^zh(?:[-_](?:hans|hant))?[-_](hk|mo|tw)(?:[-_]|$)/i.exec(tvLanguage || '');
     return match ? match[1].toUpperCase() : country;
 }
-var taiwan = { 'Deleting this app will also delete its data.': '刪除此App也會刪除其資料。' };
+var taiwan = {
+    'Deleting this app will also delete its data.': '刪除此App也會刪除其資料。',
+    'Change the appearance of backgrounds and menus.': '更改背景和選單外觀。'
+};
 
 function format(language, source, first, second, region) {
     var row = Object.prototype.hasOwnProperty.call(entries, source) && entries[source];

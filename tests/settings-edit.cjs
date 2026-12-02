@@ -14,13 +14,20 @@ Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetched=id};
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
-c.Ui.choices=['en','de','zh-Hans','zh-Hant','auto'];c.Ui.language='de';
-c.Ui.languageName=tag=>tag==='de'?'Deutsch':tag;
-c.Ui.localizedLanguageName=c.Ui.languageName;
-c.tvTimeFormat='HH24';c.Locale={clockMode:()=>'auto',use12Hour:()=>false};c.onOff=v=>v?'On':'Off';
+function qmlLibrary(file) {
+    const context=vm.createContext({});
+    vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../app',file),'utf8').replace('.pragma library',''),context);
+    return context;
+}
+c.Messages=qmlLibrary('Messages.js');c.Locale=qmlLibrary('Locale.js');
+c.Ui.language='de';c.prefs.uiLanguage='de';c.tvLanguage='en';
+c.Ui.languageName=tag=>({de:'Deutsch',en:'English',auto:'Sprache des Fernsehers'})[tag]||tag;
+c.Ui.localizedLanguageName=tag=>c.Messages.format(c.Ui.language,({de:'German',en:'English'})[tag]||tag);
+c.tvTimeFormat='HH24';c.clock={update(){}};c.onOff=v=>v?'On':'Off';
 vm.runInContext(fn('choicePage'),c);
 const pages=id=>c.pageFor(id).rows.map(r=>r.page);
 assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps','shelf','sources','system']);
+assert(c.pageFor('top').rows.every(r=>!r.note));
 assert.deepEqual(Array.from(c.pageFor('accounts').rows,r=>[r.group,r.label,!!(r.page||r.act||r.choices||r.input)]),
     [['Default','Add Default Profile',false],['Other','Add New Profile',false]]);
 const clicks=()=>c.pageFor('av').rows[0];
@@ -36,11 +43,23 @@ clicks().act();assert.equal(c.prefs.navigationClicks,true);assert.equal(clicks()
 assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look']);
 const general=c.pageFor('preferences').rows;
 assert(!general.some(r=>r.label==='Profile Initial'));
-assert.equal(general[2].group,'Language and Region');assert.equal(general[3].label,'24-Hour Time');
-c.Messages={resolve:()=> 'en'};c.tvLanguage='en';const options=c.choicePage(general[2]).rows;
-assert.equal(options[0].label,'Deutsch');assert.equal(options[0].checked,true);
+assert.equal(general[1].note,'Change the appearance of backgrounds and menus.');
+assert.equal(general[2].group,'Language & Region');assert.equal(general[3].label,'24-Hour Time');
+const clockRow=()=>c.pageFor('preferences').rows[3];
+assert(!clockRow().choices);assert.equal(clockRow().value,'On');
+clockRow().act();assert.equal(c.prefs.clockMode,'12');assert.equal(clockRow().value,'Off');
+clockRow().act();assert.equal(c.prefs.clockMode,'24');assert.equal(clockRow().value,'On');
+const picker=c.choicePage(general[2]), options=picker.rows;
+assert(picker.twoLineRows);
+assert.deepEqual(Array.from(options.slice(0,3),r=>[r.label,r.detail,r.checked]),[
+    ['Sprache des Fernsehers','Englisch',false],['Deutsch','',true],['English','Englisch',false]
+]);
 assert.equal(options.filter(r=>r.checked).length,1);
-options.find(r=>r.label==='en').pick();assert.equal(c.prefs.uiLanguage,'en');
+options[2].pick();assert.equal(c.prefs.uiLanguage,'en');
+options[0].pick();assert.equal(c.prefs.uiLanguage,'auto');
+c.Ui.language='en';
+const following=c.choicePage(c.pageFor('preferences').rows[2]).rows;
+assert(following[0].checked);assert.equal(following[1].label,'English');assert(!following[1].checked);
 c.sources=[{id:'hdmi',label:'HDMI 1'}];c.sourcePref=()=>({name:'Console'});
 c.changeSource=(id,key,value)=>{c.sourceChange=[id,key,value];};
 const rename=c.pageFor('source:hdmi').rows[0];
