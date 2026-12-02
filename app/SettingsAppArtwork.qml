@@ -1,0 +1,62 @@
+import QtQuick 2.9
+
+Item {
+    id: art
+    property var requested: null
+    function key(app) { return app ? JSON.stringify([app.id, app.tile, app.icon, app.color, app.name]) : ''; }
+    readonly property string requestedKey: key(requested)
+    property string settledKey: ''
+    property bool firstShown: true
+    readonly property var shown: firstShown ? first : second
+    readonly property var incoming: firstShown ? second : first
+    property real mix: 0
+    property real presence: 0
+    Behavior on presence { NumberAnimation { duration: 280; easing.type: Easing.InOutSine } }
+
+    onRequestedKeyChanged: {
+        dwell.stop();
+        settledKey = '';
+        if (requestedKey) dwell.restart();
+        else presence = 0;
+    }
+    Timer {
+        id: dwell
+        interval: 120
+        onTriggered: { art.settledKey = art.requestedKey; art.updateArtwork(); }
+    }
+    function updateArtwork() {
+        if (!settledKey || settledKey !== requestedKey || fade.running) return;
+        if (key(shown.app) === settledKey) { presence = 1; return; }
+        if (key(incoming.app) !== settledKey) {
+            incoming.app = requested;
+            Qt.callLater(updateArtwork);
+            return;
+        }
+        if (!incoming.ready) return;
+        if (!shown.app || opacity === 0) finishSwap();
+        else fade.start();
+        presence = 1;
+    }
+    function finishSwap() {
+        firstShown = !firstShown;
+        mix = 0;
+        incoming.app = null;
+    }
+    NumberAnimation {
+        id: fade
+        target: art; property: 'mix'; from: 0; to: 1
+        duration: 280; easing.type: Easing.InOutSine
+        onStopped: { art.finishSwap(); art.updateArtwork(); }
+    }
+    // Keep the outgoing image opaque underneath the incoming one for a continuous blend.
+    SettingsArtSlot {
+        id: first; anchors.fill: parent
+        z: art.firstShown ? 0 : 1; opacity: art.firstShown ? 1 : art.mix
+        onReadyChanged: if (ready) Qt.callLater(art.updateArtwork)
+    }
+    SettingsArtSlot {
+        id: second; anchors.fill: parent
+        z: art.firstShown ? 1 : 0; opacity: art.firstShown ? art.mix : 1
+        onReadyChanged: if (ready) Qt.callLater(art.updateArtwork)
+    }
+}

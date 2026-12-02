@@ -20,6 +20,9 @@ function qmlLibrary(file, imports={}) {
     return context;
 }
 c.Messages=qmlLibrary('Messages.js');c.Regions=qmlLibrary('Regions.js');
+c.AppNameOrder=qmlLibrary('AppNameOrder.js',{Pinyin:qmlLibrary('PinyinData.js')});
+c.storeState=()=>({hidden:[]});c.Cat.isHidden=(id,state)=>state.hidden.includes(id);
+vm.runInContext(fn('settingsAppRows'),c);
 c.Locale=qmlLibrary('Locale.js',{Regions:c.Regions,Messages:c.Messages});
 c.tvRegion='DE';c.applyLocale=()=>{};c.tmdbKey='';c.shelfHint={full:false};
 for(const n of ['regionLabel','localeOptions']) vm.runInContext(fn(n),c);
@@ -104,6 +107,17 @@ appRows[1].act();appRows[2].act();
 assert.equal(c.prefs.storeIcons,false);assert.equal(c.prefs.layeredArtwork,false);
 assert(!appRows.some(r=>r.label==='Edit Apps'));
 const upd=appRows[0];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
+c.candidates=[
+    {id:'z',name:'Zed'}, {id:'b',name:'白色'}, {id:'hidden',name:'AAA'},
+    {id:'s2',name:'香港',systemEntry:true}, {id:'s1',name:'爱奇艺',systemEntry:true},
+    {id:'s3',name:'Audio',systemEntry:true}, {id:'a',name:'Äpp'}
+];
+c.storeState=()=>({hidden:['hidden','s1']});
+const listed=id=>Array.from(c.pageFor(id).rows.filter(row=>row.appArtwork));
+assert.deepEqual(listed('apps').map(r=>r.appArtwork.id),['a','b','z','hidden']);
+assert.deepEqual(listed('lg-apps').map(r=>r.appArtwork.id),['s3','s2','s1']);
+assert([...listed('apps'),...listed('lg-apps'),c.pageFor('apps').rows.at(-1)].every(r=>!r.note));
+c.candidates=[];
 c.settings.open=true;
 c.startVisualEdit();assert(c.visualEdit&&!c.settings.open&&!c.editing);
 function key(k){c.okSuppress=false;c.keyDown(k,false)}

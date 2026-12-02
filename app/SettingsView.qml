@@ -120,7 +120,7 @@ Item {
         id: deviceBox
         x: 255; y: 237; width: 540; height: 540; radius: 115
         visible: !view.showGlobe
-        antialiasing: true; opacity: view.reveal
+        antialiasing: true; opacity: view.reveal * (1 - appArt.presence)
         color: view.illustrationColor
         Text {
             anchors.centerIn: parent
@@ -146,6 +146,13 @@ Item {
             layer.enabled: visible
             layer.effect: ColorOverlay { color: view.baseColor }
         }
+    }
+    SettingsAppArtwork {
+        id: appArt
+        anchors.centerIn: deviceBox
+        width: 400; height: 240
+        opacity: view.reveal * presence
+        requested: view.opened ? (view.page.appArtwork || view.currentPanel.selection.appArtwork || null) : null
     }
     Canvas {
         visible: view.showGlobe; opacity: view.reveal

@@ -59,7 +59,7 @@ Item {
         width: 840
         opacity: panel.listOpacity
         horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        text: panel.selection.note || ''
+        text: panel.page.hideNotes ? '' : panel.selection.note || ''
         font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: chinese ? 29 : 30
         maximumLineCount: 8; elide: Text.ElideRight
         lineHeight: 36; lineHeightMode: Text.FixedHeight
