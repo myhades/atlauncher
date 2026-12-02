@@ -47,6 +47,7 @@ Item {
     readonly property real brightness: wall ? 0.48 : 1 - 0.48 * drawerFrost
     readonly property variant sharp: wall ? frost : gradient ? gradTex : sharpImg
     readonly property variant frost: gradient ? gradTex : frostTex
+    readonly property variant thumbnail: gradient ? gradTex : smallTex
 
     // Sharp art.
     Image {
