@@ -81,12 +81,6 @@ Item {
         readonly property int bleed: Math.ceil(14 * blurScale + Math.abs(menu.refraction) + 14)
         readonly property real cropX: Math.min(0, menu.pivot.x) - bleed
         readonly property real cropY: Math.min(0, menu.pivot.y) - bleed
-        lensRect: Qt.rect(menu.pivot.x * (1 - menu.displayZoom) - cropX,
-                          menu.pivot.y * (1 - menu.displayZoom) - cropY,
-                          menu.width * menu.displayZoom, menu.surfaceHeight * menu.displayZoom)
-        corner: Math.min(menu.radius, menu.surfaceHeight / 2) * menu.displayZoom
-        band: 15 * menu.displayZoom
-        bend: menu.refraction * menu.displayZoom
         sceneSource: menu.visible ? menu.sceneSource : null
         captureRect: Qt.rect(menu.x + cropX, menu.y + cropY,
                              Math.max(menu.width, menu.pivot.x) + bleed - cropX,
@@ -97,6 +91,7 @@ Item {
         property variant source: underlay
         property variant sharp: underlay.sharp
         property real blurScale: underlay.blurScale
+        property real bend: menu.refraction
         property size panel: Qt.size(width, height)
         property real corner: Math.min(menu.radius, height / 2)
         property point pivot: menu.pivot
@@ -108,6 +103,7 @@ Item {
             uniform sampler2D source;
             uniform sampler2D sharp;
             uniform highp float blurScale;
+            uniform highp float bend;
             uniform lowp float qt_Opacity;
             uniform highp vec2 panel;
             uniform highp vec2 pivot;
@@ -125,7 +121,7 @@ Item {
                 highp vec2 pos = pivot + zoom * (p - pivot);
                 highp float depth = max(-d, 0.0);
                 highp vec2 normal = glassNormal(q, sign(p - panel * 0.5));
-                highp vec2 uv = (pos - captureOffset) / captureSize;
+                highp vec2 uv = (pos - captureOffset - zoom * glassBend(depth, 15.0, bend) * normal) / captureSize;
                 lowp vec3 color = blurMenu(uv, vec2(0.0, blurScale / captureSize.y));
                 color = panelGlass(color, sharp, uv, normal, depth);
                 color = mix(color, vec3(0.10,0.11,0.13), 0.46);
