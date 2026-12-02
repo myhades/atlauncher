@@ -519,6 +519,11 @@ Item {
     function press() {
         var app = mode === 'shelf' ? apps[shelfApp] : apps[selected];
         if (!app || app.gap) return;
+        if (app.folder && mode !== 'shelf') {
+            pressTarget = '';
+            launch(app);
+            return;
+        }
         if (mode === 'shelf' && style === 'carousel' && (!shownScene || shownScene.appId !== app.id || !shownScene.item)) return;
         if (carouselFull) {
             if (filmTurning) return;
@@ -1149,7 +1154,7 @@ Item {
             restoringMenuFocus = false;
         }
         if (folderGrid.blocking) {
-            if (!folderGrid.membersFocused && !back) return true;
+            if (!folderGrid.canNavigate && !back) return true;
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }
                 if (!repeat && !okSuppress && !okDown) { okDown = true; holdTimer.restart(); }

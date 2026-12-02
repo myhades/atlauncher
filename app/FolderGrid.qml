@@ -1,120 +1,207 @@
 import QtQuick 2.9
-import QtGraphicalEffects 1.0
 import "."
+import "FolderMotion.js" as Motion
 
 Item {
     id: grid
-    property var backgroundItem
+    property Item backgroundItem
     property bool shown: false
     property bool membersFocused: false
-    readonly property bool blocking: shown || expansion > 0
+    readonly property bool blocking: shown || motion.running || expansion > 0
     property string folderId: ''
     property var folder
-    property int selected: 0
-    readonly property int columns: 4
     readonly property var members: folder ? folder.members : []
+    readonly property int columns: 3
+    readonly property int capacity: columns * 3
+    readonly property int pageCount: Math.ceil(members.length / capacity)
+    property int page: 0
+    property int selected: 0
+    property int headingReturn: 0
+    readonly property real pagePosition: slide.value
+    readonly property bool canNavigate: membersFocused && !slide.running
+    property point origin
+    readonly property real expansion: motion.value
     signal launchMember(var member)
     signal renameRequested()
     signal manageRequested()
-    property point origin
+
     function open(item, point) {
         origin = point || Qt.point(width / 2, height / 2);
-        folderId = item.id; selected = 0; shown = true;
+        slide.stop();
+        page = 0; slide.value = 0; selected = 0; headingReturn = 0;
+        folderId = item.id; shown = true;
     }
     function activate() {
+        if (!canNavigate) return;
         if (selected < 0) renameRequested();
         else if (members[selected]) launchMember(members[selected]);
     }
-    function manage() { if (folder) manageRequested(); }
+    function manage() { if (canNavigate && folder && selected >= 0) manageRequested(); }
+    function flip(target) {
+        if (!canNavigate || target < 0 || target >= pageCount || target === page) return;
+        var row = Math.floor(Math.max(0, selected % capacity) / columns);
+        var first = target * capacity;
+        var last = Math.min(capacity, members.length - first) - 1;
+        var column = target > page ? 0 : columns - 1;
+        row = Math.min(row, Math.floor(last / columns));
+        selected = first + Math.min(last, row * columns + column);
+        page = target;
+        slide.travel(slide.value, target, Motion.paging, 0, 0);
+    }
     function navigate(key) {
-        var i = selected;
-        if (key === Qt.Key_Up) selected = i < columns ? -1 : i - columns;
-        else if (key === Qt.Key_Down && i < 0) selected = 0;
-        else if (key === Qt.Key_Down && Math.floor(i / columns) < Math.floor((members.length - 1) / columns))
-            selected = Math.min(i + columns, members.length - 1);
-        else if (key === Qt.Key_Left && i > 0 && i % columns > 0) selected--;
-        else if (key === Qt.Key_Right && i >= 0 && i % columns < columns - 1 && i + 1 < members.length) selected++;
+        if (!canNavigate) return;
+        var start = page * capacity;
+        var count = Math.min(capacity, members.length - start);
+        var local = selected - start;
+        if (selected < 0) {
+            if (key === Qt.Key_Down) selected = Math.min(start + count - 1, Math.max(start, headingReturn));
+        } else if (key === Qt.Key_Up) {
+            if (local < columns) { headingReturn = selected; selected = -1; }
+            else selected -= columns;
+        } else if (key === Qt.Key_Down) {
+            if (Math.floor(local / columns) < Math.floor((count - 1) / columns))
+                selected = start + Math.min(local + columns, count - 1);
+        } else if (key === Qt.Key_Left) {
+            if (local % columns) selected--;
+            else flip(page - 1);
+        } else if (key === Qt.Key_Right) {
+            if (local % columns < columns - 1 && local + 1 < count) selected++;
+            else flip(page + 1);
+        }
+    }
+    function scroll(wheel) {
+        if (Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y))
+            flip(page + (wheel.angleDelta.x < 0 ? 1 : -1));
+        else navigate(wheel.angleDelta.y < 0 ? Qt.Key_Down : Qt.Key_Up);
+        wheel.accepted = true;
     }
     onMembersChanged: {
-        if (shown && !members.length) shown = false;
-        if (members.length && selected >= members.length) selected = members.length - 1;
+        if (!shown) return;
+        if (!members.length) { shown = false; return; }
+        if (selected >= members.length) selected = members.length - 1;
+        var lastPage = Math.floor((members.length - 1) / capacity);
+        if (page > lastPage) {
+            slide.stop();
+            page = lastPage; slide.value = page;
+        }
     }
-    property real expansion: 0
     onShownChanged: {
-        motion.stop();
-        defocus.duration = !shown && membersFocused ? 160 : 0;
+        var release = !shown && membersFocused ? 170 : 0;
         membersFocused = false;
-        expand.to = shown ? 1 : 0;
-        expand.duration = (shown ? 420 : 380) * Math.abs(expand.to - expansion);
-        expand.easing.bezierCurve = shown ? [0.2,0.54,0.29,1,1,1] : [0.28,0.16,0.24,1,1,1];
-        settle.duration = shown ? 190 : 0;
-        motion.start();
+        motion.travel(expansion, shown ? 1 : 0, shown ? Motion.opening : Motion.closing, release, shown ? 225 : 0);
     }
-    SequentialAnimation {
-        id: motion
-        PauseAnimation { id: defocus }
-        NumberAnimation { id: expand; target: grid; property: "expansion"; easing.type: Easing.Bezier }
-        PauseAnimation { id: settle }
-        ScriptAction { script: grid.membersFocused = grid.shown }
-    }
+    FolderTransition { id: motion; onFinished: grid.membersFocused = grid.shown }
+    FolderTransition { id: slide }
     visible: blocking
     Loader {
-        anchors.fill: parent; active: grid.visible
-        opacity: grid.expansion
-        sourceComponent: Component { FastBlur { source: grid.backgroundItem; radius: 46; cached: false } }
+        anchors.fill: parent; active: grid.blocking
+        opacity: Math.min(1, grid.expansion * 5)
+        sourceComponent: FolderBackdrop { scene: grid.backgroundItem }
     }
-    Rectangle { anchors.fill: parent; color: '#55212833'; opacity: grid.expansion }
     MouseArea {
         anchors.fill: parent; onClicked: grid.shown = false
-        onWheel: { if (grid.membersFocused) grid.navigate(wheel.angleDelta.y < 0 ? Qt.Key_Down : Qt.Key_Up); wheel.accepted = true; }
+        onWheel: grid.scroll(wheel)
     }
     Rectangle {
         id: panel
-        width: 1240; height: 738; radius: 40; color: '#93444c59'
-        border.width: 1; border.color: '#45ffffff'
-        scale: 0.235 + 0.765 * grid.expansion
-        opacity: Math.min(1, grid.expansion * 5)
-        transformOrigin: Item.Center
+        width: 1220; height: 768; radius: 42
+        color: '#49364050'; border.width: 2; border.color: '#2de1e8f2'
+        scale: 0.22 + 0.78 * grid.expansion
+        opacity: Math.min(1, grid.expansion * 6)
         x: grid.origin.x + (grid.width / 2 - grid.origin.x) * grid.expansion - width / 2
         y: grid.origin.y + (grid.height / 2 - grid.origin.y) * grid.expansion - height / 2
         MouseArea { anchors.fill: parent }
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter; y: -96; width: Math.min(1120, heading.implicitWidth + 52); height: 72; radius: 17
-            color: grid.membersFocused && grid.selected < 0 ? '#eceff3' : 'transparent'
+            id: titlePill
+            readonly property bool highlighted: grid.membersFocused && grid.selected < 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: -104; height: 72; width: Math.min(1056, heading.implicitWidth + 76)
+            radius: height / 2; antialiasing: true
+            color: highlighted ? '#e7edf4' : '#b42a303b'
+            opacity: grid.expansion
             Text {
-                id: heading; anchors.centerIn: parent; width: Math.min(1060, implicitWidth)
+                id: heading; anchors.centerIn: parent; width: Math.min(980, implicitWidth)
                 text: grid.folder ? grid.folder.name : ''; elide: Text.ElideRight
-                color: grid.membersFocused && grid.selected < 0 ? '#20252a' : 'white'
-                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 44
+                color: titlePill.highlighted ? '#1b2633' : '#f2f4f8'
+                font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 39
             }
-            MouseArea { anchors.fill: parent; enabled: grid.membersFocused; onClicked: grid.renameRequested() }
+            MouseArea {
+                anchors.fill: parent; enabled: grid.canNavigate
+                onClicked: {
+                    if (grid.selected >= 0) grid.headingReturn = grid.selected;
+                    grid.selected = -1; grid.renameRequested();
+                }
+            }
         }
-        Item {
-            x: 16; y: 32; width: parent.width - 32; height: parent.height - 48; clip: true
+        MouseArea {
+            id: viewport
+            anchors.fill: parent; clip: true
+            drag.target: grid.canNavigate && grid.pageCount > 1 ? swipe : null
+            drag.filterChildren: true; drag.axis: Drag.XAxis
+            drag.minimumX: grid.page < grid.pageCount - 1 ? -width : 0
+            drag.maximumX: grid.page > 0 ? width : 0
+            onWheel: grid.scroll(wheel)
+            function endSwipe(cancelled) {
+                if (!swipe.x) return;
+                var fraction = swipe.x / width;
+                slide.value = grid.page - fraction;
+                swipe.x = 0;
+                if (!cancelled && Math.abs(fraction) >= 0.10) grid.flip(grid.page + (fraction < 0 ? 1 : -1));
+                else slide.travel(slide.value, grid.page, Motion.paging, 0, 0);
+            }
+            onReleased: endSwipe(false)
+            onCanceled: endSwipe(true)
+            Item { id: swipe }
             Item {
-                width: parent.width
-                y: 22 - Math.max(0, Math.floor(grid.selected / grid.columns) - 2) * 214
-                Behavior on y { NumberAnimation { duration: 160 } }
+                x: -grid.pagePosition * viewport.width + swipe.x
+                width: viewport.width * grid.pageCount; height: viewport.height
                 Repeater {
-                    model: grid.members
-                    delegate: Tile {
-                        labelWidth: 308
-                        app: modelData; x: 38 + (index % grid.columns) * 286; y: Math.floor(index / grid.columns) * 214
-                        focused: grid.membersFocused && grid.selected === index; inGrid: true
-                        MouseArea {
-                            anchors.fill: parent; enabled: grid.membersFocused; hoverEnabled: true
-                            property point last: Qt.point(-1, -1)
-                            onEntered: last = mapToItem(null, mouseX, mouseY)
-                            onPositionChanged: {
-                                var point = mapToItem(null, mouse.x, mouse.y);
-                                if (last.x >= 0 && (last.x !== point.x || last.y !== point.y)) grid.selected = index;
-                                last = point;
+                    model: grid.blocking ? grid.members : []
+                    delegate: Loader {
+                        id: slot
+                        readonly property int sheet: Math.floor(index / grid.capacity)
+                        readonly property int cell: index % grid.capacity
+                        readonly property int memberIndex: index
+                        readonly property var member: modelData
+                        active: Math.abs(sheet - grid.pagePosition) <= 1
+                        width: 250; height: 150
+                        x: sheet * viewport.width + viewport.width / 2 - width / 2 + (cell % grid.columns - 1) * 394
+                        y: 50 + Math.floor(cell / grid.columns) * 239
+                        z: grid.selected === index ? 1 : 0
+                        sourceComponent: Tile {
+                            app: slot.member; inGrid: true; labelWidth: 344
+                            focused: grid.canNavigate && !viewport.drag.active && grid.selected === slot.memberIndex
+                            MouseArea {
+                                anchors.fill: parent; enabled: grid.canNavigate && slot.sheet === grid.page
+                                hoverEnabled: enabled
+                                property point last: Qt.point(-1, -1)
+                                onEntered: last = mapToItem(null, mouseX, mouseY)
+                                onPositionChanged: {
+                                    var point = mapToItem(null, mouse.x, mouse.y);
+                                    if (last.x >= 0 && (last.x !== point.x || last.y !== point.y)) grid.selected = slot.memberIndex;
+                                    last = point;
+                                }
+                                onExited: last = Qt.point(-1, -1)
+                                onClicked: { grid.selected = slot.memberIndex; grid.activate(); }
+                                onPressAndHold: { grid.selected = slot.memberIndex; grid.manage(); }
                             }
-                            onExited: last = Qt.point(-1, -1)
-                            onClicked: { grid.selected = index; grid.activate(); }
-                            onPressAndHold: { grid.selected = index; grid.manage(); }
                         }
                     }
+                }
+            }
+        }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 9
+            visible: grid.pageCount > 1; opacity: grid.expansion
+            Repeater {
+                model: grid.pageCount
+                Item {
+                    width: 28; height: 28
+                    Rectangle {
+                        anchors.centerIn: parent; width: 9; height: 9; radius: width / 2
+                        color: '#edf2fa'; opacity: 0.32 + 0.68 * Math.max(0, 1 - Math.abs(index - grid.pagePosition))
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: grid.flip(index) }
                 }
             }
         }

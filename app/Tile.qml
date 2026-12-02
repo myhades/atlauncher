@@ -213,7 +213,8 @@ Item {
             visible: !tile.app.tile && !tile.app.gap && !tile.app.icon
             radius: 28
             antialiasing: true
-            color: tile.app.folder ? '#bd566072' : tile.app.color || '#3a3c46'
+            color: tile.app.folder ? Qt.rgba(0.11 + 0.21 * tile.focusLight, 0.13 + 0.21 * tile.focusLight,
+                                             0.16 + 0.21 * tile.focusLight, 0.86) : tile.app.color || '#3a3c46'
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 32
@@ -226,18 +227,10 @@ Item {
                 font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 30
                 color: 'white'
             }
-            Grid {
-                visible: !!tile.app.folder
-                x: 22; y: 20
-                columns: 4; spacing: 6
-                Repeater {
-                    model: tile.app.folder ? tile.app.members.slice(0, 12) : []
-                    delegate: Rectangle {
-                        width: 47; height: 29; radius: 5; color: modelData.color || '#4b4b52'
-                        Image { anchors.fill: parent; source: modelData.tile || modelData.icon || ''; fillMode: Image.PreserveAspectFit }
-                        Text { anchors.centerIn: parent; visible: !modelData.tile && !modelData.icon; color: 'white'; text: modelData.name.slice(0, 1) }
-                    }
-                }
+            FolderThumbnail {
+                x: 15; y: 12
+                members: tile.app.folder ? tile.app.members : []
+                iconScale: tile.iconScale
             }
             TileLight {
                 anchors.fill: parent
