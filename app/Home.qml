@@ -242,13 +242,16 @@ Item {
         });
     }
 
+    function openFolder(editName) {
+        var tile = tileAt(selected);
+        if (tile && tile.folderView) {
+            activeFolder = tile.folderView;
+            activeFolder.open(editName);
+        }
+    }
     function launch(app) {
         if (app.folder) {
-            var tile = tileAt(selected);
-            if (tile && tile.folderView) {
-                activeFolder = tile.folderView;
-                activeFolder.open();
-            }
+            openFolder(false);
             return;
         }
         if (app.id === Cat.SETTINGS_ID) {
@@ -1353,7 +1356,9 @@ Item {
             var y = Math.max(24, Math.min(height - folderMenu.height - 96, rowY + 3 - folderMenu.verticalPad - folderMenu.rowH / 2));
             folderMenu.place(x, y, appMenu.x + appMenu.width - appMenu.pad - 18, rowY);
         } else if (row.id === 'rename') {
-            closeMenu(); renameFolder(app);
+            closeMenu();
+            appMenu.finishDismissal();
+            openFolder(true);
         } else if (row.id === 'launcher') {
             closeMenu();
             openSettings();
@@ -1886,7 +1891,7 @@ Item {
                 suppressLabel: home.restoringMenuFocus
                 readonly property bool ownsMenu: focused && !!home.menuApp && home.menuApp.id === app.id
                 menuSelected: ownsMenu && appMenu.shown
-                holding: focused && ((!app.folder && home.pressTarget === 'held') || (ownsMenu && !appMenu.shown) || (!app.folder && pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
+                holding: focused && !folderGrid.blocking && (home.pressTarget === 'held' || (ownsMenu && !appMenu.shown) || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
                 pressed: focused && home.pressTarget === 'tile'
                 MouseArea {
                     anchors.fill: parent
@@ -1971,7 +1976,7 @@ Item {
             onRenameRequested: home.renameFolder(folder)
             menuMember: shown && appMenu.shown && home.menuApp ? home.menuApp.id : ''
             inputBlocked: !!home.menuApp || home.restoringMenuFocus || confirmDialog.active || nameDialog.visible
-            suspendFocus: home.restoringMenuFocus || confirmDialog.active
+            suspendFocus: home.restoringMenuFocus || confirmDialog.active || nameDialog.visible
             holding: home.pressTarget === 'held'
             holdInterval: home.longPressMs
             onMenuRequested: { home.openAppMenu(); if (home.menuApp) dragHold.arm(home.menuApp.id); }

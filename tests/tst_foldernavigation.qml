@@ -20,6 +20,7 @@ Item {
     TestCase {
         name: "FolderNavigation"
         when: windowShown
+        SignalSpy { id: rename; target: grid; signalName: "renameRequested" }
 
         function group(size) {
             var members = [];
@@ -36,6 +37,19 @@ Item {
             grid.reflowing = false; grid.arrivingId = ''; grid.fadingRemovals = {};
             grid.shown = false;
             tryCompare(grid, 'blocking', false);
+        }
+        function test_renameAfterOpening() {
+            grid.folder = group(10);
+            rename.clear();
+            grid.open(true);
+            compare(rename.count, 0);
+            grid.shown = false;
+            tryCompare(grid, 'blocking', false);
+            compare(rename.count, 0);
+            grid.open(true);
+            tryCompare(rename, 'count', 1);
+            compare(grid.expansion, 1);
+            compare(grid.selected, -1);
         }
         function test_incompleteRow() {
             enter(5);

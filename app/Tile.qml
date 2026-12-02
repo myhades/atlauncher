@@ -45,7 +45,8 @@ Item {
         Translate { y: tile.focused ? tile.lift : 0; Behavior on y { NumberAnimation { duration: 250 } } }
     ]
     // One owner for scale. Retarget from the value currently on screen, including mid-flight reversals.
-    readonly property string pose: menuSelected ? "menu" : holding ? "held" : pressed ? "pressed" : focused ? "focus" : "rest"
+    readonly property bool compressing: holding && (!app.folder || (folderView && folderView.heldOnHome))
+    readonly property string pose: menuSelected ? "menu" : compressing ? "held" : pressed ? "pressed" : focused ? "focus" : "rest"
     readonly property real focusScale: 1.224
     function poseScale() {
         switch (pose) {

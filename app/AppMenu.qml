@@ -42,6 +42,7 @@ Item {
         heightMotion.to = shown || !primary ? 1 : 0.54;
         panelMotion.start();
     }
+    function finishDismissal() { if (!shown && panelMotion.running) panelMotion.complete(); }
     ParallelAnimation {
         id: panelMotion
         NumberAnimation {

@@ -26,6 +26,7 @@ Item {
     readonly property bool editing: editingId !== ''
     property bool waitingForRelease: false
     property bool membersFocused: false
+    property bool editNameOnOpen: false
     readonly property bool blocking: shown || waitingForRelease || motion.running || expansion > 0
     readonly property string folderId: folder && folder.id ? folder.id : ''
     property var folder
@@ -48,6 +49,16 @@ Item {
     property real originScale: 1
     property point origin
     property Item homeTile
+    // Distinguish a sustained press from a click that opens the fully focused thumbnail.
+    readonly property bool heldOnHome: holdDelay.sustained
+    Timer {
+        id: holdDelay
+        interval: 95
+        readonly property bool pending: !!grid.homeTile && grid.homeTile.holding === true
+        property bool sustained: false
+        onPendingChanged: { sustained = false; if (pending) restart(); else stop(); }
+        onTriggered: sustained = pending
+    }
     readonly property real expansion: motion.value
     readonly property real startScale: blocking ? originScale : 1
     signal launchMember(var member)
@@ -88,12 +99,13 @@ Item {
         origin = homeTile.mapToItem(overlay || grid, homeTile.width / 2, homeTile.height / 2);
         originScale = homeTile.width * homeTile.scale / Layout.tileWidth;
     }
-    function open() {
+    function open(editName) {
         var target = overlay || grid;
         originScale = 1; origin = Qt.point(target.width / 2, target.height / 2);
         readHomeTile();
         slide.stop();
-        page = 0; slide.value = 0; selected = 0; headingReturn = 0;
+        editNameOnOpen = !!editName;
+        page = 0; slide.value = 0; selected = editNameOnOpen ? -1 : 0; headingReturn = 0;
         shown = true;
     }
     function activate() {
@@ -165,14 +177,24 @@ Item {
     onShownChanged: {
         if (shown) {
             waitingForRelease = false;
-            motion.travel(expansion, 1, Motion.opening, 0, 175);
+            motion.travel(expansion, 1, Motion.opening, 0, editNameOnOpen ? 0 : 175);
         } else {
+            editNameOnOpen = false;
             finishEditing();
             motion.stop(); waitingForRelease = true; membersFocused = false;
             Qt.callLater(finishRelease);
         }
     }
-    FolderTransition { id: motion; onFinished: grid.membersFocused = grid.shown }
+    FolderTransition {
+        id: motion
+        onFinished: {
+            if (grid.shown && grid.editNameOnOpen) {
+                grid.renameRequested();
+                grid.editNameOnOpen = false;
+            }
+            grid.membersFocused = grid.shown;
+        }
+    }
     FolderTransition { id: slide }
     TimedBlend { id: menuShade; active: grid.menuMember !== ""; inMs: 150; outMs: 180 }
     Item {

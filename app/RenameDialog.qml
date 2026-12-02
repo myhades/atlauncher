@@ -78,13 +78,16 @@ Rectangle {
     }
     Connections {
         target: Qt.inputMethod
-        onVisibleChanged: if (!Qt.inputMethod.visible && dialog.composing) returnToKeys.restart()
+        onVisibleChanged: if (!Qt.inputMethod.visible && dialog.visible && !dialog.departing &&
+                              (dialog.systemEntry || dialog.composing)) returnToKeys.restart()
     }
     Timer {
         id: returnToKeys
         interval: 0
         onTriggered: {
-            if (!dialog.visible || !dialog.composing || Qt.inputMethod.visible) return;
+            if (!dialog.visible || dialog.departing || Qt.inputMethod.visible) return;
+            if (dialog.systemEntry) { dialog.finish(true); return; }
+            if (!dialog.composing) return;
             // Let the system commit the last character before moving focus back to the remote layout.
             dialog.composing = false;
             dialog.forceActiveFocus();
@@ -98,7 +101,7 @@ Rectangle {
     Keys.onPressed: {
         if (departing) { event.accepted = true; return; }
         var k = event.key;
-        if (k === Qt.Key_Escape || k === Qt.Key_Back || backKeys.indexOf(k) >= 0) finish(false);
+        if (k === Qt.Key_Escape || k === Qt.Key_Back || backKeys.indexOf(k) >= 0) finish(systemEntry);
         else if (systemEntry || composing) { event.accepted = false; return; }
         else if (k === Qt.Key_Up || k === Qt.Key_Down) moveRow(k === Qt.Key_Up ? -1 : 1);
         else if (k === Qt.Key_Left || k === Qt.Key_Right)
@@ -110,7 +113,7 @@ Rectangle {
             insertText(event.text);
         event.accepted = true;
     }
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: dialog.finish(false) }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: dialog.finish(dialog.systemEntry) }
     Loader {
         id: folderEditor
         layer.enabled: renameFade.running
@@ -118,7 +121,8 @@ Rectangle {
         anchors.fill: parent; active: dialog.visible && dialog.systemEntry
         sourceComponent: FolderNameInput {
             backgroundItem: dialog.backgroundItem
-            onFinished: dialog.finish(save)
+            backKeys: dialog.backKeys
+            onAccepted: dialog.finish(true)
         }
     }
     Column {
