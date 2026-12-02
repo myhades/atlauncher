@@ -48,14 +48,19 @@ Item {
     }
 
     Text {
-        x: 255; y: 804; width: 540
+        readonly property bool chinese: /[\u3400-\u9fff]/.test(text)
+        // Optically center a single Chinese sentence with its closing punctuation.
+        readonly property real punctuationOffset: lineCount === 1 && /[。！？]$/.test(text) ? font.pixelSize / 4 : 0
+        x: panel.host.illustration.x + (panel.host.illustration.width - width) / 2 + punctuationOffset
+        y: panel.host.illustration.y + panel.host.illustration.height + (chinese ? 58 : 57)
+        width: 840
         opacity: panel.listOpacity
         horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         text: panel.selection.note || ''
-        font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 24
+        font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: chinese ? 29 : 30
         maximumLineCount: 8; elide: Text.ElideRight
-        lineHeight: 33; lineHeightMode: Text.FixedHeight
-        color: '#a9aeb6'
+        lineHeight: 36; lineHeightMode: Text.FixedHeight
+        color: '#8f8f8f'
     }
     Text {
         readonly property bool chineseTitle: /[\u3400-\u9fff]/.test(text)
@@ -128,7 +133,8 @@ Item {
                         Text {
                             visible: !!row.info.group
                             x: 32; y: -44; text: row.info.group || ''
-                            font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 27
+                            font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 28
+                            font.capitalization: Ui.language === 'en' || Ui.language === 'de' ? Font.AllUppercase : Font.MixedCase
                             color: '#92969c'
                         }
                         Rectangle {

@@ -24,6 +24,7 @@ Item {
     readonly property var otherPanel: currentSlot === 0 ? second : first
     readonly property var page: currentPanel.page
     readonly property bool showGlobe: page.illustration === 'globe' || currentPanel.selection.illustration === 'globe'
+    readonly property alias illustration: deviceBox
     readonly property int index: currentPanel.rowIndex
     signal hovered(int row)
     signal clicked(int row)
@@ -95,6 +96,7 @@ Item {
         }
     }
     Rectangle {
+        id: deviceBox
         x: 255; y: 237; width: 540; height: 540; radius: 115
         visible: !view.showGlobe
         antialiasing: true; opacity: view.reveal
@@ -102,11 +104,26 @@ Item {
             GradientStop { position: 0; color: '#60646a' }
             GradientStop { position: 1; color: '#474b51' }
         }
+        Text {
+            anchors.centerIn: parent
+            anchors.horizontalCenterOffset: -1
+            anchors.verticalCenterOffset: -8
+            visible: Style.sfPro
+            text: visible ? '\uf8ff' : ''
+            color: '#222429'
+            // Rasterize the locally installed outline at 4K density before scaling it to the box.
+            font.family: Style.font; font.pixelSize: 512; scale: 0.36
+            renderType: Text.NativeRendering
+            layer.enabled: visible
+            layer.smooth: true
+            layer.mipmap: true
+        }
         Image {
+            visible: !Style.sfPro
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -12
             width: 122; height: 148
-            source: 'icons/settings-apple-mark.png'
+            source: visible ? 'icons/settings-apple-mark.png' : ''
             fillMode: Image.PreserveAspectFit; smooth: true
         }
     }
