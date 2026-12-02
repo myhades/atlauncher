@@ -13,6 +13,24 @@ c.sceneFor=index=>({appId:c.apps[index].id, key:c.apps[index].id});
 Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetched=id};
+Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
+c.Ui.languageName=()=> 'English';
+const pages=id=>c.pageFor(id).rows.map(r=>r.page);
+assert.deepEqual(Array.from(pages('top')),['preferences','apps','shelf','sources','system']);
+assert.equal(c.pageFor('top').rows[0].label,'General');
+assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look']);
+assert.equal(c.pageFor('about').rows[0].value,'2.1');
+for(const asHome of [false,true]){
+    c.asHome=asHome;
+    const system=c.pageFor('system').rows;
+    assert.deepEqual(Array.from(system,r=>r.label),['Open System Settings','Open System Home']);
+    assert.equal(system[0].act,c.openTvSettings);assert.equal(system[1].act,c.restartIntoLgHome);
+    assert.equal(!!system[1].note,asHome);
+}
+c.onTv=false;
+assert.deepEqual(Array.from(pages('top')),['preferences','apps','shelf']);
+assert(pages('preferences').includes('about'));
+c.onTv=true;
 const upd=c.pageFor('apps').rows[1];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
 c.settings.open=true;
 c.pageFor('apps').rows[0].act();assert(c.visualEdit&&!c.settings.open&&!c.editing);

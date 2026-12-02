@@ -293,7 +293,7 @@ Item {
 
     function openTvSettings() {
         call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
-            if (!r || r.returnValue !== true) toast(Ui.text('Could not open LG settings (%1).', (r && r.errorText) || Ui.text('No response')));
+            if (!r || r.returnValue !== true) toast(Ui.text('Could not open system settings (%1).', (r && r.errorText) || Ui.text('No response')));
         });
     }
 
@@ -335,14 +335,14 @@ Item {
     }
 
     function restartIntoLgHome() {
-        if (!asHome) { launch({ id: Cat.ESCAPE_ID, name: 'LG Home' }); return; }
-        confirmDialog.prepare(Ui.text('Restart into LG Home?'),
-                              Ui.text('The TV will restart in LG Home. The following restart returns to ATLauncher.'),
+        if (!asHome) { launch({ id: Cat.ESCAPE_ID, name: Ui.text('Open System Home') }); return; }
+        confirmDialog.prepare(Ui.text('Restart into the system Home Screen?'),
+                              Ui.text('The TV will restart into the system Home Screen. The next restart returns to ATLauncher.'),
                               Ui.text('Restart'), 'primary', function () {
             call('luna://com.webos.settingsservice/setSystemSettings',
                  { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { lgHome: String(Date.now()) } }, function (r) {
                 if (r && r.returnValue) call('luna://com.webos.applicationManager/launch', { id: Cat.OWN_ID });
-                else toast(Ui.text('Could not restart into LG Home.'));
+                else toast(Ui.text('Could not restart into the system Home Screen.'));
             });
         });
         confirmDialog.present(false);
@@ -931,18 +931,16 @@ Item {
             }) };
         }
         if (id === 'top') return { title: Ui.text('Settings'), rows: [
+            { label: Ui.text('General'), page: 'preferences' },
             { label: Ui.text('Apps'), page: 'apps', glyph: 'apps', note: Ui.text('Show or hide apps on the Home Screen, and rearrange them.') },
-            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') },
-            { label: Ui.text('Appearance'), page: 'look', glyph: 'look', note: Ui.text('How the Dock and app icons look.') }
+            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') }
         ].concat(onTv ? [
-            { label: Ui.text('Launcher Preferences'), page: 'preferences', glyph: 'system', note: Ui.text('Choose the Settings shortcut and edit your profile initial.') },
             { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources', note: Ui.text('Rename inputs and choose when they appear on the Home Screen.') },
-            { label: Ui.text('System'), page: 'system', glyph: 'system', note: Ui.text('Open TV settings or LG Home, and view launcher information.') }
-        ] : [
-            { label: Ui.text('Launcher Preferences'), page: 'preferences', glyph: 'system' },
-            { label: Ui.text('About'), value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info', note: Ui.text('A Home Screen for this Mac.') + ' ' + tmdbNotice }
-        ]) };
-        if (id === 'preferences') return { title: Ui.text('Launcher Preferences'), rows: [
+            { label: Ui.text('System'), page: 'system', glyph: 'system' }
+        ] : []) };
+        if (id === 'preferences') return { title: Ui.text('General'), rows: [
+            { label: Ui.text('About'), page: 'about' },
+            { label: Ui.text('Appearance'), page: 'look', note: Ui.text('How the Dock and app icons look.') },
             { group: Ui.text('Language'), label: Ui.text('Interface Language'), value: Ui.languageName(prefs.uiLanguage), glyph: 'system',
               step: function (dir) { setPref('uiLanguage', Locale.next(Ui.choices, prefs.uiLanguage || 'auto', dir)); refreshSettings(); } },
             { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'), glyph: 'system',
@@ -953,6 +951,12 @@ Item {
               act: function () { nameDialog.edit('Profile Initial', initial, 2, function (value) {
                   setPref('profileInitial', value.toUpperCase().slice(0, /[\uD800-\uDBFF]/.test(value.charAt(0)) ? 2 : 1)); refreshSettings();
               }); } }
+        ] };
+        if (id === 'about') return { title: Ui.text('About'), rows: [
+            { label: 'ATLauncher', value: version || '', note: (onTv ?
+                Ui.text('A Home Screen for this TV, inspired by Apple TV. Not affiliated with LG, Apple or the apps shown.') :
+                Ui.text('A Home Screen for this Mac.')) + ' ' + tmdbNotice },
+            { label: 'GitHub', value: 'ratelimits/atlauncher', note: 'github.com/ratelimits/atlauncher' }
         ] };
         if (id === 'sources') return { title: Ui.text('Input Source'), rows: sources.map(function (d) {
             var pref = sourcePref(d.id);
@@ -1038,13 +1042,9 @@ Item {
               act: function () { iconSizeIndex = (iconSizeIndex + 1) % iconSizes.length; setPref('iconSizeName', iconSizes[iconSizeIndex].name); refreshSettings(); } }
         ] };
         return { title: Ui.text('System'), rows: [
-            { label: Ui.text('TV Settings'), glyph: 'tv', note: Ui.text('Open LG’s full system settings.'),
-              act: openTvSettings },
-            asHome ? { label: Ui.text('Restart into LG Home'), glyph: 'restart', note: Ui.text('Restarts the TV into LG’s own Home screen. The restart after that brings ATLauncher back.'), act: restartIntoLgHome }
-                   : { label: Ui.text('Open LG Home'), glyph: 'restart', note: Ui.text('Opens LG’s own Home screen.'), act: restartIntoLgHome },
-            { label: Ui.text('About'), value: 'ATLauncher' + (version ? ' ' + version : ''), glyph: 'info',
-              note: Ui.text('A Home Screen for this TV, inspired by Apple TV. Not affiliated with LG, Apple or the apps shown.') + ' ' + tmdbNotice +
-                    ' github.com/ratelimits/atlauncher' }
+            { label: Ui.text('Open System Settings'), act: openTvSettings },
+            { label: Ui.text('Open System Home'), act: restartIntoLgHome,
+              note: asHome ? Ui.text('The TV will restart into the system Home Screen. The next restart returns to ATLauncher.') : '' }
         ] };
     }
 
