@@ -121,3 +121,18 @@ assert.equal(c.shownScene.key,'player|poster-3');
 assert.equal(c.style,'carousel');
 console.log('PASS: pickup retains the visible poster and crossing into the Dock adopts the grabbed app');
 console.log('PASS: Settings structure, region ordering, app selection, two consecutive moves, saving, Back while selecting/moving, removed permanent button');
+
+// Settings commits on the first genuine release, before the remote's repeat guard expires.
+let activations = 0, armed = true;
+const release = vm.runInNewContext('(' + fn('keyUp') + ')', {
+    isOk: key => key === Qt.Key_Return, okSuppress: true, settings: { open: true },
+    okGap: { restart() {} },
+    settingsView: { releaseRow() { const wasArmed = armed; armed = false; return wasArmed; } },
+    settingsKey() { activations++; }
+});
+release(Qt.Key_Return, true);
+assert(armed);
+release(Qt.Key_Return, false);
+assert.equal(activations, 1);
+release(Qt.Key_Return, false);
+assert.equal(activations, 1);

@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import "."
+import "ShelfMotion.js" as Motion
 
 // The settings surface covers the launcher immediately. Its controls can fade independently.
 Item {
@@ -16,8 +17,12 @@ Item {
     property int currentSlot: 0
     property int arrivalSlot: 0
     property int direction: 1
-    property real progress: 1
     property real titleMix: 1
+    // Elapsed ms to the observed travel on both push and pop, in the 200 px slide.
+    readonly property var travelTiming: Motion.timingForSamples(
+        [0, 28, 78, 117, 192, 297, 412, 478, 528, 578, 650],
+        [0, .03, .13, .25, .50, .75, .90, .95, .975, .99, 1])
+    readonly property real progress: Motion.progressAt(travelTiming, titleMix)
     property int heldIndex: -1
     readonly property bool transitioning: slide.running
     readonly property var currentPanel: currentSlot === 0 ? first : second
@@ -33,7 +38,7 @@ Item {
         slide.stop();
         heldIndex = -1;
         currentSlot = arrivalSlot = 0;
-        progress = titleMix = 1;
+        titleMix = 1;
         first.clear();
         second.clear();
     }
@@ -45,6 +50,7 @@ Item {
         heldIndex = -1;
         // A Back press during entry can use the two pages already on screen.
         var reverse = slide.running && otherPanel.pageId === id;
+        var now = Date.now();
         slide.stop();
         var nextSlot = 1 - currentSlot;
         currentPanel.departingFromPress = dir > 0;
@@ -52,13 +58,14 @@ Item {
         if (!reverse) {
             direction = dir;
             arrivalSlot = nextSlot;
-            progress = titleMix = 0;
+            titleMix = 0;
         }
+        slide.fromPhase = titleMix;
+        slide.startedAt = now;
         otherPanel.populate(id, model, selected);
         currentSlot = nextSlot;
-        travel.to = titleFade.to = nextSlot === arrivalSlot ? 1 : 0;
-        travel.duration = titleFade.duration = Math.max(1, Math.round(650 * Math.abs(titleFade.to - titleMix)));
-        slide.start();
+        if (titleMix === (nextSlot === arrivalSlot ? 1 : 0)) otherPanel.clear();
+        else slide.start();
     }
     function selectRow(n) {
         if (index !== n) heldIndex = -1;
@@ -74,16 +81,20 @@ Item {
     }
     onOpenedChanged: if (!opened) heldIndex = -1
 
-    ParallelAnimation {
+    Timer {
         id: slide
-        NumberAnimation {
-            id: travel; target: view; property: 'progress'
-            easing.type: Easing.Bezier
-            easing.bezierCurve: [0.26, 0.12, 0.25, 0.975, 1.0, 1.0]
-        }
-        NumberAnimation { id: titleFade; target: view; property: 'titleMix' }
-        onStopped: {
-            if (view.progress === (view.currentSlot === view.arrivalSlot ? 1 : 0)) view.otherPanel.clear();
+        interval: 1; repeat: true
+        property real fromPhase: 0
+        property double startedAt: 0
+        onTriggered: {
+            var advancing = view.currentSlot === view.arrivalSlot;
+            var elapsed = Date.now() - startedAt;
+            var step = elapsed < 0 ? 1 : elapsed / view.travelTiming.duration;
+            view.titleMix = advancing ? Math.min(1, fromPhase + step) : Math.max(0, fromPhase - step);
+            if (view.titleMix === (advancing ? 1 : 0)) {
+                stop();
+                view.otherPanel.clear();
+            }
         }
     }
 

@@ -18,12 +18,14 @@ Item {
     readonly property real offsetX: 200 * host.direction * position
     readonly property real listLeft: 1060
     readonly property real listWidth: 780
-    readonly property real listOpacity: arrival ? Math.pow(host.progress, 0.75) : Math.pow(1 - host.progress, 3)
+    // Contrast changes on its own clock. Keep the departing selection legible during the first half of the slide.
+    readonly property real listOpacity: arrival ? Math.pow(host.titleMix, 0.61)
+                                               : Math.pow(Math.max(0, 1 - host.titleMix / 0.50), 1.70)
     readonly property var selection: page.rows[rowIndex] || ({})
     readonly property int rowHeight: page.twoLineRows ? 120 : 66
     visible: pageId !== ''
-    // Keep the child page in front until it finishes returning to its parent.
-    z: arrival === (host.direction > 0) ? 1 : 0
+    // The dissolving selection stays above the incoming rows in either direction.
+    z: arrival ? 0 : 1
     opacity: host.reveal
 
     function populate(id, model, selected) {
