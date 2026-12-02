@@ -40,7 +40,8 @@ Item {
     readonly property var rowOffsets: {
         var offsets = [], y = 0;
         for (var i = 0; i < page.rows.length; ++i) {
-            if (page.rows[i].group) y += 58;
+            // A section between rows occupies one 80 px row pitch. The first heading starts at the top of the list.
+            if (page.rows[i].group) y += i === 0 ? 45 : 80;
             offsets.push(y);
             y += rowHeight + 14;
         }
@@ -132,7 +133,7 @@ Item {
                         }
                         Text {
                             visible: !!row.info.group
-                            x: 32; y: -44; text: row.info.group || ''
+                            x: 32; y: -48; text: row.info.group || ''
                             font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: 28
                             font.capitalization: Ui.language === 'en' || Ui.language === 'de' ? Font.AllUppercase : Font.MixedCase
                             color: Qt.rgba(1, 1, 1, 0.31)
