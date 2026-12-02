@@ -173,13 +173,13 @@ Item {
         if (selected < 0 && titleLight.running) return;
         // The home tile may still have been gaining focus when the folder was opened.
         if (expansion === 1) readHomeTile();
-        motion.travel(expansion, 0, Motion.closing, 0, 0);
+        motion.animateFolder(0, Motion.closing, 0);
         waitingForRelease = false;
     }
     onShownChanged: {
         if (shown) {
             waitingForRelease = false;
-            motion.travel(expansion, 1, Motion.opening, 0, editNameOnOpen ? 350 : 175);
+            motion.animateFolder(1, Motion.opening, editNameOnOpen ? 350 : 175);
         } else {
             editNameOnOpen = false;
             finishEditing();
@@ -189,6 +189,17 @@ Item {
     }
     FolderTransition {
         id: motion
+        property real initialCoverage: 0
+        readonly property real coverage: {
+            if (goal === initial) return goal;
+            var t = Math.min(1, Math.max(0, (value - initial) / (goal - initial)));
+            if (goal === 1) return 1 - (1 - initialCoverage) * Math.pow(1 - Math.sqrt(t), 8);
+            return initialCoverage * (1 - Math.pow(t, 12));
+        }
+        function animateFolder(to, curve, hold) {
+            initialCoverage = coverage;
+            travel(value, to, curve, 0, hold);
+        }
         onFinished: {
             if (grid.shown && grid.editNameOnOpen) {
                 grid.renameRequested();
@@ -209,10 +220,37 @@ Item {
     Loader {
         id: frost
         parent: stage
-        z: -2
         anchors.fill: parent; active: grid.blocking
-        opacity: grid.expansion
-        sourceComponent: MaterialBlur { scene: grid.backgroundItem }
+        visible: false
+        sourceComponent: MaterialBlur {
+            id: folderBlur
+            scene: grid.backgroundItem
+            readonly property alias detailTexture: detailPass
+            BlurPass {
+                id: detailPass; up: true; inputTexture: folderBlur.coarseTexture
+                textureSize: folderBlur.level(8); spread: folderBlur.spread
+            }
+        }
+    }
+    ShaderEffect {
+        parent: stage; z: -2; anchors.fill: parent
+        visible: !!frost.item && opacity > 0
+        // Lose the letter strokes early, then broaden and tint the blur with the panel's travel.
+        opacity: Math.max(motion.coverage, grid.expansion)
+        property real finish: opacity > 0 ? grid.expansion / opacity : 0
+        property variant detail: frost.item ? frost.item.detailTexture : null
+        property variant full: frost.item ? frost.item.texture : null
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D detail;
+            uniform sampler2D full;
+            uniform lowp float finish;
+            uniform lowp float qt_Opacity;
+            void main() {
+                lowp vec4 color = texture2D(full, qt_TexCoord0);
+                if (finish < 1.0) color = mix(texture2D(detail, qt_TexCoord0), color, finish);
+                gl_FragColor = color * qt_Opacity;
+            }"
     }
     Rectangle { parent: stage; z: -1; anchors.fill: parent; color: 'black'; opacity: 0.24 * menuShade.progress }
     MouseArea {
