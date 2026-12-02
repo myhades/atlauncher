@@ -65,9 +65,12 @@ PosterViewport {
                 }
             }
         }
-        Column {
-            x: 420; width: summary.width - x; spacing: 16
+        Item {
+            x: 420; width: summary.width - x; height: summary.height
             Text {
+                anchors.top: parent.top
+                anchors.bottom: metadata.top
+                anchors.bottomMargin: 4
                 width: parent.width; visible: !!text
                 text: page.film && page.film.overview || ''
                 textFormat: Text.PlainText; wrapMode: Text.WordWrap
@@ -76,6 +79,9 @@ PosterViewport {
                 color: 'white'
             }
             Row {
+                id: metadata
+                // Keep the format marks centered at y=988, regardless of synopsis length.
+                y: 154; height: 36
                 spacing: 18
                 Repeater {
                     model: {
