@@ -14,19 +14,22 @@ Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetched=id};
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
-function qmlLibrary(file) {
-    const context=vm.createContext({});
-    vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../app',file),'utf8').replace('.pragma library',''),context);
+function qmlLibrary(file, imports={}) {
+    const context=vm.createContext(imports);
+    vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../app',file),'utf8').replace('.pragma library','').replace(/^\.import .*$/gm,''),context);
     return context;
 }
-c.Messages=qmlLibrary('Messages.js');c.Locale=qmlLibrary('Locale.js');
+c.Messages=qmlLibrary('Messages.js');c.Regions=qmlLibrary('Regions.js');
+c.Locale=qmlLibrary('Locale.js',{Regions:c.Regions,Messages:c.Messages});
+c.tvRegion='DE';c.applyLocale=()=>{};c.tmdbKey='';c.shelfHint={full:false};c.tmdbRevealSecs=0;c.revealChoices=[0,1];
+for(const n of ['regionLabel','localeOptions']) vm.runInContext(fn(n),c);
 c.Ui.language='de';c.prefs.uiLanguage='de';c.tvLanguage='en';
 c.Ui.languageName=tag=>({de:'Deutsch',en:'English',auto:'Sprache des Fernsehers'})[tag]||tag;
 c.Ui.localizedLanguageName=tag=>c.Messages.format(c.Ui.language,({de:'German',en:'English'})[tag]||tag);
 c.tvTimeFormat='HH24';c.clock={update(){}};c.onOff=v=>v?'On':'Off';
 vm.runInContext(fn('choicePage'),c);
 const pages=id=>c.pageFor(id).rows.map(r=>r.page);
-assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps','shelf','sources','system']);
+assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','sources','apps','system']);
 assert(c.pageFor('top').rows.every(r=>!r.note));
 assert.deepEqual(Array.from(c.pageFor('accounts').rows,r=>[r.group,r.label,!!(r.page||r.act||r.choices||r.input)]),
     [['Default','Add Default Profile',false],['Other','Add New Profile',false]]);
@@ -44,8 +47,12 @@ assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look
 const general=c.pageFor('preferences').rows;
 assert(!general.some(r=>r.label==='Profile Initial'));
 assert.equal(general[1].note,'Change the appearance of backgrounds and menus.');
-assert.equal(general[2].group,'Language & Region');assert.equal(general[3].label,'24-Hour Time');
-const clockRow=()=>c.pageFor('preferences').rows[3];
+assert.equal(general[2].group,'Language & Region');assert.equal(general[2].label,'Language');assert.equal(general[3].label,'Region');
+const market=general[3];assert.deepEqual(Array.from(market.choices.slice(0,2)),['auto','DE']);
+assert.equal(c.choicePage(market).twoLineRows,false);market.choose('HK');
+assert.equal(c.pageFor('preferences').rows[3].value,'Hongkong');
+assert.equal(c.pageFor('preferences').rows[4].label,'24-Hour Time');
+const clockRow=()=>c.pageFor('preferences').rows[4];
 assert(!clockRow().choices);assert.equal(clockRow().value,'On');
 clockRow().act();assert.equal(c.prefs.clockMode,'12');assert.equal(clockRow().value,'Off');
 clockRow().act();assert.equal(c.prefs.clockMode,'24');assert.equal(clockRow().value,'On');
@@ -74,12 +81,15 @@ for(const asHome of [false,true]){
     assert.equal(!!system[1].note,asHome);
 }
 c.onTv=false;
-assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps','shelf']);
+assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps']);
 assert(pages('preferences').includes('about'));
 c.onTv=true;
-const upd=c.pageFor('apps').rows[1];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
+const appRows=c.pageFor('apps').rows;
+assert.deepEqual(Array.from(appRows.slice(0,5),r=>r.group||r.label),['Home Screen','Top Shelf','Poster Number','Swipe Up Hint','Show Delay']);
+assert(!appRows.some(r=>r.label==='Edit Apps'));
+const upd=appRows[0];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
 c.settings.open=true;
-c.pageFor('apps').rows[0].act();assert(c.visualEdit&&!c.settings.open&&!c.editing);
+c.startVisualEdit();assert(c.visualEdit&&!c.settings.open&&!c.editing);
 function key(k){c.okSuppress=false;c.keyDown(k,false)}
 key(2);assert.equal(c.selected,1);key(5);assert(c.editing);key(1);assert.equal(c.apps[0].id,'b');assert.equal(c.apps[c.shelfApp].id,'a');assert.equal(c.revealTimer.index,c.shelfApp);key(5);assert(!c.editing&&c.visualEdit);
 key(2);key(2);key(5);assert(c.editing);key(1);key(5);assert.equal(c.saved,'b,c,a,hdmi');assert(c.visualEdit);
@@ -110,4 +120,4 @@ c.render(true);
 assert.equal(c.shownScene.key,'player|poster-3');
 assert.equal(c.style,'carousel');
 console.log('PASS: pickup retains the visible poster and crossing into the Dock adopts the grabbed app');
-console.log('PASS: Settings entry, app selection, two consecutive moves, saving, Back while selecting/moving, removed permanent button');
+console.log('PASS: Settings structure, region ordering, app selection, two consecutive moves, saving, Back while selecting/moving, removed permanent button');

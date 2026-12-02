@@ -3,6 +3,7 @@
 | Component | Where | License |
 | --------- | ----- | ------- |
 | [Inter](https://github.com/rsms/inter) 4.1 by Rasmus Andersson | `app/fonts/` | SIL Open Font License 1.1, [assets/licenses/Inter-OFL.txt](assets/licenses/Inter-OFL.txt) |
+| [Unicode CLDR](https://cldr.unicode.org/) localized territory names | `app/Regions.js` | [Unicode License v3](assets/licenses/Unicode-v3.txt) |
 | [Lucide](https://lucide.dev) 1.61 icons | `assets/lucide/`, rendered to `app/glyphs/` and `app/icons/` | ISC, [assets/licenses/Lucide-ISC.txt](assets/licenses/Lucide-ISC.txt) |
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Show data and images come from TMDB at run

@@ -5,6 +5,7 @@ import "Catalog.js" as Cat
 import "Store.js" as Store
 import "Tmdb.js" as Tmdb
 import "Locale.js" as Locale
+import "Regions.js" as Regions
 import "Messages.js" as Messages
 import "ShelfMotion.js" as Motion
 import "FocusMotion.js" as FocusMotion
@@ -218,7 +219,7 @@ Item {
 
     property string tvRegion: 'US'
     property string tvLanguage: Qt.locale().name.replace('_', '-')
-    Binding { target: Ui; property: "region"; value: Messages.chineseRegion(home.tvLanguage, home.tvRegion) }
+    Binding { target: Ui; property: "region"; value: Regions.code(home.prefs.tmdbRegion) || Messages.chineseRegion(home.tvLanguage, home.tvRegion) }
     Binding { target: Ui; property: "language"; value: Messages.resolve(home.prefs.uiLanguage, home.tvLanguage) }
     Connections {
         target: Ui
@@ -230,18 +231,16 @@ Item {
     property string tvTimeFormat: 'HH12'
     property string tmdbContext: ''
     property int tmdbRequest: 0
-    readonly property var regions: ['auto', 'AE', 'AR', 'AT', 'AU', 'BE', 'BR', 'CA', 'CH', 'CL', 'CO', 'CZ', 'DE', 'DK',
-                                    'ES', 'FI', 'FR', 'GB', 'HU', 'ID', 'IE', 'IN', 'IT', 'JP', 'KR', 'MX', 'MY', 'NL',
-                                    'NO', 'NZ', 'PH', 'PL', 'PT', 'SA', 'SE', 'SG', 'TH', 'TR', 'US', 'ZA']
-    readonly property var languages: ['auto', 'de-DE', 'en-GB', 'en-IN', 'en-US', 'es-ES', 'es-MX', 'fr-FR', 'hi-IN',
-                                      'it-IT', 'ja-JP', 'ko-KR', 'nl-NL', 'pl-PL', 'pt-BR', 'sv-SE', 'tr-TR', 'zh-CN', 'zh-TW', 'zh-HK']
+    function regionLabel(code) {
+        return code === 'auto' ? Ui.text('Automatic (%1)', Regions.name(Regions.code(tvRegion) || 'US', Ui.language)) : Regions.name(code, Ui.language);
+    }
     function localeOptions() { return Locale.options(prefs, tvRegion, tvLanguage); }
     function readTvLocale() {
         if (!onTv) return;
         call('luna://com.webos.settingsservice/getSystemSettings',
              { category: 'option', keys: ['smartServiceCountryCode2', 'country'] }, function (r) {
             var value = r && r.settings;
-            if (value) tvRegion = Locale.region(value.smartServiceCountryCode2 || value.country);
+            if (value) tvRegion = Regions.code(value.smartServiceCountryCode2) || Regions.code(value.country) || tvRegion;
             localeTimer.restart();
         });
         call('luna://com.webos.settingsservice/getSystemSettings', { keys: ['localeInfo'] }, function (r) {
@@ -931,16 +930,17 @@ Item {
                     act: function () { closeSettings(true); moveToFolder(a, ''); } };
             }) };
         }
-        if (id === 'top') return { title: Ui.text('Settings'), rows: [
-            { label: Ui.text('General'), page: 'preferences' },
-            { label: Ui.text('Profiles and Accounts'), page: 'accounts' },
-            { label: Ui.text('Video and Audio'), page: 'av' },
-            { label: Ui.text('Apps'), page: 'apps', glyph: 'apps' },
-            { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf' }
-        ].concat(onTv ? [
-            { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources' },
-            { label: Ui.text('System'), page: 'system', glyph: 'system' }
-        ] : []) };
+        if (id === 'top') {
+            var sections = [
+                { label: Ui.text('General'), page: 'preferences' },
+                { label: Ui.text('Profiles and Accounts'), page: 'accounts' },
+                { label: Ui.text('Video and Audio'), page: 'av' }
+            ];
+            if (onTv) sections.push({ label: Ui.text('Input Sources'), glyph: 'tv', page: 'sources' });
+            sections.push({ label: Ui.text('Apps'), page: 'apps', glyph: 'apps' });
+            if (onTv) sections.push({ label: Ui.text('System'), page: 'system', glyph: 'system' });
+            return { title: Ui.text('Settings'), rows: sections };
+        }
         if (id === 'accounts') return { title: Ui.text('Profiles and Accounts'), rows: [
             { group: Ui.text('Default'), label: Ui.text('Add Default Profile') },
             { group: Ui.text('Other'), label: Ui.text('Add New Profile') }
@@ -954,7 +954,7 @@ Item {
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },
             { label: Ui.text('Appearance'), page: 'look', note: Ui.text('Change the appearance of backgrounds and menus.') },
-            { group: Ui.text('Language & Region'), label: Ui.text('Interface Language'), value: Ui.localizedLanguageName(Ui.language),
+            { group: Ui.text('Language & Region'), label: Ui.text('Language'), value: Ui.localizedLanguageName(Ui.language),
               illustration: 'globe', choices: Messages.languageChoices(Ui.language),
               current: !prefs.uiLanguage || prefs.uiLanguage === 'auto' ? 'auto' : Ui.language,
               format: function (tag) { return Ui.languageName(tag); },
@@ -962,7 +962,11 @@ Item {
                   var translation = Ui.localizedLanguageName(tag === 'auto' ? Messages.resolve('auto', tvLanguage) : tag);
                   return tag === Ui.language || translation === Ui.languageName(tag) ? '' : translation;
               },
-              choose: function (tag) { setPref('uiLanguage', tag); } },
+              choose: function (tag) { setPref('uiLanguage', tag); applyLocale(); } },
+            { label: Ui.text('Region'), value: regionLabel(Regions.code(prefs.tmdbRegion) || 'auto'),
+              choices: Regions.choices(Locale.effectiveRegion(prefs, tvRegion), Ui.language),
+              current: Regions.code(prefs.tmdbRegion) || 'auto', format: regionLabel,
+              choose: function (code) { setPref('tmdbRegion', code); applyLocale(); } },
             { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
               act: function () { setPref('clockMode', Locale.use12Hour(prefs, tvTimeFormat) ? '24' : '12'); clock.update(); refreshSettings(); } },
             { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
@@ -977,14 +981,14 @@ Item {
                 Ui.text('A Home Screen for this Mac.')) + ' ' + tmdbNotice },
             { label: 'GitHub', value: 'ratelimits/atlauncher', note: 'github.com/ratelimits/atlauncher' }
         ] };
-        if (id === 'sources') return { title: Ui.text('Input Source'), rows: sources.map(function (d) {
+        if (id === 'sources') return { title: Ui.text('Input Sources'), rows: sources.map(function (d) {
             var pref = sourcePref(d.id);
             return { label: pref.name || d.label, value: Ui.text(pref.mode || 'Automatic'), page: 'source:' + d.id,
                      glyph: 'tv', note: d.port + ' · ' + Ui.text(d.connected ? 'Connected' : 'Disconnected') };
         }) };
         if (id.indexOf('source:') === 0) {
             var sourceId = id.slice(7), d = sources.filter(function (item) { return item.id === sourceId; })[0];
-            if (!d) return { title: Ui.text('Input Source'), rows: [] };
+            if (!d) return { title: Ui.text('Input Sources'), rows: [] };
             var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
             return { title: pref.name || d.label, rows: [
                 { label: Ui.text('Rename'), value: pref.name || d.label, glyph: 'tv', note: Ui.text('Leave the name empty to use the TV label.'),
@@ -1002,12 +1006,32 @@ Item {
                 page: 'app:' + a.id, note: a.id };
         }) };
         if (id === 'apps') {
-            var rows = [{ group: Ui.text('Home Screen'), label: Ui.text('Edit Apps'), glyph: 'move',
-                note: Ui.text('Choose an app, press OK, move with the arrows, then press OK to place it. Back exits editing.'),
-                act: function () { startVisualEdit(); } }];
-            if (onTv) rows.push({ label: Ui.text('Update App Store Icons'), glyph: 'apps',
+            var rows = [];
+            if (onTv) rows.push({ group: Ui.text('Home Screen'), label: Ui.text('Update App Store Icons'), glyph: 'apps',
                 note: Ui.text('Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.'),
                 act: function () { requestRefetch('*'); } });
+            rows.push(
+                { group: Ui.text('Top Shelf'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
+                  note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
+                                : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
+                  act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
+                { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
+                  note: Ui.text('Number of recommendations per streaming app (1–10).'),
+                  choices: [1,2,3,4,5,6,7,8,9,10], current: localeOptions().posterNumber,
+                  choose: function (v) {
+                      setPref('posterNumber', v);
+                      page = 0; card = 0; applyLocale();
+                  } },
+                { label: Ui.text('Swipe Up Hint'), value: Ui.text(shelfHint.full ? 'Full' : 'Arrow'), glyph: 'shelf',
+                  choices: ['arrow','full'], current: shelfHint.full ? 'full' : 'arrow',
+                  format: function (v) { return Ui.text(v === 'full' ? 'Full' : 'Arrow'); },
+                  choose: function (v) { setPref('shelfHint', v); } },
+                { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
+                  note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
+                  choices: revealChoices, current: tmdbRevealSecs,
+                  format: function (v) { return v === 0 ? Ui.text('Immediately') : Ui.text(v === 1 ? '%1 second' : '%1 seconds', v); },
+                  choose: function (v) { setPref('tmdbDelay', v); } }
+            );
             candidates.filter(function (app) { return !app.systemEntry; }).forEach(function (app, i) {
                 rows.push({ group: i === 0 ? Ui.text('Applications') : '', label: Ui.appName(app), value: Ui.text(isHidden(app.id) ? 'Hidden' : 'Shown'), page: 'app:' + app.id,
                     image: app.tile || app.icon || '', generic: !app.tile, color: app.color,
@@ -1018,38 +1042,6 @@ Item {
             return { title: Ui.text('Apps'), rows: rows };
         }
         if (id.indexOf('app:') === 0) return appPage(id.slice(4));
-        if (id === 'shelf') return { title: Ui.text('Top Shelf'), rows: [
-            { group: Ui.text('Region and Language'), label: Ui.text('Streaming Region'), value: !prefs.tmdbRegion || prefs.tmdbRegion === 'auto' ? Ui.text('Automatic from TV (%1)', tvRegion) : prefs.tmdbRegion, glyph: 'shelf',
-              note: Ui.text('Automatic uses the TV service country for streaming availability.'),
-              choices: regions, current: prefs.tmdbRegion || 'auto',
-              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', tvRegion) : v; },
-              choose: function (v) { setPref('tmdbRegion', v); applyLocale(); } },
-            { label: Ui.text('Suggestion Language'), value: !prefs.tmdbLanguage || prefs.tmdbLanguage === 'auto' ? Ui.text('Automatic from TV (%1)', tvLanguage) : prefs.tmdbLanguage, glyph: 'shelf',
-              note: Ui.text('Automatic uses the TV language for titles and descriptions.'),
-              choices: languages, current: prefs.tmdbLanguage || 'auto',
-              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', tvLanguage) : v; },
-              choose: function (v) { setPref('tmdbLanguage', v); applyLocale(); } },
-            { group: Ui.text('Recommendations'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
-              note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
-                            : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
-              act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
-            { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
-              note: Ui.text('Number of recommendations per streaming app (1–10).'),
-              choices: [1,2,3,4,5,6,7,8,9,10], current: localeOptions().posterNumber,
-              choose: function (v) {
-                  setPref('posterNumber', v);
-                  page = 0; card = 0; applyLocale();
-              } },
-            { label: Ui.text('Swipe Up Hint'), value: Ui.text(shelfHint.full ? 'Full' : 'Arrow'), glyph: 'shelf',
-              choices: ['arrow','full'], current: shelfHint.full ? 'full' : 'arrow',
-              format: function (v) { return Ui.text(v === 'full' ? 'Full' : 'Arrow'); },
-              choose: function (v) { setPref('shelfHint', v); } },
-            { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
-              note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
-              choices: revealChoices, current: tmdbRevealSecs,
-              format: function (v) { return v === 0 ? Ui.text('Immediately') : Ui.text(v === 1 ? '%1 second' : '%1 seconds', v); },
-              choose: function (v) { setPref('tmdbDelay', v); } }
-        ] };
         if (id === 'look') return { title: Ui.text('Appearance'), rows: [
             { group: Ui.text('Status Bar'), label: Ui.text('Avatar'), value: onOff(prefs.showAvatar !== false), glyph: 'user',
               note: Ui.text('Show or hide the avatar next to the clock.'),

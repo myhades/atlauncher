@@ -19,7 +19,7 @@ budget webOS 25 set. It can take over the Home button, so it *is* the TV's Home 
 - **App icons**: each app's Apple TV icon from the App Store, fetched by the TV; apps without one keep their own
   webOS icon. The TV's own icons for its HDMI inputs, Internet, App Store and AirPlay.
 - **Top Shelf**: a splash for each app; rest on Netflix, Prime Video, Disney+, Hulu or Apple TV for 5 seconds
-  (Settings → Top Shelf → Show Delay) and its popular shows appear from [TMDB](https://www.themoviedb.org)
+  (Settings → Apps → Top Shelf → Show Delay) and its popular shows appear from [TMDB](https://www.themoviedb.org)
   (full-screen carousel or a "Top Shows" row).
 - **App menu**: hold OK on an app for Quit App (while it runs), Edit Home Screen and Delete App.
 - **Settings**: per app, show or hide it, turn its App Store icon on or off, quit or delete it; rearrange apps; Top
@@ -179,18 +179,16 @@ Popular shows need your own free API key: create one at
 echo YOUR_API_KEY | ssh root@TV_IP 'mkdir -p /var/lib/atlauncher && cat > /var/lib/atlauncher/tmdb.key'
 ```
 
-Reopen ATLauncher. Without a key, each app's splash is shown. You can also turn it off in **Settings → Top Shelf**.
+Reopen ATLauncher. Without a key, each app's splash is shown. You can also turn it off under **Settings → Apps → Top Shelf**.
 While a show is open full-screen, a small credit reads "Uses the TMDB API · not endorsed or certified by TMDB".
 
 ### Region, language and clock settings
 
-**Settings → Top Shelf** selects the streaming region and suggestion language.
-Automatic follows the TV service country and menu language; manual overrides are
-also available. TV values are refreshed every minute. Locale changes invalidate
-incompatible cached suggestions and discard requests from the previous locale.
-
-Under **Settings → General → Language & Region**, open **Interface Language**.
-The list starts with **Follow TV language**, followed by the language currently in use.
+Under **Settings → General → Language & Region**, **Language** sets the language of
+the launcher and Top Shelf recommendations. **Region** sets the streaming market.
+Choose **Automatic** to follow the TV service country, or select a country by name.
+Each picker lists the automatic option first and the effective language or country
+second. Locale changes invalidate incompatible cached recommendations.
 Select **24-Hour Time** to switch the launcher clock between 24-hour and 12-hour display.
 The avatar visibility setting is under **General → Appearance**.
 
@@ -233,10 +231,8 @@ App ids are listed in `/var/lib/atlauncher/apps.json`. Changes appear within abo
 
 ## Arranging apps on screen
 
-Open **Settings → Apps → Edit Apps**. Select an app and press OK, move it with the
-arrows, then press OK to place it. Select another app to continue; Back saves and
-exits editing. With the pointer, click an app to pick it up and another position
-to place it. Holding OK on an app and choosing Edit Home Screen moves just that app.
+Hold OK on an app and choose **Edit Home Screen**. Move the app with the arrows
+and press OK to place it.
 
 Regression check: `node tests/settings-edit.cjs`.
 

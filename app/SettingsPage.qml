@@ -115,15 +115,25 @@ Item {
                 }
                 Repeater {
                     model: panel.page.rows.length
-                    delegate: Item {
-                        id: row
+                    delegate: Loader {
+                        property int modelIndex: index
                         x: 14; y: panel.rowOffsets[index] || 0
                         width: track.width - 28; height: panel.rowHeight
-                        readonly property var info: panel.page.rows[index] || ({})
-                        readonly property bool highlighted: index === panel.rowIndex && (!panel.current || panel.interactive)
+                        // Keep one extra row on each side for the focus and scroll animations.
+                        active: y + track.y < listWindow.height + height + 58 && y + track.y > -2 * height - 58
+                        sourceComponent: settingsRow
+                    }
+                }
+                Component {
+                    id: settingsRow
+                    Item {
+                        id: row
+                        readonly property int itemIndex: parent ? parent.modelIndex : -1
+                        readonly property var info: panel.page.rows[itemIndex] || ({})
+                        readonly property bool highlighted: itemIndex === panel.rowIndex && (!panel.current || panel.interactive)
                         readonly property color accessoryInk: highlighted ? '#999999' : '#727272'
                         readonly property bool pressed: highlighted && (panel.current ?
-                            pointer.pressed || panel.host.heldIndex === index : panel.departingFromPress)
+                            pointer.pressed || panel.host.heldIndex === itemIndex : panel.departingFromPress)
                         property real outset: highlighted ? (pressed ? 1 : 4) : 0
                         Behavior on outset {
                             NumberAnimation {
@@ -203,10 +213,10 @@ Item {
                                 var last = panel.host.lastPointer;
                                 if (Math.abs(p.x - last.x) < 0.5 && Math.abs(p.y - last.y) < 0.5) return;
                                 panel.host.lastPointer = p;
-                                panel.host.hovered(index);
+                                panel.host.hovered(row.itemIndex);
                             }
-                            onPressed: panel.host.hovered(index)
-                            onClicked: panel.host.clicked(index)
+                            onPressed: panel.host.hovered(row.itemIndex)
+                            onClicked: panel.host.clicked(row.itemIndex)
                         }
                     }
                 }

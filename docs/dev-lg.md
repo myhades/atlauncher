@@ -40,7 +40,7 @@ Requires Python, Git, Node.js and npm on the laptop. The first build downloads t
 
 ## Interface language
 
-Launcher Preferences → Interface Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf has an independent TMDB language option. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
+General → Language & Region → Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf uses the launcher language and the region selected under General. Its display settings are grouped under Apps. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
 
 The TV looks for optional private Chinese typefaces under `/var/lib/atlauncher/fonts/`. Use the TrueType outlines this webOS Qt renderer supports. Filenames are `PingFangSC-Regular.ttf`, `PingFangSC-Medium.ttf`, `PingFangSC-Semibold.ttf` and the corresponding three `PingFangTC` files. The local install uses subsets containing the launcher strings. New Chinese text may need additional glyphs. The device and private preview snapshot hold these files outside the IPK.
 

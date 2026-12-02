@@ -1,14 +1,9 @@
 .pragma library
+.import "Regions.js" as Regions
+.import "Messages.js" as Messages
 /* Normalize the TV's locale values without changing its system settings. */
-function region(value) {
-    var text = String(value || '').toUpperCase();
-    // ISO 3-letter codes (some TVs report the country that way) for the Streaming Region choices.
-    var legacy = { ARE: 'AE', ARG: 'AR', AUS: 'AU', AUT: 'AT', BEL: 'BE', BRA: 'BR', CAN: 'CA', CHE: 'CH', CHL: 'CL',
-                   COL: 'CO', CZE: 'CZ', DEU: 'DE', DNK: 'DK', ESP: 'ES', FIN: 'FI', FRA: 'FR', GBR: 'GB', HUN: 'HU',
-                   IDN: 'ID', IND: 'IN', IRL: 'IE', ITA: 'IT', JPN: 'JP', KOR: 'KR', MEX: 'MX', MYS: 'MY', NLD: 'NL',
-                   NOR: 'NO', NZL: 'NZ', PHL: 'PH', POL: 'PL', PRT: 'PT', SAU: 'SA', SGP: 'SG', SWE: 'SE', THA: 'TH',
-                   TUR: 'TR', USA: 'US', ZAF: 'ZA' };
-    return /^[A-Z]{2}$/.test(text) ? text : (legacy[text] || 'US');
+function effectiveRegion(prefs, tvRegion) {
+    return Regions.code(prefs.tmdbRegion) || Regions.code(tvRegion) || 'US';
 }
 function language(value) {
     var text = String(value || '').replace(/_/g, '-');
@@ -20,9 +15,20 @@ function language(value) {
 }
 function options(prefs, tvRegion, tvLanguage) {
     var count = prefs.posterNumber;
+    var market = effectiveRegion(prefs, tvRegion);
+    var ui = Messages.resolve(prefs.uiLanguage, tvLanguage);
+    var tvTag = language(tvLanguage);
+    var lang;
+    if (ui === 'zh-Hant') {
+        var hk = market === 'HK' || market === 'MO' || (market !== 'TW' && (tvTag === 'zh-HK' || tvTag === 'zh-MO'));
+        lang = hk ? 'zh-HK' : 'zh-TW';
+    } else if (ui === 'zh-Hans') {
+        lang = tvTag === 'zh-SG' ? 'zh-SG' : 'zh-CN';
+    } else {
+        lang = tvTag.indexOf(ui + '-') === 0 ? tvTag : (ui === 'de' ? 'de-DE' : 'en-US');
+    }
     return { posterNumber: count >= 1 && count <= 10 && Math.floor(count) === count ? count : 4,
-             region: region(prefs.tmdbRegion === 'auto' || !prefs.tmdbRegion ? tvRegion : prefs.tmdbRegion),
-             language: language(prefs.tmdbLanguage === 'auto' || !prefs.tmdbLanguage ? tvLanguage : prefs.tmdbLanguage) };
+             region: market, language: lang };
 }
 function context(options) { return options.region + '|' + options.language + '|' + (options.posterNumber || 4); }
 function clockMode(prefs) {
