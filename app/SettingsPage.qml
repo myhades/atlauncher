@@ -41,7 +41,7 @@ Item {
         for (var i = 0; i < page.rows.length; ++i) {
             if (page.rows[i].group) y += 58;
             offsets.push(y);
-            y += 80;
+            y += (page.rows[i].detail ? 120 : 66) + 14;
         }
         return offsets;
     }
@@ -99,8 +99,9 @@ Item {
             Item {
                 id: track
                 width: parent.width
-                readonly property real last: panel.rowOffsets[panel.rowOffsets.length - 1] || 0
-                y: 16 - Math.max(0, Math.min((panel.rowOffsets[panel.rowIndex] || 0) - 580, last + 100 - parent.height))
+                readonly property int lastIndex: panel.page.rows.length - 1
+                readonly property real contentHeight: lastIndex < 0 ? 0 : panel.rowOffsets[lastIndex] + (panel.page.rows[lastIndex].detail ? 120 : 66)
+                y: 16 - Math.max(0, Math.min((panel.rowOffsets[panel.rowIndex] || 0) - 580, contentHeight + 34 - parent.height))
                 Behavior on y {
                     enabled: panel.interactive && !panel.populating
                     NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -110,7 +111,7 @@ Item {
                     delegate: Item {
                         id: row
                         x: 14; y: panel.rowOffsets[index] || 0
-                        width: track.width - 28; height: 66
+                        width: track.width - 28; height: info.detail ? 120 : 66
                         readonly property var info: panel.page.rows[index] || ({})
                         readonly property bool highlighted: index === panel.rowIndex && (!panel.current || panel.interactive)
                         readonly property bool pressed: highlighted && (panel.current ?
@@ -132,18 +133,25 @@ Item {
                         Rectangle {
                             x: -row.outset; y: -row.outset
                             width: row.width + 2 * row.outset; height: row.height + 2 * row.outset
-                            radius: height / 2; antialiasing: true
+                            radius: Math.min(33 + row.outset, height / 2); antialiasing: true
                             color: row.highlighted ? (row.pressed ? '#fcfcfc' : '#ffffff') : '#33363b'
                             Behavior on color { ColorAnimation { duration: row.highlighted ? 82 : 65; easing.type: Easing.OutQuad } }
                         }
                         Row {
                             x: 31 - row.outset * 0.75; width: row.width - 2 * x; height: row.height
-                            Text {
-                                width: parent.width - valueText.width - arrow.width
+                            Column {
+                                width: parent.width - valueText.width - arrow.width - check.width
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: row.info.label || ''; elide: Text.ElideRight
-                                font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 38
-                                color: row.highlighted ? '#08090b' : '#f7f8fa'
+                                Text {
+                                    width: parent.width; text: row.info.label || ''; elide: Text.ElideRight
+                                    font.family: Style.face(text); font.weight: row.info.detail ? Font.DemiBold : Font.Medium; font.pixelSize: 38
+                                    color: row.highlighted ? '#08090b' : '#f7f8fa'
+                                }
+                                Text {
+                                    width: parent.width; text: row.info.detail || ''; visible: !!text; elide: Text.ElideRight
+                                    font.family: Style.face(text); font.pixelSize: 30; font.weight: Font.Medium
+                                    color: row.highlighted ? '#676a70' : '#afb1b7'
+                                }
                             }
                             Text {
                                 id: valueText
@@ -158,7 +166,7 @@ Item {
                             Canvas {
                                 id: arrow
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: !!row.info.page; width: visible ? 21 : 0; height: 34
+                                visible: !!(row.info.page || row.info.choices || row.info.input); width: visible ? 21 : 0; height: 34
                                 property color ink: row.highlighted ? '#999999' : '#727477'
                                 onInkChanged: requestPaint()
                                 onPaint: {
@@ -166,6 +174,15 @@ Item {
                                     ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.lineJoin = ctx.lineCap = 'round';
                                     ctx.beginPath(); ctx.moveTo(3, 2.5); ctx.lineTo(17, 17); ctx.lineTo(3, 31.5); ctx.stroke();
                                 }
+                            }
+                            Text {
+                                id: check
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: row.info.checked === true; width: visible ? 39 : 0
+                                horizontalAlignment: Text.AlignRight
+                                text: Style.symbol('checkmark') || '\u2713'
+                                font.family: Style.font; font.pixelSize: 35; font.weight: Font.DemiBold
+                                color: row.highlighted ? '#32363c' : '#e0e3e9'
                             }
                         }
                         MouseArea {

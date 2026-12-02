@@ -954,16 +954,20 @@ Item {
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },
             { label: Ui.text('Appearance'), page: 'look', note: Ui.text('How the Dock and app icons look.') },
-            { group: Ui.text('Language'), label: Ui.text('Interface Language'), value: Ui.languageName(prefs.uiLanguage), glyph: 'system',
-              step: function (dir) { setPref('uiLanguage', Locale.next(Ui.choices, prefs.uiLanguage || 'auto', dir)); refreshSettings(); } },
-            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'), glyph: 'system',
+            { group: Ui.text('Language and Region'), label: Ui.text('Interface Language'), value: Ui.localizedLanguageName(Ui.language),
+              illustration: 'globe', choices: Ui.choices, current: Ui.language, pinCurrent: true,
+              format: function (tag) { return Ui.languageName(tag); },
+              formatDetail: function (tag) { return Ui.localizedLanguageName(tag === 'auto' ? Messages.resolve('auto', tvLanguage) : tag); },
+              choose: function (tag) { setPref('uiLanguage', tag); } },
+            { label: Ui.text('24-Hour Time'), value: onOff(!Locale.use12Hour(prefs, tvTimeFormat)),
+              choices: ['auto', '24', '12'], current: Locale.clockMode(prefs),
+              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', onOff(tvTimeFormat !== 'HH12')) : onOff(v === '24'); },
+              choose: function (v) { setPref('clockMode', v); clock.update(); } },
+            { group: Ui.text('Shortcuts'), label: Ui.text('Settings Tile Opens'), value: Ui.text(prefs.settingsDestination || 'System Settings'),
               note: prefs.settingsDestination === 'Launcher Settings' ? Ui.text('Open launcher settings with a single press.') :
                     Ui.text('Hold the Settings tile and choose Launcher Settings to return here.'),
-              step: function (dir) { setPref('settingsDestination', Locale.next(['System Settings', 'Quick Settings', 'Launcher Settings'], prefs.settingsDestination || 'System Settings', dir)); refreshSettings(); } },
-            { group: Ui.text('Profile'), label: Ui.text('Profile Initial'), value: initial || Ui.text('None'), glyph: 'user', note: Ui.text('Clear the field to use the profile icon.'),
-              input: { text: initial, limit: 2, save: function (value) {
-                  setPref('profileInitial', value.toUpperCase().slice(0, /[\uD800-\uDBFF]/.test(value.charAt(0)) ? 2 : 1)); refreshSettings();
-              } } }
+              choices: ['System Settings', 'Quick Settings', 'Launcher Settings'], current: prefs.settingsDestination || 'System Settings',
+              choose: function (v) { setPref('settingsDestination', v); } }
         ] };
         if (id === 'about') return { title: Ui.text('About'), rows: [
             { label: 'ATLauncher', value: version || '', note: (onTv ?
@@ -985,7 +989,8 @@ Item {
                   input: { title: Ui.text('Rename Input'), text: pref.name || d.label, limit: 64,
                       save: function (value) { changeSource(sourceId, 'name', value); } } },
                 { label: Ui.text('Show on Home Screen'), value: Ui.text(mode), glyph: 'tv', note: Ui.text('Automatic shows this input while a device is connected.'),
-                  step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
+                  choices: ['Automatic', 'On', 'Off'], current: mode,
+                  choose: function (v) { changeSource(sourceId, 'mode', v); } }
             ] };
         }
         if (id === 'lg-apps') return { title: Ui.text('More System Apps'), rows: candidates.filter(function (a) {
@@ -1013,33 +1018,38 @@ Item {
         if (id.indexOf('app:') === 0) return appPage(id.slice(4));
         if (id === 'shelf') return { title: Ui.text('Top Shelf'), rows: [
             { group: Ui.text('Region and Language'), label: Ui.text('Streaming Region'), value: !prefs.tmdbRegion || prefs.tmdbRegion === 'auto' ? Ui.text('Automatic from TV (%1)', tvRegion) : prefs.tmdbRegion, glyph: 'shelf',
-              note: Ui.text('Region for streaming availability. Automatic follows the TV service country; press OK or \u2190 \u2192 to change.'),
-              step: function (dir) { setPref('tmdbRegion', Locale.next(regions, prefs.tmdbRegion || 'auto', dir)); applyLocale(); } },
+              note: Ui.text('Automatic uses the TV service country for streaming availability.'),
+              choices: regions, current: prefs.tmdbRegion || 'auto',
+              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', tvRegion) : v; },
+              choose: function (v) { setPref('tmdbRegion', v); applyLocale(); } },
             { label: Ui.text('Suggestion Language'), value: !prefs.tmdbLanguage || prefs.tmdbLanguage === 'auto' ? Ui.text('Automatic from TV (%1)', tvLanguage) : prefs.tmdbLanguage, glyph: 'shelf',
-              note: Ui.text('Language for titles and descriptions. Automatic follows the TV menu language; press OK or \u2190 \u2192 to change.'),
-              step: function (dir) { setPref('tmdbLanguage', Locale.next(languages, prefs.tmdbLanguage || 'auto', dir)); applyLocale(); } },
+              note: Ui.text('Automatic uses the TV language for titles and descriptions.'),
+              choices: languages, current: prefs.tmdbLanguage || 'auto',
+              format: function (v) { return v === 'auto' ? Ui.text('Automatic from TV (%1)', tvLanguage) : v; },
+              choose: function (v) { setPref('tmdbLanguage', v); applyLocale(); } },
             { group: Ui.text('Recommendations'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
               note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
                             : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
               act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
             { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
               note: Ui.text('Number of recommendations per streaming app (1–10).'),
-              step: function (dir) {
-                  var count = localeOptions().posterNumber;
-                  setPref('posterNumber', (count - 1 + dir + 10) % 10 + 1);
+              choices: [1,2,3,4,5,6,7,8,9,10], current: localeOptions().posterNumber,
+              choose: function (v) {
+                  setPref('posterNumber', v);
                   page = 0; card = 0; applyLocale();
               } },
             { label: Ui.text('Swipe Up Hint'), value: Ui.text(shelfHint.full ? 'Full' : 'Arrow'), glyph: 'shelf',
-              step: function () { setPref('shelfHint', shelfHint.full ? 'arrow' : 'full'); refreshSettings(); } },
+              choices: ['arrow','full'], current: shelfHint.full ? 'full' : 'arrow',
+              format: function (v) { return Ui.text(v === 'full' ? 'Full' : 'Arrow'); },
+              choose: function (v) { setPref('shelfHint', v); } },
             { label: Ui.text('Show Delay'), value: tmdbRevealSecs === 0 ? Ui.text('Immediately') : Ui.text(tmdbRevealSecs === 1 ? '%1 second' : '%1 seconds', tmdbRevealSecs), glyph: 'shelf',
               note: Ui.text('How long to wait before requesting new recommendations. Ready artwork appears immediately.'),
-              step: function (dir) { setPref('tmdbDelay', Locale.next(revealChoices, tmdbRevealSecs, dir)); refreshSettings(); } }
+              choices: revealChoices, current: tmdbRevealSecs,
+              format: function (v) { return v === 0 ? Ui.text('Immediately') : Ui.text(v === 1 ? '%1 second' : '%1 seconds', v); },
+              choose: function (v) { setPref('tmdbDelay', v); } }
         ] };
         if (id === 'look') return { title: Ui.text('Appearance'), rows: [
-            { group: Ui.text('Status Bar'), label: Ui.text('Clock Format'), value: Locale.clockMode(prefs) === 'auto' ? Ui.text('Automatic from TV (%1)', Ui.text('%1 hours', tvTimeFormat === 'HH12' ? 12 : 24)) : Ui.text('%1 hours', Locale.clockMode(prefs)), glyph: 'look',
-              note: Ui.text('Time and time zone come from the TV. Press OK to cycle between automatic, 24 and 12 hours.'),
-              act: function () { setPref('clockMode', Locale.next(['auto', '24', '12'], Locale.clockMode(prefs))); clock.update(); refreshSettings(); } },
-            { label: Ui.text('Avatar'), value: onOff(prefs.showAvatar !== false), glyph: 'user',
+            { group: Ui.text('Status Bar'), label: Ui.text('Avatar'), value: onOff(prefs.showAvatar !== false), glyph: 'user',
               note: Ui.text('Show or hide the avatar next to the clock.'),
               act: function () { setPref('showAvatar', prefs.showAvatar === false); refreshSettings(); } },
             { group: Ui.text('Home Screen'), label: Ui.text('Liquid Glass Dock'), value: onOff(liquidGlass), glyph: 'look',
@@ -1053,7 +1063,8 @@ Item {
               act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
             { label: Ui.text('Icon Size'), value: Ui.text(iconSizes[iconSizeIndex].name), glyph: 'apps',
               note: Ui.text('Adjust how much of the tile the app icon fills.'),
-              act: function () { iconSizeIndex = (iconSizeIndex + 1) % iconSizes.length; setPref('iconSizeName', iconSizes[iconSizeIndex].name); refreshSettings(); } }
+              choices: iconSizes.map(function (s) { return s.name; }), current: iconSizes[iconSizeIndex].name,
+              choose: function (v) { iconSizeIndex = sizeIndex(v); setPref('iconSizeName', v); } }
         ] };
         return { title: Ui.text('System'), rows: [
             { label: Ui.text('Open System Settings'), act: openTvSettings },
@@ -1116,9 +1127,28 @@ Item {
         property bool open: false
         property var stack: []
     }
+    function choicePage(owner) {
+        var values = owner.choices.slice();
+        var currentIndex = values.indexOf(owner.current);
+        if (owner.pinCurrent && currentIndex > 0) values.unshift(values.splice(currentIndex, 1)[0]);
+        return { title: owner.label, illustration: owner.illustration, rows: values.map(function (v) {
+            return { label: owner.format ? owner.format(v) : Ui.text(String(v)),
+                     detail: owner.formatDetail ? owner.formatDetail(v) : '', checked: v === owner.current,
+                     pick: function () { owner.choose(v); } };
+        }) };
+    }
     function refreshSettings(direction) {
         var level = settings.stack[settings.stack.length - 1];
-        var pg = pageFor(level.page);
+        var pg;
+        if (level.parentPage) {
+            var owner = pageFor(level.parentPage).rows[level.parentIndex];
+            if (!owner || !owner.choices) {
+                settings.stack = settings.stack.slice(0, -1);
+                refreshSettings(-1);
+                return;
+            }
+            pg = choicePage(owner);
+        } else pg = pageFor(level.page);
         level.index = pg.rows.length ? Math.max(0, Math.min(level.index, pg.rows.length - 1)) : -1;
         settingsView.present(level.page, pg, level.index, direction || 0);
     }
@@ -1154,14 +1184,22 @@ Item {
                 refreshSettings(1);
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
             }
+            else if (info.choices) {
+                settings.stack = settings.stack.concat([{ page: 'choice:' + level.page + ':' + level.index,
+                    parentPage: level.page, parentIndex: level.index,
+                    index: info.pinCurrent ? 0 : Math.max(0, info.choices.indexOf(info.current)) }]);
+                refreshSettings(1);
+            }
+            else if (info.pick) {
+                // Start the return before applying a choice that may refresh the UI language or the input inventory.
+                settings.stack = settings.stack.slice(0, -1);
+                refreshSettings(-1);
+                info.pick();
+                refreshSettings();
+            }
             else if (info.input) nameDialog.edit(info.input.text, info.input.limit, info.input.save, info.input.title || info.label, info.note);
             else if (info.act) info.act();
-            else if (info.step) info.step(1);
-        } else if (key === Qt.Key_Left || key === Qt.Key_Right) {
-            // Rows with a list of choices (Streaming Region, Suggestion Language) also step back and forth.
-            var row = settingsView.page.rows[level.index];
-            if (row && row.step) row.step(key === Qt.Key_Left ? -1 : 1);
-        } else return false;
+        } else if (key !== Qt.Key_Left && key !== Qt.Key_Right) return false;
         return true;
     }
 

@@ -42,6 +42,7 @@ QtObject {
         'system': 0x10035F,      // gear
         'apps': 0x1001F7,        // square.grid.2x2
         'shelf': 0x1003B2,       // tv
+        'checkmark': 0x100185,
         'menu-system': 0x10035F, // gear
         'menu-edit': 0x1003B2,   // tv
         'look': 0x100003,        // circle.lefthalf.filled

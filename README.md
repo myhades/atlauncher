@@ -189,10 +189,10 @@ Automatic follows the TV service country and menu language; manual overrides are
 also available. TV values are refreshed every minute. Locale changes invalidate
 incompatible cached suggestions and discard requests from the previous locale.
 
-**Settings → Appearance** selects automatic, 24-hour or 12-hour clock display and
-shows or hides the avatar beside it. Automatic follows the TV clock format; these
-controls do not change the TV's time, time zone or other system settings. Previously
-saved manual 12/24-hour choices are retained until automatic is selected explicitly.
+Under **Settings → General → Language and Region**, open **Interface Language**
+to choose the launcher language. **24-Hour Time** controls the launcher clock.
+Choose On, Off, or Automatic to follow the TV. Existing clock preferences carry over.
+The avatar visibility setting is under **General → Appearance**.
 
 Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 

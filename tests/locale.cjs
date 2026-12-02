@@ -9,8 +9,6 @@ assert.equal(locale.language('zh-Hans'), 'zh-CN');
 assert.equal(locale.language('zh_Hant_HK'), 'zh-HK');
 assert.equal(locale.language('zh-Hant'), 'zh-TW');
 assert.equal(locale.options({uiLanguage:'de'}, 'HK', 'zh-Hant-HK').language, 'zh-HK');
-const list=['auto','IN','US'];assert.equal(locale.next(list,'auto'),'IN');assert.equal(locale.next(list,'auto',-1),'US');
-assert.equal(locale.next(list,'US',1),'auto');assert.equal(locale.next(list,'IN',-1),'auto');assert.equal(locale.next(list,'XX',-1),'US');
 assert.equal(locale.region('IND'),'IN');
 assert.equal(locale.region('garbage'),'US');assert.equal(locale.language('bad value'),'en-US');
 assert(locale.use12Hour({},'HH12'));assert(!locale.use12Hour({},'HH24'));

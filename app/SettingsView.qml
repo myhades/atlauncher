@@ -23,6 +23,7 @@ Item {
     readonly property var currentPanel: currentSlot === 0 ? first : second
     readonly property var otherPanel: currentSlot === 0 ? second : first
     readonly property var page: currentPanel.page
+    readonly property bool showGlobe: page.illustration === 'globe' || currentPanel.selection.illustration === 'globe'
     readonly property int index: currentPanel.rowIndex
     signal hovered(int row)
     signal clicked(int row)
@@ -95,6 +96,7 @@ Item {
     }
     Rectangle {
         x: 255; y: 237; width: 540; height: 540; radius: 115
+        visible: !view.showGlobe
         antialiasing: true; opacity: view.reveal
         gradient: Gradient {
             GradientStop { position: 0; color: '#60646a' }
@@ -106,6 +108,24 @@ Item {
             width: 122; height: 148
             source: 'icons/settings-apple-mark.png'
             fillMode: Image.PreserveAspectFit; smooth: true
+        }
+    }
+    Canvas {
+        visible: view.showGlobe; opacity: view.reveal
+        x: 279; y: 262; width: 492; height: 492
+        // Meridians and parallels share the same circular boundary.
+        onPaint: {
+            var ctx = getContext('2d');
+            ctx.clearRect(0, 0, width, height);
+            ctx.save(); ctx.scale(width / 100, height / 100);
+            ctx.strokeStyle = '#555960'; ctx.lineWidth = 3.15; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(50, 50, 48, 0, 2 * Math.PI); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(27.5, 2, 45, 96); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(50, 2); ctx.lineTo(50, 98);
+            ctx.moveTo(2, 50); ctx.lineTo(98, 50);
+            ctx.moveTo(16, 16); ctx.bezierCurveTo(34, 30, 66, 30, 84, 16);
+            ctx.moveTo(16, 84); ctx.bezierCurveTo(34, 70, 66, 70, 84, 84);
+            ctx.stroke(); ctx.restore();
         }
     }
     SettingsPage { id: first; host: view; slot: 0 }
