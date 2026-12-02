@@ -1,17 +1,19 @@
 import QtQuick 2.9
 import "."
+import "FolderLayout.js" as Layout
 
 Grid {
     id: miniatures
     property var members: []
     property real iconScale: 1.67
-    columns: 3; columnSpacing: 26; rowSpacing: 12
+    x: Layout.insetX; y: Layout.insetY
+    columns: 3; columnSpacing: Layout.columnPitch - Layout.miniWidth; rowSpacing: Layout.rowPitch - Layout.miniHeight
     Repeater {
         model: miniatures.members.slice(0, 9)
         delegate: Rectangle {
             id: cell
             property var member: modelData
-            width: 56; height: 34; radius: 6; antialiasing: true
+            width: Layout.miniWidth; height: Layout.miniHeight; radius: Layout.miniRadius; antialiasing: true
             color: member.color || '#3a414d'
             Loader {
                 anchors.fill: parent

@@ -89,8 +89,11 @@ Item {
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
     property double pointerLockUntil: 0
 
-    readonly property int focusIndex: mode === 'shelf' || restoringMenuFocus || confirmDialog.active ||
-        folderGrid.blocking || (apps[selected] && fadingRemovals[apps[selected].id]) ? -1 : selected
+    readonly property int focusIndex: {
+        if (folderGrid.blocking && apps[selected] && apps[selected].id === folderGrid.folderId) return selected;
+        return mode === 'shelf' || restoringMenuFocus || confirmDialog.active ||
+               (apps[selected] && fadingRemovals[apps[selected].id]) ? -1 : selected;
+    }
     property bool returningToDock: false
     // Below two scene pixels the drawer is visually seated at 1080p.
     readonly property bool dockSeated: Math.abs(dockShift) <= 2
@@ -237,9 +240,7 @@ Item {
 
     function launch(app) {
         if (app.folder) {
-            var tile = tileAt(selected);
-            var origin = tile ? tile.mapToItem(home, tile.width / 2, tile.height / 2) : Qt.point(width / 2, height / 2);
-            folderGrid.open(app, origin, tile ? tile.width * tile.scale : tileW);
+            folderGrid.open(app, tileAt(selected));
             return;
         }
         if (app.id === Cat.SETTINGS_ID) {
@@ -778,7 +779,18 @@ Item {
     function setPref(name, value) { var p = {}; for (var key in prefs) p[key] = prefs[key]; p[name] = value; prefs = p; Store.set('prefs', p); }
     function onOff(on) { return Ui.text(on ? 'On' : 'Off'); }
 
+    function reorderFolderMember(folderId, memberId, targetId) {
+        var folders = JSON.parse(JSON.stringify(prefs.folders || []));
+        var folder = folders.filter(function (f) { return f.id === folderId; })[0];
+        if (!folder) return;
+        var from = folder.members.indexOf(memberId), to = folder.members.indexOf(targetId);
+        if (from < 0 || to < 0 || from === to) return;
+        folder.members.splice(to, 0, folder.members.splice(from, 1)[0]);
+        setPref('folders', folders);
+        updateApps();
+    }
     function moveToFolder(app, target) {
+        var source = folderGrid.shown ? folderGrid.folderId : '';
         var list = JSON.parse(JSON.stringify(prefs.folders || []));
         if (target === 'new') {
             target = 'folder:' + Date.now();
@@ -790,6 +802,7 @@ Item {
         });
         setPref('folders', list.filter(function (f) { return f.members.length; }));
         updateApps();
+        if (source && appById[source]) return;
         var focus = apps.map(function (a) { return a.id; }).indexOf(target || app.id);
         if (focus >= 0) openAt(focus);
     }
@@ -1094,28 +1107,25 @@ Item {
         property string appId: ''
         function arm(id) { appId = id; restart(); }
         onTriggered: {
-            var app = home.apps[home.selected];
+            var app = home.contextApp();
             if (!home.menuApp || home.menuApp.id !== appId || !app || app.id !== appId) { stop(); return; }
             if (okGap.running || !appMenu.shown || Date.now() - home.selectStarted < 1500) return;
             stop();
             home.closeMenu();
-            home.startEditing();
+            if (folderGrid.shown) folderGrid.startEditing(); else home.startEditing();
         }
     }
     property bool okDown: false
     property bool okSuppress: false
     Timer {
         id: holdTimer
-        interval: folderGrid.shown ? 600 : home.longPressMs
+        interval: home.longPressMs
         onTriggered: {
             if (!home.okDown) return;
             home.okDown = false;
             home.okSuppress = true;
-            if (folderGrid.shown) folderGrid.manage();
-            else {
-                home.openAppMenu();
-                if (home.menuApp) dragHold.arm(home.menuApp.id);
-            }
+            home.openAppMenu();
+            if (home.menuApp) dragHold.arm(home.menuApp.id);
             home.pressTarget = '';
         }
     }
@@ -1153,12 +1163,28 @@ Item {
             menuFocusDelay.stop();
             restoringMenuFocus = false;
         }
-        if (folderGrid.blocking) {
+        if (appMenu.shown) {
+            if (isOk(key)) {
+                if (okGap.running) okGap.stop();
+                else if (!okSuppress && !repeat && !okDown) { okSuppress = true; menuActivate(); }
+            } else { dragHold.stop(); menuKey(key, back); }
+            return true;
+        }
+        if (folderGrid.blocking && !settings.open) {
             if (!folderGrid.canNavigate && !back) return true;
             if (isOk(key)) {
                 if (okGap.running) { okGap.stop(); return true; }
-                if (!repeat && !okSuppress && !okDown) { okDown = true; holdTimer.restart(); }
-            } else if (back) { holdTimer.stop(); okDown = false; folderGrid.shown = false; }
+                if (!repeat && !okSuppress && !okDown) {
+                    if (folderGrid.editing) { okSuppress = true; folderGrid.finishEditing(); }
+                    else {
+                        okDown = true; selectStarted = Date.now();
+                        if (folderGrid.selected >= 0) { pressTarget = 'held'; holdTimer.restart(); }
+                    }
+                }
+            } else if (back) {
+                holdTimer.stop(); okDown = false; pressTarget = '';
+                if (folderGrid.editing) folderGrid.finishEditing(); else folderGrid.shown = false;
+            }
             else folderGrid.navigate(key);
             return true;
         }
@@ -1190,14 +1216,12 @@ Item {
         if (isOk(key)) {
             if (okGap.running) { okGap.stop(); return true; }      // a repeat pair: still held
             if (okSuppress || repeat || okDown) return true;
-            if (appMenu.shown) { okSuppress = true; menuActivate(); return true; }
             if (settings.open) { okSuppress = true; settingsKey(key, false); return true; }
             if (editing) { okSuppress = true; finishEditing(); return true; }
             okDown = true;
             if (mode !== 'shelf') { selectStarted = Date.now(); pressTarget = 'held'; holdTimer.restart(); }
             return true;
         }
-        if (appMenu.shown) { dragHold.stop(); return menuKey(key, back); }
         if (settings.open) return settingsKey(key, back);
         if (repeat && Date.now() - lastMove < repeatMs) return true;
         if (editing) handled = editKey(key, back);
@@ -1228,8 +1252,9 @@ Item {
         var info = installed && installed[app.id];
         return !!info && !app.builtin && !info.systemApp && app.id.indexOf('com.webos.') !== 0 && app.id !== 'airplay';
     }
+    function contextApp() { return folderGrid.shown ? folderGrid.members[folderGrid.selected] : apps[selected]; }
     function openAppMenu() {
-        var app = apps[selected];
+        var app = contextApp();
         if (!app || app.gap || confirmDialog.blocking) return;
         menuApp = app;
         call('luna://com.webos.applicationManager/running', {}, function (r) {
@@ -1250,12 +1275,13 @@ Item {
     function showMenu(rows) {
         appMenu.rows = rows;
         appMenu.index = 0;
-        var t = tileAt(selected), p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
+        var t = folderGrid.shown ? folderGrid.tileAt(folderGrid.selected) : tileAt(selected);
+        var p = t ? t.mapToItem(home, t.width / 2, t.height / 2) : Qt.point(960, 540);
         var edge = tileW * 1.188 / 2, gap = 34;
-        var onRight = selected % cols < cols / 2;
+        var onRight = folderGrid.shown ? p.x + edge + gap + appMenu.width <= width - 24 : selected % cols < cols / 2;
         var left = onRight ? p.x + edge + gap : p.x - edge - gap - appMenu.width;
         var tileTop = p.y - 75 * 1.188;
-        var bottomInset = row(selected) === 0 ? 82 : 24;
+        var bottomInset = !folderGrid.shown && row(selected) === 0 ? 82 : 24;
         var top = Math.max(24, Math.min(height - bottomInset - appMenu.height, tileTop));
         appMenu.place(left, top, onRight ? left : left + appMenu.width, tileTop + 12);
     }
@@ -1287,9 +1313,12 @@ Item {
             var target = folderMenu.rows[folderMenu.index].id;
             closeMenu(); moveToFolder(app, target);
         } else if (row.id === 'move') {
-            folderMenu.rows = [{ id: 'new', label: Ui.text('New Folder') }].concat((prefs.folders || []).map(function (f) {
-                return { id: f.id, label: f.name };
-            }));
+            var destinations = (prefs.folders || []).filter(function (f) {
+                return !folderGrid.shown || f.id !== folderGrid.folderId;
+            }).map(function (f) { return { id: f.id, label: f.name }; });
+            if (folderGrid.shown) destinations.push({ id: '', label: Ui.text('Home Screen') });
+            else destinations.unshift({ id: 'new', label: Ui.text('New Folder') });
+            folderMenu.rows = destinations;
             folderMenu.index = 0;
             var overlap = appMenu.width * 0.09;
             var side = appMenu.x + appMenu.width - overlap;
@@ -1309,7 +1338,7 @@ Item {
             });
         } else if (row.id === 'edit') {
             closeMenu();
-            startEditing();
+            if (folderGrid.shown) folderGrid.startEditing(); else startEditing();
         } else if (row.id === 'delete') {
             askDelete(app, true);
             closeMenu();
@@ -1437,7 +1466,10 @@ Item {
         id: menuScene
         anchors.fill: parent
         visible: !settings.open
-        Item { id: homeScene; anchors.fill: parent }
+        Item {
+            id: launcherScene; anchors.fill: parent
+            Item { id: homeScene; anchors.fill: parent; enabled: !folderGrid.blocking }
+        }
         MouseArea {
             anchors.fill: parent; z: 1
             visible: appMenu.shown || (home.restoringMenuFocus && appMenu.visible)
@@ -1791,7 +1823,7 @@ Item {
         // ---- App icons: the Dock row and the grid below it ----
         Rectangle {
             anchors.fill: parent; z: 1
-            color: "black"; opacity: appMenu.shown ? 0.30 : 0
+            color: "black"; opacity: appMenu.shown && !folderGrid.blocking ? 0.30 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
@@ -1822,7 +1854,7 @@ Item {
                 suppressLabel: home.restoringMenuFocus
                 readonly property bool ownsMenu: focused && !!home.menuApp && home.menuApp.id === app.id
                 menuSelected: ownsMenu && appMenu.shown
-                holding: focused && (home.pressTarget === 'held' || (ownsMenu && !appMenu.shown) || (pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
+                holding: focused && ((!app.folder && home.pressTarget === 'held') || (ownsMenu && !appMenu.shown) || (!app.folder && pointer.pressed && !home.menuApp && !home.editing && !home.visualEdit))
                 pressed: focused && home.pressTarget === 'tile'
                 Behavior on x { enabled: home.editing; NumberAnimation { duration: 320; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
                 MouseArea {
@@ -1892,13 +1924,24 @@ Item {
     // ---- App menu (hold OK on an app) ----
     FolderGrid {
         id: folderGrid
+        parent: launcherScene; z: 1
         anchors.fill: parent
         iconScale: home.iconScale
         backgroundItem: homeScene
         folder: home.appById[folderId] || null
         onLaunchMember: { shown = false; home.launch(member); }
         onRenameRequested: home.renameFolder(folder)
-        onManageRequested: { shown = false; home.openPage(folder.id); }
+        menuMember: appMenu.shown && home.menuApp ? home.menuApp.id : ''
+        inputBlocked: !!home.menuApp || home.restoringMenuFocus || confirmDialog.active || nameDialog.visible
+        suspendFocus: home.restoringMenuFocus || confirmDialog.active
+        holding: home.pressTarget === 'held'
+        holdInterval: home.longPressMs
+        onMenuRequested: { home.openAppMenu(); if (home.menuApp) dragHold.arm(home.menuApp.id); }
+        onPointerHeld: home.selectStarted = Date.now()
+        onPointerReleased: dragHold.stop()
+        onReorderRequested: home.reorderFolderMember(folderId, memberId, targetId)
+        onBlockingChanged: if (!blocking) home.pointerLockUntil = Date.now() + 240
+        onShownChanged: if (!shown && home.menuApp && !home.menuApp.folder) home.closeMenu()
     }
 
     AppMenu {
@@ -1906,7 +1949,7 @@ Item {
         primary: true
         parent: menuScene; z: 2
         inactive: folderMenu.shown
-        sceneSource: homeScene
+        sceneSource: launcherScene
         onVisibleChanged: if (!visible) {
             if (home.restoringMenuFocus) menuFocusDelay.restart();
             confirmDialog.present(true);
