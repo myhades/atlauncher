@@ -5,6 +5,7 @@ import "FolderMotion.js" as Motion
 Item {
     id: grid
     property Item backgroundItem
+    property real iconScale: 1.67
     property bool shown: false
     property bool membersFocused: false
     readonly property bool blocking: shown || motion.running || expansion > 0
@@ -179,6 +180,7 @@ Item {
                         z: grid.selected === index ? 1 : 0
                         sourceComponent: Tile {
                             app: slot.member; inGrid: true; labelWidth: 344
+                            iconScale: grid.iconScale
                             focused: grid.canNavigate && !viewport.drag.active && grid.selected === slot.memberIndex
                             MouseArea {
                                 anchors.fill: parent; enabled: grid.canNavigate && slot.sheet === grid.page

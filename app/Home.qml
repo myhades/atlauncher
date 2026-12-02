@@ -1893,6 +1893,7 @@ Item {
     FolderGrid {
         id: folderGrid
         anchors.fill: parent
+        iconScale: home.iconScale
         backgroundItem: homeScene
         folder: home.appById[folderId] || null
         onLaunchMember: { shown = false; home.launch(member); }
