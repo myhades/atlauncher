@@ -2,6 +2,8 @@
 
 // English source strings are stable keys. Parameters and user-supplied names are never translated.
 var entries = {
+    "%1hr": ["%1 Std.", "%1 小时", "%1 小時"],
+    "%1hr %2min": ["%1 Std. %2 Min.", "%1 小时 %2 分钟", "%1 小時 %2 分鐘"],
     "%1 min": ["%1 Min.", "%1 分钟", "%1 分鐘"],
     "%1 min per episode": ["%1 Min. pro Folge", "每集 %1 分钟", "每集 %1 分鐘"],
     "%1 AM": ["%1 AM", "上午 %1", "上午 %1"],

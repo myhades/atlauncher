@@ -19,18 +19,16 @@ PosterViewport {
     enabled: present && pictureLayer.entering
 
     TitleMark {
-        x: 90 + page.detailShift * summary.opacity
+        x: 90
         y: 500; width: 680; height: 220
         maxW: width; maxH: height; scene: page.scene
     }
     Item {
         id: summary
         x: 90 + page.detailShift; y: 810; width: 1740; height: 180
-        opacity: page.homeView.filmDetails ? 1 : 0
+        opacity: page.homeView.filmDetailOpacity
         visible: opacity > 0
         enabled: page.homeView.filmDetails
-        Behavior on opacity { NumberAnimation { duration: 230; easing.type: Easing.OutQuad } }
-        transform: Translate { y: 14 * (1 - summary.opacity) }
         Column {
             spacing: 15
             Repeater {
@@ -59,42 +57,44 @@ PosterViewport {
                 color: 'white'
             }
             Row {
-                spacing: 14
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: {
+                spacing: 18
+                Repeater {
+                    model: {
                         var f = page.film;
-                        if (!f) return '';
+                        if (!f) return [];
                         var fields = [f.genre, f.year];
-                        if (f.runtime > 0) fields.push(Ui.text('%1 min', f.runtime));
+                        if (f.runtime >= 60) {
+                            var hours = Math.floor(f.runtime / 60), minutes = f.runtime % 60;
+                            fields.push(minutes ? Ui.text('%1hr %2min', hours, minutes) : Ui.text('%1hr', hours));
+                        } else if (f.runtime > 0) fields.push(Ui.text('%1 min', f.runtime));
                         else if (f.episodeMinutes > 0) fields.push(Ui.text('%1 min per episode', f.episodeMinutes));
-                        return fields.filter(function(v) { return !!v; }).join('   ·   ');
+                        return fields.filter(function(v) { return !!v; });
                     }
-                    color: '#99ffffff'; font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 28
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; text: modelData
+                        color: '#99ffffff'; font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 28
+                    }
                 }
                 Repeater {
                     model: page.film && page.film.formats || []
                     Item {
-                        id: formatMark
+                        id: badge
                         readonly property string label: String(modelData)
-                        readonly property bool resolution: /^(4K|8K|HD|SD|UHD)$/i.test(label)
-                        readonly property bool twoLines: /^Dolby\s+/i.test(label)
+                        readonly property string key: label.toLowerCase().replace(/\s+/g, '-')
                         anchors.verticalCenter: parent.verticalCenter
-                        width: badge.implicitWidth + (twoLines ? 2 : 12); height: 22
-                        opacity: 0.51
-                        Rectangle {
-                            anchors.fill: parent; visible: !formatMark.twoLines; radius: 4
-                            color: formatMark.resolution ? 'white' : 'transparent'
-                            border.width: 2; border.color: 'white'
+                        height: 22
+                        width: picture.status === Image.Ready ? height * picture.implicitWidth / picture.implicitHeight : fallback.implicitWidth
+                        opacity: 0.50
+                        Image {
+                            id: picture; anchors.fill: parent
+                            source: page.homeView.badgeRoot && /^(hd|4k|hdr|dolby-vision|dolby-atmos|cc|sdh|ad)$/.test(badge.key)
+                                    ? page.homeView.badgeRoot + badge.key + '.png' : ''
+                            smooth: true; mipmap: true
                         }
                         Text {
-                            id: badge; anchors.centerIn: parent
-                            text: formatMark.twoLines ? formatMark.label.replace(/\s+/, '\n') : formatMark.label
-                            horizontalAlignment: Text.AlignHCenter
-                            color: formatMark.resolution ? '#171717' : 'white'
-                            font.family: Style.face(text); font.weight: Font.Bold
-                            font.pixelSize: formatMark.twoLines ? 13 : 17
-                            lineHeightMode: Text.FixedHeight; lineHeight: formatMark.twoLines ? 12 : 20
+                            id: fallback; anchors.centerIn: parent
+                            visible: picture.status !== Image.Ready; text: badge.label
+                            color: 'white'; font.family: Style.face(text); font.weight: Font.DemiBold; font.pixelSize: 19
                         }
                     }
                 }

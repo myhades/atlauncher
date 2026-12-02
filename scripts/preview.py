@@ -48,6 +48,10 @@ def load_snapshot():
         if icon.is_file():
             app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
     shelves = CACHE / "custom/shelves/index.json"
+    for badges in (CACHE / "custom/media-badges", data / "custom/media-badges"):
+        if badges.is_dir():
+            model["badgeRoot"] = QUrl.fromLocalFile(str(badges)).toString() + "/"
+            break
     if shelves.is_file():
         model["shelfOverrides"] = json.loads(shelves.read_text("utf-8"))
         for films in model["shelfOverrides"].values():

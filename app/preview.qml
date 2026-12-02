@@ -67,6 +67,7 @@ Window {
                 installed: win.snapshot ? win.snapshot.installed : null
                 layerCatalog: win.snapshot ? win.snapshot.layers : ({})
                 shelfOverrides: win.snapshot && win.snapshot.shelfOverrides || ({})
+                badgeRoot: win.snapshot && win.snapshot.badgeRoot || ''
                 pointerEnabled: !win.scripted
                 focus: true
             }

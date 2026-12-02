@@ -12,6 +12,31 @@ Item {
     readonly property string logo: scene && scene.logo ? scene.logo : ''
     readonly property int decodeW: 700
 
+    // Read the final mip level once per fragment from a tiny copy of the title.
+    // Unpremultiplying its average colour keeps thin white lettering and solid white logos equally legible.
+    ShaderEffectSource {
+        id: logoColor
+        sourceItem: img.status === Image.Ready ? img : null
+        textureSize: Qt.size(32, 16); mipmap: true; smooth: true; visible: false
+    }
+    ShaderEffect {
+        anchors.centerIn: img
+        anchors.verticalCenterOffset: -18
+        width: 5.8 * (130 + 0.59 * img.width); height: 5.8 * (153 + 0.12 * img.height)
+        visible: img.status === Image.Ready
+        property variant meanColor: logoColor
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D meanColor;
+            uniform lowp float qt_Opacity;
+            void main() {
+                lowp vec4 avg = texture2D(meanColor, vec2(0.5), 8.0);
+                highp float white = min(avg.r, min(avg.g, avg.b)) / max(0.001, avg.a);
+                highp vec2 p = (qt_TexCoord0 - 0.5) * 5.8;
+                highp float cloud = max(0.0, (exp(-0.5 * dot(p,p)) - 0.015) / 0.985);
+                gl_FragColor = vec4(0.0, 0.0, 0.0, qt_Opacity * 0.52 * smoothstep(0.78,0.96,white) * cloud);
+            }"
+    }
     Image {
         id: img
         anchors.left: parent.left
