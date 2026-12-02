@@ -932,19 +932,24 @@ Item {
             }) };
         }
         if (id === 'top') return { title: Ui.text('Settings'), rows: [
+            { label: Ui.text('General'), page: 'preferences' },
             { label: Ui.text('Profiles and Accounts'), page: 'accounts' },
             { label: Ui.text('Video and Audio'), page: 'av' },
-            { label: Ui.text('General'), page: 'preferences' },
             { label: Ui.text('Apps'), page: 'apps', glyph: 'apps', note: Ui.text('Show or hide apps on the Home Screen, and rearrange them.') },
             { label: Ui.text('Top Shelf'), page: 'shelf', glyph: 'shelf', note: Ui.text('What appears above the Dock.') }
         ].concat(onTv ? [
             { label: Ui.text('Input Source'), glyph: 'tv', page: 'sources', note: Ui.text('Rename inputs and choose when they appear on the Home Screen.') },
             { label: Ui.text('System'), page: 'system', glyph: 'system' }
         ] : []) };
-        if (id === 'accounts') return { title: Ui.text('Profiles and Accounts'), rows: [] };
+        if (id === 'accounts') return { title: Ui.text('Profiles and Accounts'), rows: [
+            { group: Ui.text('Default'), label: Ui.text('Add Default Profile') },
+            { group: Ui.text('Other'), label: Ui.text('Add New Profile') }
+        ] };
         if (id === 'av') return { title: Ui.text('Video and Audio'), rows: [
-            { label: Ui.text('Navigation Clicks'), value: Ui.text(prefs.navigationClicks === false ? 'Off' : 'On'),
-              act: function () { setPref('navigationClicks', prefs.navigationClicks === false); refreshSettings(); } }
+            { group: Ui.text('Audio'), label: Ui.text('Navigation Clicks'), value: onOff(prefs.navigationClicks !== false),
+              act: function () { setPref('navigationClicks', prefs.navigationClicks === false); refreshSettings(); } },
+            { label: Ui.text('Sound Effects and Music'), value: onOff(prefs.soundEffectsAndMusic !== false),
+              act: function () { setPref('soundEffectsAndMusic', prefs.soundEffectsAndMusic === false); refreshSettings(); } }
         ] };
         if (id === 'preferences') return { title: Ui.text('General'), rows: [
             { label: Ui.text('About'), page: 'about' },

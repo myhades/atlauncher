@@ -16,12 +16,17 @@ c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetch
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
 c.Ui.languageName=()=> 'English';
 const pages=id=>c.pageFor(id).rows.map(r=>r.page);
-assert.deepEqual(Array.from(pages('top')),['accounts','av','preferences','apps','shelf','sources','system']);
-assert.equal(c.pageFor('top').rows[2].label,'General');
-assert.equal(c.pageFor('accounts').rows.length,0);
+c.onOff=v=>v?'On':'Off';
+assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps','shelf','sources','system']);
+assert.deepEqual(Array.from(c.pageFor('accounts').rows,r=>[r.group,r.label,!!(r.page||r.act||r.choices||r.input)]),
+    [['Default','Add Default Profile',false],['Other','Add New Profile',false]]);
 const clicks=()=>c.pageFor('av').rows[0];
 c.setPref=(name,value)=>{c.prefs[name]=value;};c.refreshSettings=()=>{};
-assert.equal(c.pageFor('av').rows.length,1);
+assert.equal(c.pageFor('av').rows.length,2);
+assert.equal(clicks().group,'Audio');
+const effects=()=>c.pageFor('av').rows[1];
+assert.equal(effects().label,'Sound Effects and Music');effects().act();assert.equal(effects().value,'Off');
+assert.equal(clicks().value,'On');
 assert.equal(clicks().label,'Navigation Clicks');assert.equal(clicks().value,'On');
 clicks().act();assert.equal(c.prefs.navigationClicks,false);assert.equal(clicks().value,'Off');
 clicks().act();assert.equal(c.prefs.navigationClicks,true);assert.equal(clicks().value,'On');
@@ -44,7 +49,7 @@ for(const asHome of [false,true]){
     assert.equal(!!system[1].note,asHome);
 }
 c.onTv=false;
-assert.deepEqual(Array.from(pages('top')),['accounts','av','preferences','apps','shelf']);
+assert.deepEqual(Array.from(pages('top')),['preferences','accounts','av','apps','shelf']);
 assert(pages('preferences').includes('about'));
 c.onTv=true;
 const upd=c.pageFor('apps').rows[1];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
