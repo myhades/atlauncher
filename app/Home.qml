@@ -1757,7 +1757,7 @@ Item {
             y: dockGlass.y - blur + dy
             shapeW: dockGlass.width; shapeH: dockGlass.height
             radius: dockGlass.radius; rightRadius: dockGlass.rightRadius
-            blur: 44; dy: 4; strength: 0.055
+            blur: 44; dy: 4; strength: 0.035
             visible: home.liquidGlass
         }
         Glass {
