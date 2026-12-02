@@ -19,13 +19,18 @@ Item {
     property int headingReturn: 0
     readonly property real pagePosition: slide.value
     readonly property bool canNavigate: membersFocused && !slide.running
+    property real originScale: 0.22
     property point origin
     readonly property real expansion: motion.value
+    readonly property real panelOpacity: Math.min(1, expansion * 32)
+    // Once defocused, the original folder belongs in the blurred home backdrop again.
+    readonly property real homeThumbnailOpacity: Math.max(1 - panelOpacity, Math.min(1, (expansion - 0.16) / 0.28))
     signal launchMember(var member)
     signal renameRequested()
     signal manageRequested()
 
-    function open(item, point) {
+    function open(item, point, tileWidth) {
+        originScale = (tileWidth || 250) / panel.width;
         origin = point || Qt.point(width / 2, height / 2);
         slide.stop();
         page = 0; slide.value = 0; selected = 0; headingReturn = 0;
@@ -87,6 +92,7 @@ Item {
     }
     onShownChanged: {
         var release = !shown && membersFocused ? 170 : 0;
+        if (!shown && expansion === 1) originScale = 250 / panel.width;
         membersFocused = false;
         motion.travel(expansion, shown ? 1 : 0, shown ? Motion.opening : Motion.closing, release, shown ? 225 : 0);
     }
@@ -106,8 +112,9 @@ Item {
         id: panel
         width: 1220; height: 768; radius: 42
         color: '#49364050'; border.width: 2; border.color: '#2de1e8f2'
-        scale: 0.22 + 0.78 * grid.expansion
-        opacity: Math.min(1, grid.expansion * 6)
+        scale: grid.originScale + (1 - grid.originScale) * grid.expansion
+        // The home thumbnail hands over its pixels near the origin, before the grid travels.
+        opacity: grid.panelOpacity
         x: grid.origin.x + (grid.width / 2 - grid.origin.x) * grid.expansion - width / 2
         y: grid.origin.y + (grid.height / 2 - grid.origin.y) * grid.expansion - height / 2
         MouseArea { anchors.fill: parent }
@@ -165,6 +172,8 @@ Item {
                         readonly property var member: modelData
                         active: Math.abs(sheet - grid.pagePosition) <= 1
                         width: 250; height: 150
+                        // The thumbnail has a slightly larger image-to-container ratio than the open grid.
+                        scale: 1 + (56 / width * panel.width / 250 - 1) * (1 - grid.expansion)
                         x: sheet * viewport.width + viewport.width / 2 - width / 2 + (cell % grid.columns - 1) * 394
                         y: 50 + Math.floor(cell / grid.columns) * 239
                         z: grid.selected === index ? 1 : 0

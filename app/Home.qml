@@ -239,7 +239,7 @@ Item {
         if (app.folder) {
             var tile = tileAt(selected);
             var origin = tile ? tile.mapToItem(home, tile.width / 2, tile.height / 2) : Qt.point(width / 2, height / 2);
-            folderGrid.open(app, origin);
+            folderGrid.open(app, origin, tile ? tile.width * tile.scale : tileW);
             return;
         }
         if (app.id === Cat.SETTINGS_ID) {
@@ -1810,8 +1810,9 @@ Item {
                 app: (home.rev, home.appById[aid] || ({}))
                 visible: !app.gap
                 enabled: !home.fadingRemovals[aid]
-                opacity: enabled ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
+                property real inventoryOpacity: enabled ? 1 : 0
+                Behavior on inventoryOpacity { NumberAnimation { duration: home.removalFadeMs; easing.type: Easing.OutQuad } }
+                opacity: inventoryOpacity * (folderGrid.folderId === aid ? folderGrid.homeThumbnailOpacity : 1)
                 x: home.marginX + (index % home.cols) * (home.tileW + home.gap)
                 y: r === 0 ? home.dockTop + home.dockShift : home.gridTop + (r - 1) * home.rowPitch + home.gridShift
                 inGrid: r > 0
