@@ -3,9 +3,11 @@ import "."
 
 Rectangle {
     id: dialog
-    color: "#ed1c2029"
+    color: systemEntry ? "transparent" : "#ed1c2029"
     visible: false
     property var backKeys: []
+    property bool systemEntry: false
+    property Item backgroundItem
     property string heading
     property var commit
     property int row: 0
@@ -20,15 +22,20 @@ Rectangle {
     ]
     signal closed()
 
-    function edit(title, label, limit, callback) {
+    function edit(title, label, limit, callback, nativeKeyboard) {
+        systemEntry = !!nativeKeyboard;
         heading = title; commit = callback; field.maximumLength = limit; field.text = label;
         row = 0; column = 0; uppercase = false; composing = false; visible = true;
-        dialog.forceActiveFocus(); field.selectAll();
+        if (systemEntry) folderEditor.item.begin(label, limit);
+        else { dialog.forceActiveFocus(); field.selectAll(); }
     }
     function finish(save) {
+        if (!visible) return;
         var callback = commit;
+        if (systemEntry && save) Qt.inputMethod.commit();
+        var value = systemEntry ? folderEditor.item.value : field.text;
         commit = null; composing = false; Qt.inputMethod.hide(); visible = false;
-        if (save && callback) callback(field.text.trim());
+        if (save && callback) callback(value.trim());
         closed();
     }
     function insertText(value) {
@@ -72,7 +79,7 @@ Rectangle {
     Keys.onPressed: {
         var k = event.key;
         if (k === Qt.Key_Escape || k === Qt.Key_Back || backKeys.indexOf(k) >= 0) finish(false);
-        else if (composing) { event.accepted = false; return; }
+        else if (systemEntry || composing) { event.accepted = false; return; }
         else if (k === Qt.Key_Up || k === Qt.Key_Down) moveRow(k === Qt.Key_Up ? -1 : 1);
         else if (k === Qt.Key_Left || k === Qt.Key_Right)
             column = Math.max(0, Math.min(rows[row].length - 1, column + (k === Qt.Key_Left ? -1 : 1)));
@@ -84,7 +91,16 @@ Rectangle {
         event.accepted = true;
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: dialog.finish(false) }
+    Loader {
+        id: folderEditor
+        anchors.fill: parent; active: dialog.visible && dialog.systemEntry
+        sourceComponent: FolderNameInput {
+            backgroundItem: dialog.backgroundItem
+            onFinished: dialog.finish(save)
+        }
+    }
     Column {
+        visible: !dialog.systemEntry
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.22; spacing: 32
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Ui.text(dialog.heading); color: "white"; font.family: Style.face(text); font.pixelSize: 42 }

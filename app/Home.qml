@@ -800,7 +800,7 @@ Item {
             setPref('folders', list);
             updateApps();
             if (settings.open) refreshSettings();
-        });
+        }, true);
     }
     function folderPage(id) {
         var folder = appById[id], rows = [];
@@ -1946,6 +1946,7 @@ Item {
         id: nameDialog
         anchors.fill: parent
         backKeys: home.backKeys
+        backgroundItem: settings.open ? settingsView : folderGrid.blocking ? folderGrid : homeScene
         onClosed: home.forceActiveFocus()
     }
 
