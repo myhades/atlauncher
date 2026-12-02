@@ -277,19 +277,19 @@ Item {
         }
         Rectangle {
             id: titlePill
-            parent: stage; z: 2
+            parent: grid.overlay || stage; z: 2
             readonly property bool highlighted: grid.membersFocused && grid.selected < 0 && !grid.suspendFocus
             onHighlightedChanged: titleLight.travel(titleLight.value, highlighted ? 1 : 0, highlighted ? Motion.titleGain : Motion.titleLoss, 0, 0)
             FolderTransition { id: titleLight; onFinished: grid.finishRelease() }
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (stage.height - panel.openHeight) / 2 - height - 26
+            y: (parent.height - panel.openHeight) / 2 - height - 26
             height: 101; width: Math.min(1110, heading.implicitWidth + 100)
             scale: 1 + 0.021 * titleLight.value
             radius: height / 2; antialiasing: true
             readonly property real tone: 0.18 + 0.75 * titleLight.value
             color: Qt.rgba(tone, tone, tone, 0.75 + 0.22 * titleLight.value)
             opacity: grid.expansion
-            visible: opacity > 0
+            visible: grid.blocking && opacity > 0
             Loader {
                 anchors.fill: parent; active: panelRim.active
                 sourceComponent: GlassRim {

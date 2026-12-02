@@ -263,7 +263,8 @@ Item {
         width: tile.labelWidth
         transformOrigin: Item.Top
         scale: 1 / tile.scale
-        y: tile.height + 19 / tile.scale
+        property real thumbnailScale: tile.scale
+        y: tile.height / 2 + (tile.height * thumbnailScale / 2 + 19) / tile.scale
         horizontalAlignment: Text.AlignHCenter
         text: Ui.appName(tile.app)
         font.family: Style.face(text)
@@ -277,11 +278,10 @@ Item {
         opacity: tile.inGrid ? menuFade * focusAmount : 0
         visible: opacity > 0
 
-        // Keep the thumbnail's caption in the captured home scene throughout the folder zoom.
+        // The tile stays in the home scene. Pin its caption's baseline while the tile releases the press.
         states: State {
-            when: !!tile.folderView && tile.folderView.blocking && !!tile.folderView.backgroundItem
-            ParentChange { target: caption; parent: tile.folderView ? tile.folderView.backgroundItem : tile }
-            PropertyChanges { target: caption; explicit: true; opacity: caption.opacity }
+            when: !!tile.folderView && tile.folderView.blocking
+            PropertyChanges { target: caption; explicit: true; thumbnailScale: tile.scale; opacity: caption.opacity }
         }
     }
 }
