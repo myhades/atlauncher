@@ -46,13 +46,13 @@ PosterViewport {
             }
         }
         Column {
-            x: 420; width: summary.width - x; spacing: 12
+            x: 420; width: summary.width - x; spacing: 16
             Text {
                 width: parent.width; visible: !!text
                 text: page.film && page.film.overview || ''
                 textFormat: Text.PlainText; wrapMode: Text.WordWrap
                 maximumLineCount: 4; elide: Text.ElideRight
-                font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 27
+                font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 30
                 color: 'white'
             }
             Row {
@@ -67,16 +67,31 @@ PosterViewport {
                         else if (f.episodeMinutes > 0) fields.push(Ui.text('%1 min per episode', f.episodeMinutes));
                         return fields.filter(function(v) { return !!v; }).join('   ·   ');
                     }
-                    color: '#d9d9dd'; font.family: Style.face(text); font.pixelSize: 22
+                    color: '#99ffffff'; font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 28
                 }
                 Repeater {
                     model: page.film && page.film.formats || []
-                    Rectangle {
-                        width: badge.implicitWidth + 14; height: 30; radius: 5
-                        color: '#66000000'; border.color: '#a0ffffff'
+                    Item {
+                        id: formatMark
+                        readonly property string label: String(modelData)
+                        readonly property bool resolution: /^(4K|8K|HD|SD|UHD)$/i.test(label)
+                        readonly property bool twoLines: /^Dolby\s+/i.test(label)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: badge.implicitWidth + (twoLines ? 2 : 12); height: 22
+                        opacity: 0.51
+                        Rectangle {
+                            anchors.fill: parent; visible: !formatMark.twoLines; radius: 4
+                            color: formatMark.resolution ? 'white' : 'transparent'
+                            border.width: 2; border.color: 'white'
+                        }
                         Text {
-                            id: badge; anchors.centerIn: parent; text: modelData
-                            color: '#ebebed'; font.family: Style.face(text); font.pixelSize: 18
+                            id: badge; anchors.centerIn: parent
+                            text: formatMark.twoLines ? formatMark.label.replace(/\s+/, '\n') : formatMark.label
+                            horizontalAlignment: Text.AlignHCenter
+                            color: formatMark.resolution ? '#171717' : 'white'
+                            font.family: Style.face(text); font.weight: Font.Bold
+                            font.pixelSize: formatMark.twoLines ? 13 : 17
+                            lineHeightMode: Text.FixedHeight; lineHeight: formatMark.twoLines ? 12 : 20
                         }
                     }
                 }

@@ -6,8 +6,22 @@ Item {
     anchors.fill: parent
     property bool onScreen: false
     property int count: 0
-    property int current: 0
     property var background
+    // Follow the image behind the dots, including when a turn reverses or another image is queued.
+    readonly property var centerScene: background && (background.pageDirection && background.pageProgress < 0.5
+        ? background.back.scene : background.front.scene)
+    readonly property int centerIndex: centerScene && centerScene.pageIndex !== undefined ? centerScene.pageIndex : -1
+    property int current: -1
+    onCenterIndexChanged: {
+        if (background && background.pageDirection && onScreen) handoff.restart();
+        else { handoff.stop(); current = centerIndex; }
+    }
+    Timer {
+        id: handoff
+        // The new dot appears one or two rendered frames after the edge passes it.
+        interval: 25
+        onTriggered: pager.current = pager.centerIndex
+    }
     signal navigate(int step)
     opacity: onScreen && count > 1 ? 1 : 0
     visible: opacity > 0
@@ -48,11 +62,17 @@ Item {
             Repeater {
                 model: pager.count
                 Rectangle {
+                    id: dot
                     width: 9; height: 9; radius: 4.5; color: 'white'
-                    opacity: index === pager.current ? 1 : 0.32
-                    scale: index === pager.current ? 1.12 : 1
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
+                    opacity: 0.25
+                    states: State {
+                        name: "lit"; when: index === pager.current
+                        PropertyChanges { target: dot; opacity: 1 }
+                    }
+                    transitions: Transition {
+                        from: "lit"; to: ""
+                        NumberAnimation { property: "opacity"; duration: 250; easing.type: Easing.OutSine }
+                    }
                 }
             }
         }

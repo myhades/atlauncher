@@ -383,7 +383,10 @@ Item {
             result.src = st === 'row' ? item.card : item.backdrop;
             result.key = app.id + '|' + st + '|' + result.src;
             if (st === 'row') result.items = items;
-            else result.logo = item.logo;
+            else {
+                result.logo = item.logo;
+                result.pageIndex = page % items.length;
+            }
         } else if (app.brand && (forDrag || (index < cols && mode !== 'grid')) && !app.customShelf) {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;
@@ -1697,12 +1700,6 @@ Item {
         FilmPager {
             onScreen: home.carouselFull && pagerIdle.running
             count: home.carouselFull ? home.itemsOf(home.shelfApp).length : 0
-            current: {
-                var items = home.itemsOf(home.shelfApp);
-                var item = home.shownScene && home.shownScene.item;
-                var i = item ? items.indexOf(item) : -1;
-                return i >= 0 ? i : home.page;
-            }
             background: backdrop
             onNavigate: home.shelfKey(step < 0 ? Qt.Key_Left : Qt.Key_Right, false)
         }
