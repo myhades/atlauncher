@@ -90,6 +90,12 @@ Item {
             id: sample
             blurScale: dialog.blurScale
             readonly property int bleed: Math.ceil(34 * blurScale + Math.abs(dialog.refraction) + 3)
+            lensRect: Qt.rect(bleed + panel.width * (1 - panel.scale) / 2,
+                              bleed + panel.height * (1 - panel.scale) / 2,
+                              panel.width * panel.scale, panel.height * panel.scale)
+            corner: 48 * panel.scale
+            band: 10 * panel.scale
+            bend: dialog.refraction * panel.scale
             kernel: MenuBlur.dialogShader
             sceneSource: dialog.blocking ? dialog.sceneSource : null
             captureRect: Qt.rect(panel.x - bleed, panel.y - bleed, panel.width + 2 * bleed, panel.height + 2 * bleed)
@@ -100,7 +106,6 @@ Item {
             property variant source: sample
             property variant sharp: sample.sharp
             property real blurScale: sample.blurScale
-            property real bend: dialog.refraction
             property size sizePx: Qt.size(width, height)
             property real bleed: sample.bleed
             property real zoom: panel.scale
@@ -110,7 +115,6 @@ Item {
                 uniform sampler2D source;
                 uniform sampler2D sharp;
                 uniform highp float blurScale;
-                uniform highp float bend;
                 uniform highp vec2 sizePx;
                 uniform highp float bleed;
                 uniform highp float zoom;
@@ -128,7 +132,7 @@ Item {
                     highp vec2 normal = glassNormal(q, sign(p));
                     highp vec2 extent = sizePx + 2.0 * bleed;
                     highp float depth = max(-d, 0.0);
-                    highp vec2 uv = 0.5 + zoom * (p - normal * glassBend(depth, 10.0, bend)) / extent;
+                    highp vec2 uv = 0.5 + zoom * p / extent;
                     lowp vec3 ground = blurMenu(uv, vec2(0.0, blurScale / extent.y));
                     ground = panelGlass(ground, sharp, uv, normal, depth);
                     lowp vec3 body = mix(ground * (1.0 - dimmer), vec3(0.102), 0.54);
