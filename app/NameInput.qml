@@ -5,12 +5,12 @@ Item {
     id: editor
     property Item backgroundItem
     property var backKeys: []
-    property string originalName
-    readonly property string value: field.text.trim() || originalName
+    property string heading: ''
+    property string subtitle: ''
+    readonly property alias value: field.text
     signal accepted()
 
     function begin(label, limit) {
-        originalName = label;
         field.maximumLength = limit;
         field.text = label;
         field.cursorPosition = field.length;
@@ -23,10 +23,27 @@ Item {
         anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: if (mouse.button === Qt.RightButton) editor.accepted()
     }
+    Column {
+        id: caption
+        visible: !!editor.heading
+        y: 150; width: 1160; spacing: 12
+        anchors.horizontalCenter: parent.horizontalCenter
+        Text {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            text: editor.heading; color: '#f1f2f5'
+            font.family: Style.face(text); font.pixelSize: 50; font.weight: Font.DemiBold
+        }
+        Text {
+            width: parent.width; visible: !!text
+            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            text: editor.subtitle; color: '#c2c5cc'
+            font.family: Style.face(text); font.pixelSize: 30; font.weight: Font.Medium
+        }
+    }
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.30
-        width: 690; height: 78; radius: height / 2
+        y: caption.visible ? Math.max(parent.height * 0.30, caption.y + caption.height + 92) : parent.height * 0.30
+        width: caption.visible ? 880 : 690; height: 78; radius: height / 2
         color: Qt.rgba(0, 0, 0, 0.30)
         TextInput {
             id: field
@@ -35,6 +52,8 @@ Item {
             color: Qt.rgba(1, 1, 1, 0.62); selectionColor: '#697788'; selectedTextColor: 'white'
             font.family: Style.face(text); font.pixelSize: 49; font.weight: Font.Medium; clip: true
             selectByMouse: true; activeFocusOnPress: true
+            Accessible.name: editor.heading
+            Accessible.description: editor.subtitle
             EnterKey.type: Qt.EnterKeyDone
             onAccepted: if (!inputMethodComposing) editor.accepted()
             Keys.onPressed: {

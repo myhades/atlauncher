@@ -903,13 +903,13 @@ Item {
         if (focus >= 0) openAt(focus);
     }
     function renameFolder(folder) {
-        nameDialog.edit('Rename Folder', folder.name, 64, function (value) {
+        nameDialog.edit(folder.name, 64, function (value) {
             var list = JSON.parse(JSON.stringify(prefs.folders || []));
-            list.forEach(function (f) { if (f.id === folder.id) f.name = value || Ui.text('Folder'); });
+            list.forEach(function (f) { if (f.id === folder.id) f.name = value || f.name || Ui.text('Folder'); });
             setPref('folders', list);
             updateApps();
             if (settings.open) refreshSettings();
-        }, true);
+        }, settings.open ? Ui.text('Rename Folder') : '');
     }
     function folderPage(id) {
         var folder = appById[id], rows = [];
@@ -956,9 +956,9 @@ Item {
                     Ui.text('Hold the Settings tile and choose Launcher Settings to return here.'),
               step: function (dir) { setPref('settingsDestination', Locale.next(['System Settings', 'Quick Settings', 'Launcher Settings'], prefs.settingsDestination || 'System Settings', dir)); refreshSettings(); } },
             { group: Ui.text('Profile'), label: Ui.text('Profile Initial'), value: initial || Ui.text('None'), glyph: 'user', note: Ui.text('Clear the field to use the profile icon.'),
-              act: function () { nameDialog.edit('Profile Initial', initial, 2, function (value) {
+              input: { text: initial, limit: 2, save: function (value) {
                   setPref('profileInitial', value.toUpperCase().slice(0, /[\uD800-\uDBFF]/.test(value.charAt(0)) ? 2 : 1)); refreshSettings();
-              }); } }
+              } } }
         ] };
         if (id === 'about') return { title: Ui.text('About'), rows: [
             { label: 'ATLauncher', value: version || '', note: (onTv ?
@@ -977,7 +977,8 @@ Item {
             var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
             return { title: pref.name || d.label, rows: [
                 { label: Ui.text('Rename'), value: pref.name || d.label, glyph: 'tv', note: Ui.text('Leave the name empty to use the TV label.'),
-                  act: function () { nameDialog.edit('Rename Input', pref.name || d.label, 64, function (value) { changeSource(sourceId, 'name', value); }); } },
+                  input: { title: Ui.text('Rename Input'), text: pref.name || d.label, limit: 64,
+                      save: function (value) { changeSource(sourceId, 'name', value); } } },
                 { label: Ui.text('Show on Home Screen'), value: Ui.text(mode), glyph: 'tv', note: Ui.text('Automatic shows this input while a device is connected.'),
                   step: function (dir) { changeSource(sourceId, 'mode', Locale.next(['Automatic', 'On', 'Off'], mode, dir)); } }
             ] };
@@ -1148,6 +1149,7 @@ Item {
                 refreshSettings(1);
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
             }
+            else if (info.input) nameDialog.edit(info.input.text, info.input.limit, info.input.save, info.input.title || info.label, info.note);
             else if (info.act) info.act();
             else if (info.step) info.step(1);
         } else if (key === Qt.Key_Left || key === Qt.Key_Right) {

@@ -26,6 +26,15 @@ assert.equal(clicks().label,'Navigation Clicks');assert.equal(clicks().value,'On
 clicks().act();assert.equal(c.prefs.navigationClicks,false);assert.equal(clicks().value,'Off');
 clicks().act();assert.equal(c.prefs.navigationClicks,true);assert.equal(clicks().value,'On');
 assert.deepEqual(Array.from(pages('preferences').filter(Boolean)),['about','look']);
+const profile=c.pageFor('preferences').rows.find(r=>r.input);
+assert.equal(profile.input.text,'');assert.equal(profile.input.limit,2);
+profile.input.save('a');assert.equal(c.prefs.profileInitial,'A');
+profile.input.save('');assert.equal(c.prefs.profileInitial,'');
+c.sources=[{id:'hdmi',label:'HDMI 1'}];c.sourcePref=()=>({name:'Console'});
+c.changeSource=(id,key,value)=>{c.sourceChange=[id,key,value];};
+const rename=c.pageFor('source:hdmi').rows[0];
+assert.equal(rename.input.title,'Rename Input');assert.equal(rename.input.text,'Console');
+rename.input.save('');assert.deepEqual(c.sourceChange,['hdmi','name','']);
 assert.equal(c.pageFor('about').rows[0].value,'2.1');
 for(const asHome of [false,true]){
     c.asHome=asHome;
