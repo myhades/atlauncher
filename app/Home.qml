@@ -274,12 +274,6 @@ Item {
         else if (done) done({ returnValue: false, errorText: 'webOS connection unavailable' });
     }
 
-    function toast(message) {
-        toastText.text = message;
-        toastBox.shown = true;
-        toastTimer.restart();
-    }
-
     function serviceErrorDetail(result) {
         var reason = String(result && result.errorText || '');
         if (/permission|not permitted|\bdenied\b|not allowed|unauthori[sz]ed/i.test(reason))
@@ -1693,7 +1687,6 @@ Item {
         interval: home.shelfDwellMs
         onTriggered: home.commitShelf()
     }
-    Timer { id: toastTimer; interval: 3200; onTriggered: toastBox.shown = false }
 
     // ==================================================================================================================
     // Scene
@@ -2270,28 +2263,6 @@ Item {
         onClosed: home.forceActiveFocus()
     }
 
-    // ---- Toast ----
-    Rectangle {
-        id: toastBox
-        property bool shown: false
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: shown ? 60 : 30
-        width: toastText.width + 68
-        height: 68
-        radius: 30
-        color: Qt.rgba(40 / 255, 40 / 255, 46 / 255, 0.92)
-        opacity: shown ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 300 } }
-        Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-        Text {
-            id: toastText
-            anchors.centerIn: parent
-            font.family: Style.face(text); font.weight: Font.Medium; font.pixelSize: 25
-            color: 'white'
-        }
-    }
-
     /* One-time import of an arrangement, e.g. from another launcher: DATA_DIR/import.json with
        { "id": "<any new value>", "order": [app ids], "hidden": [app ids], "prefs": {...} }. Applied once per "id". */
     function importArrangement() {
@@ -2308,7 +2279,6 @@ Item {
                 var p = prefs; for (var k in m.prefs) p[k] = m.prefs[k];
                 prefs = p; Store.set('prefs', p);
             }
-            toast(Ui.text('Imported your Home Screen arrangement.'));
             updateApps();
         };
         xhr.open('GET', onTv ? 'file://' + Cat.DATA_DIR + '/import.json' : Qt.resolvedUrl('import.json'));

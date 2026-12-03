@@ -123,7 +123,6 @@ var entries = {
     "Quit": ["Beenden", "退出", "結束"],
     "Unsaved changes may be lost.": ["Nicht gesicherte Änderungen können verloren gehen.", "未保存的更改可能会丢失。", "未儲存的更改可能會遺失。"],
     "Restarting into LG Home… The restart after that brings ATLauncher back.": ["Neustart mit LG Home … Beim nächsten Neustart wird ATLauncher wieder geöffnet.", "正在重启至 LG 主页。下次重启将回到 ATLauncher。", "正在重新啟動至 LG 主頁。下次重新啟動將回到 ATLauncher。"],
-    "Imported your Home Screen arrangement.": ["Anordnung des Home-Bildschirms importiert.", "已导入主屏幕布局。", "已匯入主畫面布局。"],
     "Icon Resources Updated": ["Symbolressourcen aktualisiert", "图标资源已更新", "圖示資源已更新"],
     "Your app icons are up to date.": ["Deine App-Symbole sind auf dem neuesten Stand.", "App 图标已是最新。", "App 圖示已是最新。"],
     "The icons in this preview have been reloaded.": ["Die Symbole in dieser Vorschau wurden neu geladen.", "此预览中的图标已重新载入。", "此預覽中的圖示已重新載入。"],
