@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Render ATLauncher's bundled images with headless Chrome: Lucide icons (ISC, assets/lucide) recoloured to PNG glyphs,
-the Settings tile and the app icon (other tiles use the apps' own icons from the TV or the App
+and the app icon (other tiles use the apps' own icons from the TV or the App
 Store). Usage: scripts/render-assets.py"""
 import os, subprocess, tempfile, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP, LUCIDE = ROOT / 'app', ROOT / 'assets' / 'lucide'
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-FONT = (APP / 'fonts' / 'Inter-SemiBold.ttf').as_uri()
 TMP = pathlib.Path(tempfile.mkdtemp())
 
 def shot(html, w, h, out):
@@ -29,13 +28,6 @@ def glyph(name, out, size, color, frac=0.82, stroke=2):
     shot(f'<html><body style="margin:0;background:transparent"><div style="position:absolute;left:{pad}px;top:{pad}px;'
          f'width:{size - 2 * pad}px;height:{size - 2 * pad}px">{icon_svg(name, color, stroke)}</div></body></html>', size, size, out)
 
-def tile(out, bg, icon=None, label=None, icon_color='#ffffff', w=500, h=300):
-    icon_html = f'<div style="width:{120 if label else 150}px;height:{120 if label else 150}px">{icon_svg(icon, icon_color, 1.75)}</div>' if icon else ''
-    label_html = f'<div style="font:600 46px/1 L;color:#fff;margin-top:14px;letter-spacing:.01em">{label}</div>' if label else ''
-    shot(f'<html><head><style>@font-face{{font-family:L;src:url({FONT})}}</style></head>'
-         f'<body style="margin:0;width:{w}px;height:{h}px;background:{bg};display:flex;flex-direction:column;'
-         f'align-items:center;justify-content:center">{icon_html}{label_html}</body></html>', w, h, out)
-
 dark, red = '#2c2c30', '#ff453a'
 # Settings pictures (shown 300 px on a light glass square) and the app menu.
 for f, n in [('apps', 'layout-grid'), ('shelf', 'tv'), ('look', 'contrast'), ('tv', 'sliders-horizontal'),
@@ -48,9 +40,6 @@ for f, n, c in [('menu-quit', 'circle-x', '#ffffff'), ('menu-quit-focus', 'circl
     glyph(n, APP / 'glyphs' / f'{f}.png', 96, c, 0.86, 2)
 glyph('chevron-up', APP / 'glyphs' / 'chevron-up.png', 92, '#ffffff', 0.9, 2.4)
 glyph('user', APP / 'glyphs' / 'user.png', 64, '#ffffff', 0.7, 2)
-
-# ATLauncher's own tiles.
-tile(APP / 'icons' / 'atlauncher.settings.png', 'linear-gradient(160deg,#8e8e93 0%,#3a3a3e 100%)', 'settings')
 
 # App icon: a frosted Dock holding three tiles, on a deep blue-to-black ground (square, as webOS draws it).
 def app_icon(out, size):

@@ -44,8 +44,7 @@ var KNOWN = [
     { id: APP_STORE_ID, name: 'App Store' },
     { id: 'org.webosbrew.hbchannel', name: 'Homebrew' },
     // Built into ATLauncher, not a webOS app: opens the Settings screen.
-    // With SF Pro installed its tile is drawn with the SF Symbol `glyph` (gear) instead of the picture.
-    { id: SETTINGS_ID, name: 'Settings', tile: 'icons/atlauncher.settings.png', glyph: 'system', shelf: ['#6e6e73', '#1c1c1e'], builtin: true }
+    { id: SETTINGS_ID, name: 'Settings', tile: 'icons/atlauncher.settings.png', shelf: ['#6e6e73', '#1c1c1e'], builtin: true }
 ];
 
 var RENAMED = { 'com.webos.app.tinybrowser': 'com.webos.app.browser' };
@@ -126,7 +125,6 @@ function arrange(installed, store, ownIds, opts) {
             info = { customIcon: installed[OWN_ID].customIcon };
         }
         var tile = withArt(a, info, opts);
-        if (a.id === SETTINGS_ID && info && info.customIcon) delete tile.glyph;
         pool.push(tile);
     });
     if (installed) {

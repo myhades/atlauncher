@@ -2,22 +2,14 @@ pragma Singleton
 import QtQuick 2.9
 import "."
 
-/* ATLauncher's typeface. Inter is bundled (SIL OFL). If you install Apple's SF Pro Display yourself (it is not bundled:
-   Apple's license doesn't allow redistributing it), ATLauncher uses it instead: put SF-Pro-Display-Regular, -Medium,
-   -Semibold and -Bold (.otf as Apple ships them, or .ttf) in /var/lib/atlauncher/fonts on the TV, or in app/userfonts for
-   the desktop preview. Style.face selects the text family. Glyph.qml uses the installed SF Pro symbols. */
+/* Load the packaged UI faces. The desktop host also registers the full Chinese collection for poster text. */
 QtObject {
     id: style
     readonly property var hostFonts: typeof launcherFonts === 'undefined' ? null : launcherFonts
-    readonly property string userFonts: Qt.platform.os === 'linux' ? 'file:///var/lib/atlauncher/fonts/' : Qt.resolvedUrl('userfonts/')
-    // SF Pro is used only when its regular weight loaded (the others are optional).
-    readonly property bool sfPro: sfRegularOtf.status === FontLoader.Ready || sfRegularTtf.status === FontLoader.Ready
-    readonly property string font: sfPro ? (sfRegularOtf.status === FontLoader.Ready ? sfRegularOtf.name : sfRegularTtf.name) : inter.name
+    readonly property bool sfPro: sfRegular.status === FontLoader.Ready
+    readonly property string font: sfPro ? sfRegular.name : inter.name
 
     readonly property string chineseFamily: Ui.language === "zh-Hant" ? "PingFangTC" : "PingFangSC"
-    function privateFont(file) {
-        return hostFonts ? (hostFonts.files[file] || '') : userFonts + file;
-    }
     // Match mixed text by glyph. Latin letters and digits retain their UI font and weight.
     function face(value) {
         if (!/[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(String(value))) return font;
@@ -30,14 +22,13 @@ QtObject {
     }
     function chineseUISource(weight) {
         var region = Ui.language === "zh-Hant" ? "TC" : "SC";
-        return privateFont("ShelfUI" + region + "-" + weight + ".ttf");
+        return Qt.resolvedUrl("fonts/ShelfUI" + region + "-" + weight + ".ttf");
     }
     function chineseSource(weight) {
-        return !(hostFonts && hostFonts.fullChinese) ? privateFont(chineseFamily + "-" + weight + ".ttf") : "";
+        return hostFonts && hostFonts.fullChinese ? "" : Qt.resolvedUrl("fonts/" + chineseFamily + "-" + weight + ".ttf");
     }
 
-    /* SF Symbols, drawn from the SF Pro font you installed (its private-use characters), in place of the bundled Lucide
-       icons. Codepoints of the symbols ATLauncher uses (SF Pro Display 21.x): */
+    /* Codepoints in SF Pro Display 21.x. Glyph.qml falls back to the Lucide artwork. */
     readonly property var symbols: ({
         'system': 0x10035F,      // gear
         'apps': 0x1001F7,        // square.grid.2x2
@@ -76,13 +67,9 @@ QtObject {
         FontLoader { source: 'fonts/Inter-Medium.ttf' },
         FontLoader { source: 'fonts/Inter-SemiBold.ttf' },
         FontLoader { source: 'fonts/Inter-Bold.ttf' },
-        FontLoader { id: sfRegularOtf; source: style.privateFont('SF-Pro-Display-Regular.otf') },
-        FontLoader { id: sfRegularTtf; source: style.privateFont('SF-Pro-Display-Regular.ttf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Medium.otf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Medium.ttf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Semibold.otf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Semibold.ttf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Bold.otf') },
-        FontLoader { source: style.privateFont('SF-Pro-Display-Bold.ttf') }
+        FontLoader { id: sfRegular; source: 'fonts/SF-Pro-Display-Regular.otf' },
+        FontLoader { source: 'fonts/SF-Pro-Display-Medium.otf' },
+        FontLoader { source: 'fonts/SF-Pro-Display-Semibold.otf' },
+        FontLoader { source: 'fonts/SF-Pro-Display-Bold.otf' }
     ]
 }

@@ -16,7 +16,7 @@ Sync reads the TV and downloads the images referenced by its recommendation cach
 
 ### Navigation sounds
 
-Run `python scripts/navigation_sounds.py path/to/sounds.zip` with FFmpeg on PATH. The preview loads the five stereo WAV files from `.preview/custom/sounds/`. To use the same pack on the TV, copy those five files to `/var/lib/atlauncher/custom/sounds/`. This directory survives launcher updates. Syncing a snapshot also copies the installed sound pack for offline previews. A launcher without a sound pack runs silently.
+The TV uses the five stereo WAV files in `app/sounds/`. The desktop preview uses the same recordings and can override individual cues with files in `.preview/custom/sounds/`.
 
 ### Runtime files
 
@@ -36,12 +36,10 @@ The command backs up the replaced files under /var/lib/atlauncher/backups/qml-*,
 
     python scripts/dev.py build
 
-Requires Python, Git, Node.js and npm on the laptop. The first build downloads the pinned LG CLI. Output is in dist/. Use git add for new app assets before packaging. Local keys, preview.qml, user fonts and on-TV settings are excluded. The package uses the installed application's ID and version. Installing a full IPK can replace its QML service registration. For animation edits use the deploy command above.
+Requires Python, Git, Node.js and npm on the laptop. The first build downloads the pinned LG CLI. Output is in dist/. Use git add for new app assets before packaging. Local keys, preview.qml and on-TV settings are excluded. The package uses the installed application's ID and version. Installing a full IPK can replace its QML service registration. For animation edits use the deploy command above.
 
 ## Interface language
 
 General → Language & Region → Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf uses the launcher language and the region selected under General. Its display settings are grouped under Apps. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
 
-The TV looks for optional private Chinese typefaces under `/var/lib/atlauncher/fonts/`. Use the TrueType outlines this webOS Qt renderer supports. Filenames are `PingFangSC-Regular.ttf`, `PingFangSC-Medium.ttf`, `PingFangSC-Semibold.ttf` and the corresponding three `PingFangTC` files. The local install uses subsets containing the launcher strings. New Chinese text may need additional glyphs. The device and private preview snapshot hold these files outside the IPK.
-
-For multilingual poster titles on Windows, place a locally supplied full PingFang collection at `.preview/fonts/PingFang.ttc`. The preview registers it for the current process across snapshots. Without it, the preview uses the private font files captured from the TV.
+The TV uses the Chinese UI fonts in `app/fonts/`. The desktop preview registers `assets/fonts/PingFang.ttc` for multilingual poster titles.

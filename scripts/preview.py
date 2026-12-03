@@ -115,21 +115,17 @@ def main():
     app.setOrganizationName("ATLauncher")
     app.setApplicationName("Desktop Preview")
     engine = QQmlApplicationEngine()
-    sounds = NavigationSounds([CACHE / "custom/sounds", CACHE / "snapshots" / snapshot["id"] / "custom/sounds"])
+    sounds = NavigationSounds([CACHE / "custom/sounds", CACHE / "snapshots" / snapshot["id"] / "custom/sounds", ROOT / "app/sounds"])
     app.aboutToQuit.connect(sounds.close)
     engine.rootContext().setContextProperty("previewNavigationSounds", sounds)
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
     host = Host(snapshot["id"])
-    fonts = CACHE / "snapshots" / snapshot["id"] / "fonts"
-    collection = CACHE / "fonts/PingFang.ttc"
+    collection = ROOT / "assets/fonts/PingFang.ttc"
     families = []
     if collection.is_file():
         font_id = QFontDatabase.addApplicationFont(str(collection))
         families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
-    font_files = {p.name: p.as_uri() for p in fonts.glob("*") if p.is_file()}
-    font_files.update({p.name: p.as_uri() for p in (CACHE / "fonts").glob("ShelfUI*.ttf")})
     engine.rootContext().setContextProperty("launcherFonts", {
-        "files": font_files,
         "fullChinese": {"PingFang SC", "PingFang TC"}.issubset(families),
     })
     engine.rootContext().setContextProperty("tvSnapshot", snapshot)

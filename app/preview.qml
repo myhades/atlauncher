@@ -70,7 +70,6 @@ Window {
                 layerCatalog: win.snapshot ? win.snapshot.layers : ({})
                 shelfOverrides: win.snapshot && win.snapshot.shelfOverrides || ({})
                 badgeRoot: win.snapshot && win.snapshot.badgeRoot || ''
-                soundDirectory: Qt.resolvedUrl('../.preview/custom/sounds')
                 pointerEnabled: !win.scripted
                 focus: true
             }

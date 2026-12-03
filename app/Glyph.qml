@@ -1,7 +1,7 @@
 import QtQuick 2.9
 import "."
 
-/* An icon: its SF Symbol from the SF Pro font you installed (Style.symbol), else the bundled Lucide picture
+/* An icon: its SF Symbol from SF Pro Display (Style.symbol), else the bundled Lucide picture
    glyphs/<name>[-focus].png. `color` tints the symbol; the pictures carry their own colours. */
 Item {
     id: glyph

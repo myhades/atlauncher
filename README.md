@@ -272,27 +272,9 @@ sh /tmp/aerial/apply-picks.sh restore     # back to the add-on's full list
 The add-on's own files are backed up to `/var/lib/atlauncher/aerial-backup` first. Updating the add-on resets its list;
 run `apply-picks.sh` again afterwards. No video is included with ATLauncher: the add-on streams them.
 
-## Using SF Pro (optional)
+## Fonts and navigation sounds
 
-ATLauncher ships with [Inter](https://rsms.me/inter/) and [Lucide](https://lucide.dev) icons. If you'd rather use
-Apple's SF Pro, download it yourself from [developer.apple.com/fonts](https://developer.apple.com/fonts/) (it is not
-included: Apple's license doesn't allow redistributing it, and limits it to Apple platforms, so check it covers your
-use). Copy these four files from the installer to the TV, then reopen ATLauncher:
-
-```sh
-ssh root@TV_IP mkdir -p /var/lib/atlauncher/fonts
-scp -O SF-Pro-Display-Regular.otf SF-Pro-Display-Medium.otf SF-Pro-Display-Semibold.otf \
-  SF-Pro-Display-Bold.otf root@TV_IP:/var/lib/atlauncher/fonts/
-```
-
-ATLauncher uses SF Pro whenever the regular weight is there (`.otf` or `.ttf`), and Inter otherwise. With SF Pro, its
-icons are SF Symbols drawn from the font you installed: the Settings tile and pictures, the app menu, the chevron and
-the person icon. Delete the folder to go back. For the desktop preview, put the files in `app/userfonts/` (ignored by
-git and never packaged).
-
-The offline preview loads private Shelf UI SC and TC font files from `.preview/fonts/`.
-After editing Chinese translations or country names, run `python tests/settings-fonts.py`
-in the PyQt5 preview environment to check glyph coverage at each weight.
+The TV package includes SF Pro Display, Simplified and Traditional Chinese UI fonts, the 1280 × 768 Settings tile, and five navigation sounds. The desktop preview also loads the full PingFang collection for poster titles.
 
 ## Development
 
@@ -314,7 +296,7 @@ Build locally (needs Node for LG's `ares-package`, fetched with `npx`):
 
 ```sh
 scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png, aerial picks
-scripts/render-assets.py    # re-render the Lucide glyphs, Settings tile and app icon (needs Chrome)
+scripts/render-assets.py    # re-render the Lucide glyphs and app icon (needs Chrome)
 ```
 
 ATLauncher targets the TV's Qt 5.12: no `required` properties, `?.` or `??`. Imports stay at Qt 5.9 versions

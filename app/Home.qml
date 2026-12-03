@@ -60,7 +60,7 @@ Item {
     property int selected: 0
     // Programmatic focus restoration and background inventory updates stay silent.
     property int tileFocusStep: 0
-    property url soundDirectory: Cat.dataUrl('custom/sounds')
+    property url soundDirectory: Qt.resolvedUrl('sounds')
     property string mode: 'home'        // home | grid | shelf
     property int shelfApp: 0
     property int page: 0

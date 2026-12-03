@@ -10,8 +10,7 @@ DIST=$ROOT/dist
 STAGE=$DIST/source
 rm -rf "$DIST"; mkdir -p "$STAGE"
 
-# Everything in app/ except the desktop preview, a local TMDB key, and fonts you installed for the preview (SF Pro
-# must never be redistributed).
+# Stage the app and its bundled assets. Exclude the desktop entry point and local overrides.
 cp -R "$ROOT/app/." "$STAGE/"
 rm -f "$STAGE/preview.qml" "$STAGE/tmdb.key"
 rm -rf "$STAGE/userfonts"
