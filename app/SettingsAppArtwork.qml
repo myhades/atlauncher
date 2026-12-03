@@ -40,7 +40,7 @@ Item {
     }
     Timer {
         id: dwell
-        interval: 120
+        interval: 100
         onTriggered: { art.settledKey = art.requestedKey; art.updateArtwork(); }
     }
     function updateArtwork() {
@@ -53,7 +53,7 @@ Item {
         }
         if (!incoming.ready) return;
         if (!shown.app || opacity === 0) finishSwap();
-        else fade.start();
+        else fade.begin();
         presence = 1;
     }
     function finishSwap() {
@@ -61,11 +61,16 @@ Item {
         mix = 0;
         incoming.app = null;
     }
-    NumberAnimation {
+    Timer {
         id: fade
-        target: art; property: 'mix'; from: 0; to: 1
-        duration: 280; easing.type: Easing.InOutSine
-        onStopped: { art.finishSwap(); art.updateArtwork(); }
+        interval: 8; repeat: true
+        property double startedAt: 0
+        function begin() { startedAt = Date.now(); restart(); }
+        onTriggered: {
+            var t = Math.max(0, Math.min(1, (Date.now() - startedAt) / 260));
+            art.mix = (1 - Math.cos(Math.PI * t)) / 2;
+            if (t === 1) { stop(); art.finishSwap(); art.updateArtwork(); }
+        }
     }
     // Keep the outgoing image opaque underneath the incoming one for a continuous blend.
     SettingsArtSlot {

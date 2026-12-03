@@ -24,9 +24,11 @@ Item {
     readonly property var selection: page.rows[rowIndex] || ({})
     readonly property int rowHeight: page.twoLineRows ? 120 : 66
     readonly property int rowGap: 14
+    readonly property int listOrigin: 173
+    readonly property real navigationHeight: panel.height - listOrigin - 37
     readonly property int topInset: 16
     readonly property real contentHeight: rowOffsets.length ? rowOffsets[rowOffsets.length - 1] + rowHeight : 0
-    readonly property real maxScroll: Math.max(0, topInset + contentHeight + 18 - listWindow.height)
+    readonly property real maxScroll: Math.max(0, topInset + contentHeight + 18 - navigationHeight)
     property real scrollOffset: 0
     readonly property real scrollDestination: scroll.running ? scroll.to : scrollOffset
     visible: pageId !== ''
@@ -39,7 +41,7 @@ Item {
         // At the lower stop, the second row below the focus is about 10% clipped. Mirror this at the top.
         var buffer = 2 * (rowHeight + rowGap) - 0.10 * rowHeight;
         var top = topInset + rowOffsets[index];
-        var lowerStop = listWindow.height - rowHeight - buffer;
+        var lowerStop = navigationHeight - rowHeight - buffer;
         var visibleOffset = Math.max(top - lowerStop, Math.min(offset, top - buffer));
         return Math.max(0, Math.min(maxScroll, visibleOffset));
     }
@@ -119,7 +121,8 @@ Item {
         opacity: panel.listOpacity
         Item {
             id: listWindow
-            x: -14; y: 173; width: parent.width + 28; height: 870
+            // The visual fade extends above the navigation area and down to the screen edge.
+            x: -14; y: panel.listOrigin - 20; width: parent.width + 28; height: parent.height - y
             clip: true
             // These positions are relative to the resting list edge, in 1080p pixels.
             // On push the fade advances into the parent; on pop it recedes to the left.
@@ -143,7 +146,7 @@ Item {
             Item {
                 id: track
                 width: parent.width
-                y: panel.topInset - panel.scrollOffset
+                y: panel.listOrigin - listWindow.y + panel.topInset - panel.scrollOffset
                 Repeater {
                     model: panel.page.rows.length
                     delegate: Loader {
