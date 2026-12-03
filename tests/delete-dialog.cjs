@@ -19,8 +19,10 @@ const settle = {
     start() { this.running = true; },
     stop() { this.running = false; }
 };
-const dialog = vm.createContext({ settle, initialFocus: {stop() {}}, shown: false });
-methods('ConfirmDialog.qml', ['prepare', 'present', 'dismiss'], dialog);
+const dialog = vm.createContext({ settle, initialFocus: {stop() {}}, shown: false, notices: [], Ui: {text: key => key} });
+Object.defineProperty(dialog,'active',{get(){return !!this.prepared;}});
+Object.defineProperty(dialog,'singleButton',{get(){return this.actionRole==='notice';}});
+methods('ConfirmDialog.qml', ['prepare', 'present', 'dismiss', 'alert', 'showNextNotice'], dialog);
 
 const app = { id: 'test-player', name: 'Player' };
 const Qt = { Key_Left: 1, Key_Right: 2 };
@@ -89,23 +91,35 @@ assert.equal(dialog.choice, 0);
 assert.equal(dialog.actionRole, 'primary');
 dialog.dismiss(true);
 assert.equal(primaryAccepted, false);
+dialog.alert('Unable to Open “Player”','Unknown error.');
+dialog.alert('Unable to Open “Player”','Unknown error.');
+assert.equal(dialog.notices.length,0);
+assert.equal(dialog.actionLabel,'OK');
+assert.equal(dialog.choice,0);
+assert.equal(dialog.acceptAction,null);
+dialog.shown=true;
+home.keyDown(Qt.Key_Right,false);
+assert.equal(dialog.choice,0);
+home.okSuppress=false;
+home.keyDown(5,false);
+assert.equal(dialog.prepared,false);
 console.log('PASS: modal handoff, cancel, navigation and single explicit delete');
 
 // An acknowledgement alone cannot remove a tile. System inventory decides whether to fade it.
 const inventory = {Player: {folderPath: '/media/developer/apps/Player'}, Other: {}};
-let reply, uri, updates = 0, lastToast;
+let reply, uri, updates = 0, failure;
 const removal = vm.createContext({
     installed: inventory, removalRequests: {}, fadingRemovals: {}, pendingInventory: null,
     appsRefresh: {start() {}}, removalFinish: {restart() { this.running = true; }, stop() { this.running = false; }},
-    Ui: {text: s => s, appName: a => a.id}, deletable: () => true,
+    Ui: {text: (s,name) => s.replace('%1', name), appName: a => a.id}, deletable: () => true,
     call(address, payload, cb) { uri = address; reply = cb; }, readApps() {},
-    toast(s) { lastToast = s; }, updateApps() { updates++; }
+    reportFailure(title,result) { failure = [title,result.errorText]; }, updateApps() { updates++; }
 });
 methods('Home.qml', ['deleteApp', 'receiveInventory'], removal);
 removal.deleteApp({id: 'Player'});
 assert.match(uri, /dev\/remove$/);
 reply({returnValue: false, errorText: 'denied'});
-assert.match(lastToast, /denied/);
+assert.deepEqual(failure, ['Unable to Delete “Player”','denied']);
 assert(!removal.removalRequests.Player && !removal.fadingRemovals.Player);
 removal.deleteApp({id: 'Other'});
 assert.match(uri, /Service\/remove$/);

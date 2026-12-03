@@ -13,13 +13,16 @@ Item {
     property real zoom: 0.93
     property bool showFocus: false
     property var acceptAction: null
+    property bool prepared: false
+    property var notices: []
     property string heading: ""
     property string message: ""
     property string actionLabel: ""
     property string actionRole: "normal"
     property bool shown: false
     property int choice: 0
-    readonly property bool blocking: !!acceptAction || motion.running
+    readonly property bool singleButton: actionRole === "notice"
+    readonly property bool blocking: prepared || motion.running
     readonly property bool active: blocking || veilMotion.running
     visible: active
 
@@ -32,9 +35,24 @@ Item {
         showFocus = false;
         choice = 0;
         acceptAction = callback;
+        prepared = true;
     }
+    function alert(title, detail) {
+        if ((prepared && singleButton && heading === title && message === detail) ||
+            notices.some(function (n) { return n.title === title && n.detail === detail; })) return;
+        notices = notices.concat([{title: title, detail: detail}]);
+        showNextNotice();
+    }
+    function showNextNotice() {
+        if (active || !notices.length) return;
+        var next = notices[0];
+        notices = notices.slice(1);
+        prepare(next.title, next.detail, Ui.text('OK'), 'notice', null);
+        present(false);
+    }
+    onActiveChanged: if (!active && notices.length) Qt.callLater(showNextNotice)
     function present(afterMenu) {
-        if (!acceptAction || shown || settle.running) return;
+        if (!prepared || shown || settle.running) return;
         settle.interval = afterMenu ? 210 : 350;
         settle.start();
     }
@@ -44,6 +62,7 @@ Item {
         initialFocus.stop();
         shown = false;
         acceptAction = null;
+        prepared = false;
         if (callback) callback();
     }
     onChoiceChanged: if (shown) { initialFocus.stop(); showFocus = true; }
@@ -62,13 +81,13 @@ Item {
         NumberAnimation { id: sizeChange; target: dialog; property: "zoom"; easing.type: Easing.OutCubic }
     }
     Timer { id: initialFocus; interval: 275; onTriggered: dialog.showFocus = true }
-    Timer { id: settle; interval: 210; onTriggered: if (dialog.acceptAction) dialog.shown = true }
+    Timer { id: settle; interval: 210; onTriggered: if (dialog.prepared) dialog.shown = true }
 
     Rectangle {
         id: veil
         anchors.fill: parent
         color: "black"
-        opacity: dialog.acceptAction ? 0.45 : 0
+        opacity: dialog.prepared ? 0.45 : 0
         Behavior on opacity { NumberAnimation { id: veilMotion; duration: 650; easing.type: Easing.Bezier; easing.bezierCurve: [0.25,0.04,0.24,1,1,1] } }
     }
     MouseArea {
@@ -82,10 +101,10 @@ Item {
     Item {
         id: panel
         anchors.centerIn: parent
-        width: 608; height: content.y + content.height + 30
+        width: dialog.singleButton ? 502 : 608; height: content.y + content.height + 30
         // Prepare the text atlas and live sample during the dimmer and menu handoff.
         // Under one output code value, the panel is visually transparent but participates in Qt's render pass.
-        opacity: dialog.acceptAction ? Math.max(0.002, dialog.reveal) : dialog.reveal
+        opacity: dialog.prepared ? Math.max(0.002, dialog.reveal) : dialog.reveal
         scale: dialog.zoom; transformOrigin: Item.Center
         GlassSample {
             id: sample
@@ -140,16 +159,18 @@ Item {
         }
         Column {
             id: content
-            x: 32; y: 44; width: parent.width - 64
+            x: dialog.singleButton ? 31 : 32; y: 44; width: parent.width - 2 * x
             spacing: 16
             Text {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                x: dialog.singleButton ? 16 : 0; width: parent.width - 2 * x
+                horizontalAlignment: dialog.singleButton ? Text.AlignLeft : Text.AlignHCenter
                 font.family: Style.face(text); font.pixelSize: 32; font.weight: Font.Bold
                 color: dialog.lightAppearance ? 'black' : 'white'; text: dialog.heading; textFormat: Text.PlainText
                 wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
             }
             Text {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                x: dialog.singleButton ? 16 : 0; width: parent.width - 2 * x
+                horizontalAlignment: dialog.singleButton ? Text.AlignLeft : Text.AlignHCenter
                 font.family: Style.face(text); font.pixelSize: 25; font.weight: Font.Medium
                 color: dialog.lightAppearance ? '#373737' : Qt.rgba(1, 1, 1, 0.65); text: dialog.message; textFormat: Text.PlainText
                 wrapMode: Text.Wrap
@@ -157,7 +178,7 @@ Item {
             Row {
                 width: parent.width; spacing: 16; topPadding: 21
                 Repeater {
-                    model: [Ui.text("Cancel"), dialog.actionLabel]
+                    model: dialog.singleButton ? [dialog.actionLabel] : [Ui.text("Cancel"), dialog.actionLabel]
                     delegate: Item {
                         id: button
                         readonly property bool action: index === 1
@@ -173,7 +194,7 @@ Item {
                             animated: dialog.shown
                             inMs: 96; outMs: 200
                         }
-                        width: (content.width - 16) / 2; height: 66
+                        width: dialog.singleButton ? content.width : (content.width - 16) / 2; height: 66
                         Rectangle {
                             anchors.centerIn: parent
                             width: parent.width + 8 * button.emphasis

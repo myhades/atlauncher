@@ -95,7 +95,7 @@ Item {
         readonly property bool inFolder: home.folderGrid.shown
         readonly property bool onWall: home.mode === 'shelf' && home.style === 'row'
         focusX: {
-            if (confirmDialog.acceptAction) return confirmDialog.choice ? 0.58 : 0.42;
+            if (confirmDialog.prepared) return confirmDialog.singleButton ? 0.5 : (confirmDialog.choice ? 0.58 : 0.42);
             if (folderMenu.shown) return (folderMenu.x + folderMenu.width / 2) / home.width;
             if (appMenu.shown) return (appMenu.x + appMenu.width / 2) / home.width;
             if (settings.open) return 0.69;
@@ -115,13 +115,13 @@ Item {
             var path = inFolder ? '/folder' : home.carouselFull ? '/film/' + home.page + (home.filmDetails ? '/details' : '') : '';
             if (settings.open) path = '/settings/' + settings.stack.map(function (level) { return level.page; }).join('/');
             if (nameDialog.visible) return path + '/input';
-            if (confirmDialog.acceptAction) return path + '/confirm';
+            if (confirmDialog.prepared) return path + '/confirm';
             return path;
         }
         menuDepth: folderMenu.shown ? 2 : appMenu.shown ? 1 : 0
         selection: {
             if (nameDialog.visible) return '';
-            if (confirmDialog.acceptAction) return 'button' + confirmDialog.choice;
+            if (confirmDialog.prepared) return 'button' + confirmDialog.choice;
             if (folderMenu.shown) return 'row' + folderMenu.index;
             if (appMenu.shown) return 'row' + appMenu.index;
             if (settings.open) return 'row' + settingsView.index;
@@ -132,7 +132,7 @@ Item {
         }
         focusCue: {
             if (nameDialog.visible) return '';
-            if (confirmDialog.acceptAction || appMenu.shown || settings.open || home.carouselFull ||
+            if (confirmDialog.prepared || appMenu.shown || settings.open || home.carouselFull ||
                 (inFolder && home.folderGrid.selected < 0)) return 'focus_change_small';
             return onWall ? 'focus_change_large' : 'focus_change_app_icon';
         }
@@ -271,7 +271,7 @@ Item {
     // ---- webOS ----
     function call(uri, payload, done) {
         if (luna) luna.call(uri, payload || {}, done || function () {});
-        else toast(Ui.text('webOS connection unavailable. Please reopen ATLauncher.'));
+        else if (done) done({ returnValue: false, errorText: 'webOS connection unavailable' });
     }
 
     function toast(message) {
@@ -280,10 +280,28 @@ Item {
         toastTimer.restart();
     }
 
-    function openTvSettings() {
-        call('luna://com.webos.applicationManager/launch', { id: 'com.palm.app.settings', params: { target: 'general' } }, function (r) {
-            if (!r || r.returnValue !== true) toast(Ui.text('Could not open system settings (%1).', (r && r.errorText) || Ui.text('No response')));
+    function serviceErrorDetail(result) {
+        var reason = String(result && result.errorText || '');
+        if (/permission|not permitted|\bdenied\b|not allowed|unauthori[sz]ed/i.test(reason))
+            return Ui.text('The TV didn’t allow this action.');
+        if (/not supported|unsupported/i.test(reason)) return Ui.text('This TV doesn’t support this action.');
+        if (/timed?\s*out|no response/i.test(reason)) return Ui.text('The TV didn’t respond.');
+        if (/service registration failed|connection unavailable|service.*(?:not running|unavailable|does not exist|not found)/i.test(reason))
+            return Ui.text('Can’t connect to the TV service.');
+        if (/not installed|app.*(?:not found|does not exist|doesn.t exist)|no such app|cannot find (?:the )?app/i.test(reason))
+            return Ui.text('This app isn’t installed.');
+        return '';
+    }
+    function reportFailure(title, result, earlierResult) {
+        confirmDialog.alert(title, serviceErrorDetail(result) || serviceErrorDetail(earlierResult) || Ui.text('Unknown error.'));
+    }
+    function launchTarget(name, payload, earlierResult) {
+        call('luna://com.webos.applicationManager/launch', payload, function (r) {
+            if (!r || r.returnValue !== true) reportFailure(Ui.text('Unable to Open “%1”', name), r, earlierResult);
         });
+    }
+    function openTvSettings() {
+        launchTarget(Ui.text('System Settings'), { id: 'com.palm.app.settings', params: { target: 'general' } });
     }
 
     function openFolder(editName) {
@@ -307,31 +325,30 @@ Item {
         if (app.id === Cat.SETTINGS_ID) {
             if (!onTv || prefs.settingsDestination === 'Launcher Settings') openSettings();
             else if (prefs.settingsDestination === 'Quick Settings') {
-                call('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.quicksettings' }, function (r) {
-                    if (!r || !r.returnValue) toast(Ui.text('Quick Settings could not be opened.'));
-                });
+                launchTarget(Ui.text('Quick Settings'), { id: 'com.webos.app.quicksettings' });
             } else openTvSettings();
             return;
         }
         if (app.id !== Cat.ESCAPE_ID) Store.set('lastApp', app.id);
         if (app.open) {
-            call(app.open, {}, function (r) { if (r && r.returnValue === false) call('luna://com.webos.applicationManager/launch', { id: app.id }); });
+            call(app.open, {}, function (r) {
+                if (!r || r.returnValue !== true) launchTarget(Ui.appName(app), { id: app.id }, r);
+            });
             return;
         }
-        call('luna://com.webos.applicationManager/launch', { id: app.id }, function (r) {
-            if (r && r.returnValue === false) toast(Ui.text('Could not open %1.', Ui.appName(app)) + (r.errorText ? ' ' + r.errorText : ''));
-        });
+        launchTarget(Ui.appName(app), { id: app.id });
     }
 
     function restartIntoLgHome() {
-        if (!asHome) { launch({ id: Cat.ESCAPE_ID, name: Ui.text('Open System Home') }); return; }
+        var name = Ui.text('System Home');
+        if (!asHome) { launchTarget(name, { id: Cat.ESCAPE_ID }); return; }
         confirmDialog.prepare(Ui.text('Restart into the system Home Screen?'),
                               Ui.text('The TV will restart into the system Home Screen. The next restart returns to ATLauncher.'),
                               Ui.text('Restart'), 'primary', function () {
             call('luna://com.webos.settingsservice/setSystemSettings',
                  { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { lgHome: String(Date.now()) } }, function (r) {
-                if (r && r.returnValue) call('luna://com.webos.applicationManager/launch', { id: Cat.OWN_ID });
-                else toast(Ui.text('Could not restart into the system Home Screen.'));
+                if (r && r.returnValue === true) launchTarget(name, { id: Cat.OWN_ID });
+                else reportFailure(Ui.text('Unable to Open “%1”', name), r);
             });
         });
         confirmDialog.present(false);
@@ -1072,10 +1089,21 @@ Item {
         readLayerCatalog();
         updateApps();
         refreshSettings();
-        if (watchInventory)
+        if (watchInventory) {
             call('luna://com.webos.settingsservice/setSystemSettings',
-                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: '*:' + Date.now() } });
-        toast(Ui.text('Updating icon resources…'));
+                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: '*:' + Date.now() } }, function (r) {
+                     if (r && r.returnValue === true) toast(Ui.text('Updating icon resources…'));
+                     else reportFailure(Ui.text('Unable to Update Icons'), r);
+                 });
+        } else toast(Ui.text('Updating icon resources…'));
+    }
+    function quitApp(app) {
+        var name = Ui.appName(app);
+        call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
+            if (r && r.returnValue === true) toast(Ui.text('%1 quit.', name));
+            else reportFailure(Ui.text('Unable to Quit “%1”', name), r);
+            if (settings.open) refreshRunning();
+        });
     }
     function appPage(id) {
         var app = candidates.filter(function (a) { return a.id === id; })[0];
@@ -1087,12 +1115,7 @@ Item {
             { label: Ui.text('Icon Source'), readOnly: true, value: function () { return Ui.text(settingsView.iconSourceFor(id)); } }
         ];
         if (runningIds.indexOf(app.id) >= 0 && !app.builtin) rows.push({ label: Ui.text('Quit App'), note: Ui.text('%1 is running. Press OK to quit it.', Ui.appName(app)),
-            act: function () {
-                call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
-                    toast(r && r.returnValue === false ? Ui.text('Could not quit %1.', Ui.appName(app)) : Ui.text('%1 quit.', Ui.appName(app)));
-                    refreshRunning();
-                });
-            } });
+            act: function () { quitApp(app); } });
         if (deletable(app)) rows.push({ label: Ui.text('Delete App'),
             note: Ui.text('Delete “%1” and its data from this TV.', Ui.appName(app)),
             act: function () { askDelete(app, false); } });
@@ -1254,7 +1277,7 @@ Item {
         id: holdTimer
         interval: home.longPressMs
         onTriggered: {
-            if (!home.okDown) return;
+            if (!home.okDown || confirmDialog.active) return;
             home.okDown = false;
             home.okSuppress = true;
             home.openAppMenu();
@@ -1267,6 +1290,12 @@ Item {
         interval: 70
         onTriggered: {
             holdTimer.stop(); dragHold.stop();
+            // A service reply can open a modal between key-down and this delayed key-up.
+            if (confirmDialog.active) {
+                home.okDown = false; home.okSuppress = false; home.pressTarget = '';
+                if (settings.open) settingsView.releaseRow();
+                return;
+            }
             if (home.okSuppress) {
                 home.okSuppress = false;
                 if (settings.open && settingsView.releaseRow()) home.settingsKey(Qt.Key_Return, false);
@@ -1294,7 +1323,7 @@ Item {
                     okSuppress = true;
                     if (confirmDialog.shown) confirmDialog.dismiss(confirmDialog.choice === 1);
                 }
-            } else if (confirmDialog.shown && (key === Qt.Key_Left || key === Qt.Key_Right))
+            } else if (confirmDialog.shown && !confirmDialog.singleButton && (key === Qt.Key_Left || key === Qt.Key_Right))
                 confirmDialog.choice = key === Qt.Key_Right ? 1 : 0;
             return true;
         }
@@ -1476,9 +1505,7 @@ Item {
             openSettings();
         } else if (row.id === 'quit') {
             closeMenu();
-            call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
-                toast(r && r.returnValue === false ? Ui.text('Could not quit %1.', Ui.appName(app)) : Ui.text('%1 quit.', Ui.appName(app)));
-            });
+            quitApp(app);
         } else if (row.id === 'edit') {
             closeMenu();
             if (folderGrid.shown) folderGrid.startEditing(); else startEditing();
@@ -1515,7 +1542,7 @@ Item {
             if (removalRequests[app.id] !== request) return;
             if (!r || r.returnValue !== true) {
                 delete removalRequests[app.id];
-                toast(Ui.text('Could not delete %1.', request.name) + (r && r.errorText ? ' ' + r.errorText : ''));
+                reportFailure(Ui.text('Unable to Delete “%1”', request.name), r);
             } else readApps();
         });
     }
@@ -1556,7 +1583,8 @@ Item {
             var requests = home.removalRequests;
             Object.keys(requests).forEach(function (id) {
                 if (Date.now() >= requests[id].deadline && !home.fadingRemovals[id]) {
-                    home.toast(Ui.text('Removal of %1 could not be confirmed.', requests[id].name));
+                    confirmDialog.alert(Ui.text('Unable to Confirm Removal of “%1”', requests[id].name),
+                                        Ui.text('The TV hasn’t confirmed that the app was deleted.'));
                     delete requests[id];
                 }
             });
@@ -2156,7 +2184,7 @@ Item {
     ConfirmDialog {
         id: confirmDialog
         lightAppearance: settings.open && settingsView.light
-        onActiveChanged: if (!active && !settings.open) {
+        onActiveChanged: if (!active && !notices.length && !settings.open) {
             home.restoringMenuFocus = true;
             menuFocusDelay.restart();
         }

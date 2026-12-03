@@ -7,8 +7,11 @@ assert(!/luna:\s*luna\s*(?:\n|$)/.test(main),'Home.luna must not bind to itself'
 assert(/id:\s*lunaClient/.test(main)&&/luna:\s*lunaClient/.test(main));
 let launched;
 c.luna={call(uri,payload,done){launched={uri,payload};if(done)done({returnValue:true});}};
-c.Store={set(){}};c.toast=()=>{};
-vm.runInContext(fn('call'),c);vm.runInContext(fn('launch'),c);
+c.Store={set(){}};
+c.Ui={text:(key,name)=>key.replace('%1',name),appName:app=>app.name};
+let alerts=[];
+c.confirmDialog={alert:(title,detail)=>alerts.push([title,detail])};
+for(const name of ['call','launch','launchTarget','reportFailure','serviceErrorDetail']) vm.runInContext(fn(name),c);
 c.launch({id:'netflix',name:'Netflix'});
 assert.equal(launched.uri,'luna://com.webos.applicationManager/launch');
 assert.equal(launched.payload.id,'netflix');
@@ -75,6 +78,27 @@ assert.equal(launched.payload.id, 'com.webos.app.quicksettings');
 c.prefs.settingsDestination = 'Launcher Settings';
 c.launch({id: 'settings'});
 assert.equal(launched.local, true);
+
+// Exercise the launch paths with real service reply shapes, including the second AirPlay request.
+const service=c.luna;
+let replies=[];
+c.luna={call(uri,payload,done){assert(replies.length);done(replies.shift());}};
+replies=[{returnValue:false,errorText:'app does not exist'}];
+c.launch({id:'netflix',name:'Netflix'});
+assert.deepEqual(alerts.pop(),['Unable to Open “Netflix”','This app isn’t installed.']);
+replies=[null];c.openTvSettings();
+assert.deepEqual(alerts.pop(),['Unable to Open “System Settings”','Unknown error.']);
+c.prefs.settingsDestination='Quick Settings';
+replies=[{returnValue:false,errorText:'permission denied'}];c.launch({id:'settings'});
+assert.deepEqual(alerts.pop(),['Unable to Open “Quick Settings”','The TV didn’t allow this action.']);
+replies=[{returnValue:false},{returnValue:true}];c.launch(receiver);assert.equal(alerts.length,0);
+replies=[{returnValue:false,errorText:'unsupported'},{}];c.launch(receiver);
+assert.deepEqual(alerts.pop(),['Unable to Open “AirPlay”','This TV doesn’t support this action.']);
+c.luna=null;c.openTvSettings();
+assert.deepEqual(alerts.pop(),['Unable to Open “System Settings”','Can’t connect to the TV service.']);
+c.luna=service;
+assert.equal(c.serviceErrorDetail({errorText:'Application manager service not found'}),'Can’t connect to the TV service.');
+assert.equal(c.serviceErrorDetail({errorText:'Request timed out'}),'The TV didn’t respond.');
 
 Object.assign(c, {mode: 'shelf', style: 'carousel', apps: [{id: 'netflix'}],
     shelfApp: 0, pill: 0, carouselFull: true, filmTurning: false, filmDetails: false, pagerIdle: {arm() {}},
