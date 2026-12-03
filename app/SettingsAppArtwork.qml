@@ -13,6 +13,25 @@ Item {
     property real presence: 0
     Behavior on presence { NumberAnimation { duration: 280; easing.type: Easing.InOutSine } }
 
+    // Clip the blended artwork once so the antialiased corners keep the same coverage during a swap.
+    layer.enabled: presence > 0
+    layer.smooth: true
+    layer.effect: ShaderEffect {
+        readonly property size px: Qt.size(art.width, art.height)
+        readonly property real radius: 42
+        fragmentShader: "
+            varying highp vec2 qt_TexCoord0;
+            uniform sampler2D source;
+            uniform highp vec2 px;
+            uniform highp float radius;
+            uniform lowp float qt_Opacity;
+            void main() {
+                highp vec2 q = (abs(qt_TexCoord0 - 0.5) - 0.5) * px + radius;
+                highp float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+                gl_FragColor = texture2D(source, qt_TexCoord0) * (clamp(0.5 - dist, 0.0, 1.0) * qt_Opacity);
+            }"
+    }
+
     onRequestedKeyChanged: {
         dwell.stop();
         settledKey = '';

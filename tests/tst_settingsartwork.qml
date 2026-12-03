@@ -18,6 +18,32 @@ Item {
         function focusApp(id) {
             art.requested = {id: id, name: id, tile: Qt.resolvedUrl("../app/icons/atlauncher.settings.png")};
         }
+        function test_plainEdgesThroughCrossfade() {
+            // Use the same flat grey pixels for both sources so any edge change is added by the renderer.
+            var grey = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAE0lEQVR4nGM0MDBgAAMmCIXCAgAQOACWBciJ7gAAAABJRU5ErkJggg==';
+            art.requested = {id: 'square', icon: grey};
+            tryCompare(this, 'displayed', 'square');
+            tryCompare(art, 'presence', 1);
+            function checkEdges(frame) {
+                var face = frame.pixel(200, 120);
+                compare(face, Qt.rgba(48 / 255, 48 / 255, 48 / 255, 1));
+                [[200, 0], [200, 239], [0, 120], [399, 120]].forEach(function (p) {
+                    compare(frame.pixel(p[0], p[1]), face);
+                });
+            }
+            var before = grabImage(art);
+            checkEdges(before);
+            verify(!Qt.colorEqual(before.pixel(0, 0), before.pixel(200, 120)));
+            art.requested = {id: 'banner', tile: grey};
+            tryVerify(function () { return art.mix > 0.2 && art.mix < 0.9; });
+            var during = grabImage(art);
+            checkEdges(during);
+            // Overlapping two separately antialiased corners would change their coverage mid-fade.
+            for (var x = 0; x < 42; x++)
+                compare(during.pixel(x, 12), before.pixel(x, 12));
+            tryCompare(this, 'displayed', 'banner');
+            checkEdges(grabImage(art));
+        }
         function test_nativeSquareAtMediumSize() {
             art.requested = {id: 'native', icon: square.source.toString()};
             tryCompare(this, 'displayed', 'native');
