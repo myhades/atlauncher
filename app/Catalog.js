@@ -26,7 +26,9 @@ var APP_DIR = '/media/developer/apps/usr/palm/applications/' + OWN_ID;
 var DATA_DIR = '/var/lib/atlauncher';
 var SETTINGS_ID = 'atlauncher.settings';
 var ESCAPE_ID = 'com.webos.app.home';
+var APP_STORE_ID = 'com.webos.app.discovery';
 
+// Presentation defaults and initial Dock order. webOS determines the group of each installed app.
 var KNOWN = [
     { id: 'netflix', name: 'Netflix', shelf: 'art/netflix.png', tmdb: 8, style: 'carousel' },
     // TMDB lists Prime Video as 9 in the US and 119 elsewhere: either one.
@@ -39,8 +41,7 @@ var KNOWN = [
     { id: 'com.peacock.tv', name: 'Peacock', shelf: 'art/com.peacock.tv.jpg' },
     { id: 'com.apple.applemusic', name: 'Music', shelf: 'art/com.apple.applemusic.png' },
     { id: 'com.microsoft.xbox', name: 'Xbox', shelf: 'art/com.microsoft.xbox.png' },
-    { id: 'com.webos.app.discovery', name: 'App Store' },
-    { id: 'com.webos.app.browser', name: 'Internet' },
+    { id: APP_STORE_ID, name: 'App Store' },
     { id: 'org.webosbrew.hbchannel', name: 'Homebrew' },
     // Built into ATLauncher, not a webOS app: opens the Settings screen.
     // With SF Pro installed its tile is drawn with the SF Symbol `glyph` (gear) instead of the picture.
@@ -117,9 +118,10 @@ function arrange(installed, store, ownIds, opts) {
     opts = opts || {};
     var byId = {}, pool = [], sources = opts.sources || [], sourcePrefs = opts.sourcePrefs || {};
     var sourceIds = sources.map(function (d) { return d.id; });
+    var savedOrder = (store.order || []).map(function (id) { return RENAMED[id] || id; });
     KNOWN.forEach(function (a) {
-        if (!a.builtin && installed && !installed[a.id]) return;
         var info = installed && installed[a.id];
+        if (!a.builtin && installed && (!info || (info.visible === false && a.id !== APP_STORE_ID))) return;
         if (a.id === SETTINGS_ID && installed && installed[OWN_ID]) {
             info = { customIcon: installed[OWN_ID].customIcon };
         }
@@ -134,20 +136,23 @@ function arrange(installed, store, ownIds, opts) {
             var airplay = id === 'airplay';
             if (sourceIds.indexOf(id) >= 0 || id === ESCAPE_ID || (!info.visible && !airplay) || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
             var base = byTitle(id, info.title);
-            base.systemEntry = airplay || !!info.systemApp;
             if (airplay) {
                 // SAM's ordinary launch only starts the receiver. This endpoint opens its settings.
                 base.open = 'luna://airplay.service/showAirplayPage';
                 base.builtin = true;
                 if (info.tileIcon) base.shelfIcon = dataUrl(info.tileIcon);
             }
-            if (!store.seen[id]) {
-                // Preserve placements saved before AirPlay moved into More System Apps.
-                var placed = airplay && ((store.order || []).indexOf(id) >= 0 ||
-                    (opts.folders || []).some(function (f) { return f.members.indexOf(id) >= 0; }));
-                store.seen[id] = base.systemEntry && !placed ? 'hidden' : 'shown';
-            }
             pool.push(withArt(base, info, opts));
+        });
+        pool.forEach(function (app) {
+            if (app.id === SETTINGS_ID) return; // Local launcher action, outside the webOS inventory.
+            // Keep LG's store in Apps. Artwork and TMDB presets do not override webOS classification.
+            app.systemEntry = app.id !== APP_STORE_ID && (app.id === 'airplay' || !!installed[app.id].systemApp);
+            if (store.seen[app.id]) return;
+            var placed = savedOrder.indexOf(app.id) >= 0 || (opts.folders || []).some(function (folder) {
+                return folder.members.indexOf(app.id) >= 0;
+            });
+            store.seen[app.id] = app.systemEntry && !placed ? 'hidden' : 'shown';
         });
     }
     sources.forEach(function (source) {
@@ -168,7 +173,7 @@ function arrange(installed, store, ownIds, opts) {
         byId[tile.id] = tile;
         pool.push(tile);
     });
-    var order = (store.order || []).map(function (id) { return RENAMED[id] || id; }).filter(function (id) { return byId[id]; });
+    var order = savedOrder.filter(function (id, i) { return byId[id] && savedOrder.indexOf(id) === i; });
     var all = order.map(function (id) { return byId[id]; }).concat(pool.filter(function (a) { return order.indexOf(a.id) < 0; }));
     return {
         candidates: all.filter(function (a) { return !a.input && !a.folder; }),

@@ -32,6 +32,36 @@ assert(airplayLayout({},[{id:'folder',name:'TV',members:['airplay']}]).apps.some
 c.launch(receiver);
 assert.equal(launched.uri,'luna://airplay.service/showAirplayPage');
 
+const browser='com.webos.app.browser', oldBrowser='com.webos.app.tinybrowser';
+const inventory={
+    [browser]:{title:'Web 浏览器',visible:true,systemApp:true},
+    [oldBrowser]:{title:'tinybrowser',visible:false,systemApp:true},
+    [catalog.APP_STORE_ID]:{visible:true,systemApp:true},
+    netflix:{visible:true,systemApp:false}, amazon:{visible:true,systemApp:false}
+};
+const catalogueFor=state=>catalog.arrange(inventory,state,[],{});
+const entry=(result,id)=>result.candidates.find(app=>app.id===id);
+const firstRun=catalogueFor({});
+assert.equal(catalog.knownApp(browser),null);
+assert.equal(entry(firstRun,browser).systemEntry,true);
+assert.equal(entry(firstRun,browser).name,'Web 浏览器');
+assert(!firstRun.apps.some(app=>app.id===browser));
+assert(!entry(firstRun,oldBrowser));
+assert.equal(entry(firstRun,catalog.APP_STORE_ID).systemEntry,false);
+assert.equal(entry(firstRun,'netflix').systemEntry,false);
+assert.equal(entry(firstRun,'amazon').style,'row');
+const migrated=catalogueFor({order:[oldBrowser,'netflix',browser]});
+assert.deepEqual(Array.from(migrated.apps.slice(0,2),app=>app.id),[browser,'netflix']);
+assert.equal(migrated.apps.filter(app=>app.id===browser).length,1);
+assert(!catalogueFor({order:[browser],hidden:[browser]}).apps.some(app=>app.id===browser));
+inventory.netflix.systemApp=true;
+const systemNetflix=entry(catalogueFor({}),'netflix');
+assert(systemNetflix.systemEntry);
+assert.equal(systemNetflix.tmdb,8);
+assert.equal(systemNetflix.style,'carousel');
+inventory.netflix.visible=false;
+assert(!entry(catalogueFor({}),'netflix'));
+
 c.onTv = true;
 c.prefs = {};
 vm.runInContext(fn('openTvSettings'), c);
