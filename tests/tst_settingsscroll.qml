@@ -12,6 +12,7 @@ Item {
     TestCase {
         name: "SettingsScroll"
         when: windowShown
+        SignalSpy { id: deferred; target: view; signalName: "deferredKeyReady" }
 
         function model(count, twoLines) {
             var rows = [];
@@ -19,6 +20,20 @@ Item {
             return {title: "List", rows: rows, twoLineRows: !!twoLines};
         }
         function init() { view.reset(); }
+        function test_inputWaitsForSlideCompletion() {
+            deferred.clear();
+            view.present('parent', model(2), 0, 0);
+            view.present('child', model(2), 0, 1);
+            view.pendingKey = Qt.Key_Back;
+            tryVerify(function () { return view.titleMix > 0 && view.titleMix < 1; });
+            view.present('child', model(2), 0, 0); // A live data refresh can occur during the slide.
+            compare(deferred.count, 0);
+            tryCompare(deferred, 'count', 1);
+            compare(view.titleMix, 1);
+            compare(view.otherPanel.pageId, '');
+            compare(deferred.signalArguments[0][0], Qt.Key_Back);
+            compare(view.pendingKey, 0);
+        }
         function settle() {
             var panel = view.currentPanel;
             tryCompare(panel, 'scrollOffset', panel.scrollDestination);

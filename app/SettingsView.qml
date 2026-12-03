@@ -28,7 +28,6 @@ Item {
     property bool pointerEnabled: true
     property point lastPointer: Qt.point(-1, -1)
     property int currentSlot: 0
-    property int arrivalSlot: 0
     property int direction: 1
     property real titleMix: 1
     // Elapsed ms to the observed travel on both push and pop, in the 200 px slide.
@@ -38,6 +37,8 @@ Item {
     readonly property real progress: Motion.progressAt(travelTiming, titleMix)
     property int heldIndex: -1
     readonly property bool transitioning: slide.running
+    property int pendingKey: 0
+    signal deferredKeyReady(int key)
     readonly property var currentPanel: currentSlot === 0 ? first : second
     readonly property var otherPanel: currentSlot === 0 ? second : first
     readonly property var page: currentPanel.page
@@ -50,7 +51,8 @@ Item {
     function reset() {
         slide.stop();
         heldIndex = -1;
-        currentSlot = arrivalSlot = 0;
+        pendingKey = 0;
+        currentSlot = 0;
         titleMix = 1;
         first.clear();
         second.clear();
@@ -61,24 +63,17 @@ Item {
             return;
         }
         heldIndex = -1;
-        // A Back press during entry can use the two pages already on screen.
-        var reverse = slide.running && otherPanel.pageId === id;
-        var now = Date.now();
         slide.stop();
+        pendingKey = 0;
         var nextSlot = 1 - currentSlot;
         currentPanel.departingFromPress = dir > 0;
         otherPanel.departingFromPress = false;
-        if (!reverse) {
-            direction = dir;
-            arrivalSlot = nextSlot;
-            titleMix = 0;
-        }
-        slide.fromPhase = titleMix;
-        slide.startedAt = now;
+        direction = dir;
+        titleMix = 0;
+        slide.startedAt = Date.now();
         otherPanel.populate(id, model, selected, savedOffset);
         currentSlot = nextSlot;
-        if (titleMix === (nextSlot === arrivalSlot ? 1 : 0)) otherPanel.clear();
-        else slide.start();
+        slide.start();
     }
     function selectRow(n) {
         if (index !== n) heldIndex = -1;
@@ -96,21 +91,21 @@ Item {
         heldIndex = -1;
         return activate;
     }
-    onOpenedChanged: if (!opened) heldIndex = -1
+    onOpenedChanged: if (!opened) { heldIndex = -1; pendingKey = 0; }
 
     Timer {
         id: slide
         interval: 1; repeat: true
-        property real fromPhase: 0
         property double startedAt: 0
         onTriggered: {
-            var advancing = view.currentSlot === view.arrivalSlot;
             var elapsed = Date.now() - startedAt;
-            var step = elapsed < 0 ? 1 : elapsed / view.travelTiming.duration;
-            view.titleMix = advancing ? Math.min(1, fromPhase + step) : Math.max(0, fromPhase - step);
-            if (view.titleMix === (advancing ? 1 : 0)) {
+            view.titleMix = elapsed < 0 ? 1 : Math.min(1, elapsed / view.travelTiming.duration);
+            if (view.titleMix === 1) {
                 stop();
                 view.otherPanel.clear();
+                var key = view.pendingKey;
+                view.pendingKey = 0;
+                if (key && view.opened) view.deferredKeyReady(key);
             }
         }
     }

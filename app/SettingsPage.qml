@@ -11,15 +11,14 @@ Item {
     property var page: ({title: '', rows: []})
     property int rowIndex: 0
     property bool departingFromPress: false
-    readonly property bool arrival: slot === host.arrivalSlot
     readonly property bool current: slot === host.currentSlot
     readonly property bool interactive: current && host.opened && !host.transitioning
-    readonly property real position: arrival ? 1 - host.progress : -host.progress
+    readonly property real position: current ? 1 - host.progress : -host.progress
     readonly property real offsetX: 200 * host.direction * position
     readonly property real listLeft: 1060
     readonly property real listWidth: 780
     // Contrast changes on its own clock. Keep the departing selection legible during the first half of the slide.
-    readonly property real listOpacity: arrival ? Math.pow(host.titleMix, 0.61)
+    readonly property real listOpacity: current ? Math.pow(host.titleMix, 0.61)
                                                : Math.pow(Math.max(0, 1 - host.titleMix / 0.50), 1.70)
     readonly property var selection: page.rows[rowIndex] || ({})
     readonly property int rowHeight: page.twoLineRows ? 120 : 66
@@ -33,7 +32,7 @@ Item {
     readonly property real scrollDestination: scroll.running ? scroll.to : scrollOffset
     visible: pageId !== ''
     // The dissolving selection stays above the incoming rows in either direction.
-    z: arrival ? 0 : 1
+    z: current ? 0 : 1
     opacity: host.reveal
 
     function scrollFor(index, offset) {
@@ -109,7 +108,7 @@ Item {
         anchors.horizontalCenter: panel.horizontalCenter
         horizontalAlignment: Text.AlignHCenter
         y: chineseTitle ? 59 : 56; width: panel.width - 160
-        opacity: panel.arrival ? panel.host.titleMix : 1 - panel.host.titleMix
+        opacity: panel.current ? panel.host.titleMix : 1 - panel.host.titleMix
         elide: Text.ElideRight
         text: panel.page.title
         font.family: Style.face(text); font.weight: Font.Bold; font.pixelSize: chineseTitle ? 54 : 58

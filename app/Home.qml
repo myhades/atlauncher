@@ -1177,11 +1177,15 @@ Item {
         render();
     }
     function settingsKey(key, back) {
+        if (!back && !isOk(key) && key !== Qt.Key_Up && key !== Qt.Key_Down)
+            return key === Qt.Key_Left || key === Qt.Key_Right;
+        if (settingsView.transitioning) {
+            if (!settingsView.pendingKey) settingsView.pendingKey = back ? Qt.Key_Back : key;
+            return true;
+        }
         var level = settings.stack[settings.stack.length - 1], n = settingsView.page.rows.length;
         if (back) {
             if (settings.stack.length > 1) { settings.stack = settings.stack.slice(0, -1); refreshSettings(-1); } else closeSettings();
-        } else if (settingsView.transitioning) {
-            return true;
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             var to = level.index + (key === Qt.Key_Up ? -1 : 1);
             if (to >= 0 && to < n) { level.index = to; settingsView.selectRow(to); }
@@ -1207,7 +1211,7 @@ Item {
             }
             else if (info.input) nameDialog.edit(info.input.text, info.input.limit, info.input.save, info.input.title || info.label, info.note);
             else if (info.act) info.act();
-        } else if (key !== Qt.Key_Left && key !== Qt.Key_Right) return false;
+        }
         return true;
     }
 
@@ -1386,13 +1390,21 @@ Item {
         if (isOk(key)) {
             if (okGap.running) { okGap.stop(); return true; }      // a repeat pair: still held
             if (okSuppress || repeat || okDown) return true;
-            if (settings.open) { okSuppress = true; settingsView.holdRow(); return true; }
+            if (settings.open) {
+                okSuppress = true;
+                if (settingsView.transitioning) settingsKey(key, false);
+                else settingsView.holdRow();
+                return true;
+            }
             if (editing) { okSuppress = true; finishEditing(); return true; }
             okDown = true;
             if (mode !== 'shelf') { selectStarted = Date.now(); pressTarget = 'held'; holdTimer.restart(); }
             return true;
         }
-        if (settings.open) return settingsKey(key, back);
+        if (settings.open) {
+            if (repeat && (back || settingsView.transitioning)) return true;
+            return settingsKey(key, back);
+        }
         if (repeat && Date.now() - lastMove < repeatMs) return true;
         if (editing) handled = editKey(key, back);
         else if (mode === 'shelf') handled = shelfKey(key, back);
@@ -2176,6 +2188,8 @@ Item {
         opened: settings.open
         reveal: settingsFade.progress
         pointerEnabled: home.pointerEnabled
+        onDeferredKeyReady: if (settings.open && !confirmDialog.active && !nameDialog.visible)
+                                home.settingsKey(key, home.isBack(key))
         onHovered: if (settings.open) { var level = settings.stack[settings.stack.length - 1]; level.index = row; settingsView.selectRow(row); }
         onClicked: if (settings.open) { hovered(row); home.settingsKey(Qt.Key_Return, false); }
         TimedBlend { id: settingsFade; active: settings.open; inMs: 250; outMs: 300 }

@@ -229,3 +229,13 @@ assert.equal(c.settingsView.index,2);
 ok();
 assert.equal(c.settingsView.index,1);
 assert.equal(labels()[1],'Deutsch');
+
+// Only the first actionable press during a page transition survives, in either direction.
+c.settingsView.transitioning=true;
+const pickerId=c.settingsView.id;
+for(const [first,second] of [[Qt.Key_Return,Qt.Key_Back],[Qt.Key_Back,Qt.Key_Return]]) {
+    c.settingsView.pendingKey=0;
+    for(const key of [Qt.Key_Left,first,first,second]) c.settingsKey(key,key===Qt.Key_Back);
+    assert.equal(c.settingsView.pendingKey,first);
+    assert.equal(c.settingsView.id,pickerId);
+}
