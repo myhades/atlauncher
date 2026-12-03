@@ -121,7 +121,8 @@ Item {
         Item {
             id: listWindow
             // The visual fade extends above the navigation area and down to the screen edge.
-            x: -14; y: panel.listOrigin - 20; width: parent.width + 28; height: parent.height - y
+            readonly property int sideBleed: 52
+            x: -sideBleed; y: panel.listOrigin - 20; width: parent.width + 2 * sideBleed; height: parent.height - y
             clip: true
             // These positions are relative to the resting list edge, in 1080p pixels.
             // On push the fade advances into the parent; on pop it recedes to the left.
@@ -150,8 +151,9 @@ Item {
                     model: panel.page.rows.length
                     delegate: Loader {
                         property int modelIndex: index
-                        x: 14; y: panel.rowOffsets[index] || 0
-                        width: track.width - 28; height: panel.rowHeight
+                        x: listWindow.sideBleed; y: panel.rowOffsets[index] || 0
+                        width: panel.listWidth; height: panel.rowHeight
+                        z: item && item.highlighted ? 2 : item && item.focusFill > 0 ? 1 : 0
                         // Keep one extra row on each side for the focus and scroll animations.
                         active: y + track.y < listWindow.height + height + 58 && y + track.y > -2 * height - 58
                         sourceComponent: settingsRow
@@ -167,6 +169,8 @@ Item {
                         readonly property color accessoryInk: highlighted ? panel.host.focusedSecondary : panel.host.secondaryColor
                         readonly property bool pressed: highlighted && !info.readOnly && (panel.current ?
                             pointer.pressed || panel.host.heldIndex === itemIndex : panel.departingFromPress)
+                        property real focusFill: highlighted ? 1 : 0
+                        Behavior on focusFill { NumberAnimation { duration: row.highlighted ? 82 : 65; easing.type: Easing.OutQuad } }
                         property real outset: highlighted ? (pressed ? 1 : 4) : 0
                         Behavior on outset {
                             NumberAnimation {
@@ -183,17 +187,18 @@ Item {
                             color: panel.host.groupColor
                         }
                         Shadow {
-                            visible: panel.host.light && row.highlighted
+                            opacity: row.focusFill; visible: opacity > 0
                             shapeW: row.width + 2 * row.outset; shapeH: row.height + 2 * row.outset
-                            radius: shapeH / 2; blur: 24; dy: 9; strength: 0.28
+                            radius: shapeH / 2; blur: 62; dy: 22.5; strength: 0.31
                             x: -row.outset - blur; y: -row.outset - blur + dy
                         }
                         Rectangle {
                             x: -row.outset; y: -row.outset
                             width: row.width + 2 * row.outset; height: row.height + 2 * row.outset
                             radius: Math.min(33 + row.outset, height / 2); antialiasing: true
-                            color: row.highlighted ? (row.pressed ? '#fcfcfc' : '#ffffff') : panel.host.rowColor
-                            Behavior on color { ColorAnimation { duration: row.highlighted ? 82 : 65; easing.type: Easing.OutQuad } }
+                            property real whiteLevel: row.pressed ? 252 / 255 : 1
+                            Behavior on whiteLevel { NumberAnimation { duration: 82; easing.type: Easing.OutQuad } }
+                            color: Qt.tint(panel.host.rowColor, Qt.rgba(whiteLevel, whiteLevel, whiteLevel, row.focusFill))
                         }
                         Row {
                             x: 31 - row.outset * 0.75; width: row.width - 2 * x; height: row.height

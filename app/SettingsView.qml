@@ -14,14 +14,16 @@ Item {
     property string appearance: 'Automatic'
     property int localHour: new Date().getHours()
     readonly property bool light: appearance === 'Light' || (appearance === 'Automatic' && localHour >= 7 && localHour < 19)
-    readonly property color baseColor: light ? '#b2b1b3' : '#1c1c1c'
-    readonly property color illustrationColor: light ? '#7d7c7d' : '#555555'
-    readonly property color titleColor: light ? '#6b6a6b' : '#555555'
-    readonly property color groupColor: light ? '#6b6a6b' : '#616161'
-    readonly property color noteColor: light ? '#474748' : '#909090'
-    readonly property color rowColor: light ? '#c1c1c2' : '#323232'
+    readonly property real lightMix: appearanceFade.running ? appearanceFade.mix : (light ? 1 : 0)
+    readonly property color baseColor: Qt.tint('#1c1c1c', Qt.rgba(178/255, 177/255, 179/255, lightMix))
+    onLightChanged: if (opened && reveal > 0 && appearanceFade) appearanceFade.begin(light)
+    readonly property color illustrationColor: Qt.tint(baseColor, light ? '#4d000000' : '#40ffffff')
+    readonly property color titleColor: Qt.tint(baseColor, light ? '#66000000' : '#40ffffff')
+    readonly property color groupColor: Qt.tint(baseColor, light ? '#66000000' : '#4dffffff')
+    readonly property color noteColor: Qt.tint(baseColor, light ? '#99000000' : '#82ffffff')
+    readonly property color rowColor: Qt.tint(baseColor, light ? '#33ffffff' : '#19ffffff')
     readonly property color labelColor: light ? 'black' : 'white'
-    readonly property color secondaryColor: light ? '#737273' : '#707070'
+    readonly property color secondaryColor: Qt.tint(rowColor, light ? '#66000000' : '#4dffffff')
     readonly property color focusedSecondary: '#999999'
     visible: opened || reveal > 0
     enabled: opened
@@ -91,7 +93,30 @@ Item {
         heldIndex = -1;
         return activate;
     }
-    onOpenedChanged: if (!opened) { heldIndex = -1; pendingKey = 0; }
+    onOpenedChanged: if (!opened) { heldIndex = -1; pendingKey = 0; appearanceFade.stop(); }
+
+    // The ink switches on selection. Drive the surface by elapsed time even if the TV skips a frame.
+    Timer {
+        id: appearanceFade
+        interval: 1; repeat: true
+        property real mix: 0
+        property real fromMix: 0
+        property double startedAt: 0
+        readonly property var timing: Motion.timingForSamples(
+            [0, 35, 74, 111, 167, 246, 329, 381, 440, 500],
+            [0, .01, .10, .25, .50, .75, .90, .95, .99, 1])
+        function begin(toLight) {
+            fromMix = running ? mix : (toLight ? 0 : 1);
+            mix = fromMix;
+            startedAt = Date.now();
+            start();
+        }
+        onTriggered: {
+            var t = (Date.now() - startedAt) / timing.duration;
+            if (t >= 1 || t < 0) { stop(); return; }
+            mix = fromMix + ((view.light ? 1 : 0) - fromMix) * Motion.progressAt(timing, t);
+        }
+    }
 
     Timer {
         id: slide

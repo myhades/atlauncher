@@ -20,6 +20,38 @@ Item {
             return {title: "List", rows: rows, twoLineRows: !!twoLines};
         }
         function init() { view.reset(); }
+        function setAppearanceImmediately(name) {
+            view.opened = false;
+            view.appearance = name;
+            view.opened = true;
+        }
+        function test_appearanceReversesFromVisibleColor() {
+            setAppearanceImmediately('Light');
+            view.appearance = 'Dark';
+            compare(view.labelColor, Qt.rgba(1, 1, 1, 1));
+            tryVerify(function () { return view.lightMix < .8 && view.lightMix > .2; });
+            var before = view.lightMix;
+            view.appearance = 'Light';
+            fuzzyCompare(view.lightMix, before, .01);
+            tryCompare(view, 'lightMix', 1);
+            compare(view.baseColor, '#b2b1b3');
+        }
+        function test_shadowOnNextRow_data() {
+            return [{tag: 'light', theme: 'Light'}, {tag: 'dark', theme: 'Dark'}];
+        }
+        function test_shadowOnNextRow(data) {
+            setAppearanceImmediately(data.theme);
+            view.present('list', model(5), 0, 0);
+            wait(150);
+            var picture = grabImage(view);
+            function redAt(y) {
+                return picture.red(Math.round(1500 * picture.width / view.width),
+                                   Math.round(y * picture.height / view.height));
+            }
+            // Sample the same unfocused row just inside its upper edge and below the shadow.
+            var ratio = redAt(270) / redAt(320);
+            verify(ratio > .73 && ratio < .85, 'brightness under the focused row: ' + ratio);
+        }
         function test_inputWaitsForSlideCompletion() {
             deferred.clear();
             view.present('parent', model(2), 0, 0);
