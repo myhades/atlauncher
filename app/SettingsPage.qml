@@ -1,4 +1,5 @@
 import QtQuick 2.9
+import QtQuick.Window 2.2
 import "."
 
 Item {
@@ -9,7 +10,6 @@ Item {
     property string pageId: ''
     property var page: ({title: '', rows: []})
     property int rowIndex: 0
-    property bool populating: false
     property bool departingFromPress: false
     readonly property bool arrival: slot === host.arrivalSlot
     readonly property bool current: slot === host.currentSlot
@@ -23,17 +23,54 @@ Item {
                                                : Math.pow(Math.max(0, 1 - host.titleMix / 0.50), 1.70)
     readonly property var selection: page.rows[rowIndex] || ({})
     readonly property int rowHeight: page.twoLineRows ? 120 : 66
+    readonly property int rowGap: 14
+    readonly property int topInset: 16
+    readonly property real contentHeight: rowOffsets.length ? rowOffsets[rowOffsets.length - 1] + rowHeight : 0
+    readonly property real maxScroll: Math.max(0, topInset + contentHeight + 18 - listWindow.height)
+    property real scrollOffset: 0
+    readonly property real scrollDestination: scroll.running ? scroll.to : scrollOffset
     visible: pageId !== ''
     // The dissolving selection stays above the incoming rows in either direction.
     z: arrival ? 0 : 1
     opacity: host.reveal
 
-    function populate(id, model, selected) {
-        populating = true;
+    function scrollFor(index, offset) {
+        if (index < 0 || index >= rowOffsets.length) return 0;
+        // At the lower stop, the second row below the focus is about 10% clipped. Mirror this at the top.
+        var buffer = 2 * (rowHeight + rowGap) - 0.10 * rowHeight;
+        var top = topInset + rowOffsets[index];
+        var lowerStop = listWindow.height - rowHeight - buffer;
+        var visibleOffset = Math.max(top - lowerStop, Math.min(offset, top - buffer));
+        return Math.max(0, Math.min(maxScroll, visibleOffset));
+    }
+    function selectRow(index) {
+        if (index === rowIndex) return;
+        rowIndex = index;
+        // A reversal uses the position currently on screen, even during a held-key scroll.
+        var target = scrollFor(index, scrollOffset);
+        if (scroll.running && scroll.to === target) return;
+        scroll.stop();
+        if (target !== scrollOffset) {
+            scroll.to = target;
+            scroll.start();
+        }
+    }
+    NumberAnimation {
+        id: scroll
+        target: panel; property: "scrollOffset"
+        duration: 250; easing.type: Easing.OutCubic
+    }
+    function populate(id, model, selected, savedOffset) {
+        var samePage = pageId === id;
+        var offset = samePage ? scrollDestination : (savedOffset || 0);
         page = model;
         rowIndex = selected;
         pageId = id;
-        populating = false;
+        var target = scrollFor(selected, offset);
+        if (!samePage || target !== scrollDestination) {
+            scroll.stop();
+            scrollOffset = target;
+        }
     }
     function clear() {
         departingFromPress = false;
@@ -45,7 +82,7 @@ Item {
             // A section between rows occupies one 80 px row pitch. The first heading starts at the top of the list.
             if (page.rows[i].group) y += i === 0 ? 45 : 80;
             offsets.push(y);
-            y += rowHeight + 14;
+            y += rowHeight + rowGap;
         }
         return offsets;
     }
@@ -89,32 +126,24 @@ Item {
             readonly property real fadeCenter: panel.host.direction > 0
                 ? -60 + 130 * Math.pow(panel.host.progress, 0.45)
                 : -60 - 65 * panel.host.progress
-            layer.enabled: panel.host.transitioning && panel.offsetX < 0
-            layer.effect: ShaderEffect {
-                readonly property real midpoint: (listWindow.fadeCenter - panel.offsetX - listWindow.x) / listWindow.width
-                readonly property real halfBand: 56 / listWindow.width
-                fragmentShader: "
-                    varying highp vec2 qt_TexCoord0;
-                    uniform sampler2D source;
-                    uniform highp float midpoint;
-                    uniform highp float halfBand;
-                    uniform lowp float qt_Opacity;
-                    void main() {
-                        highp float t = clamp((qt_TexCoord0.x - midpoint + halfBand) / (2.0 * halfBand), 0.0, 1.0);
-                        highp float alpha = mix(t, smoothstep(0.0, 1.0, t), 0.2);
-                        gl_FragColor = texture2D(source, qt_TexCoord0) * (alpha * qt_Opacity);
-                    }"
+            readonly property bool fadeLeft: panel.host.transitioning && panel.offsetX < 0
+            layer.enabled: panel.maxScroll > 0 || fadeLeft
+            layer.smooth: true
+            // Keep the unfiltered rows sharp when the desktop preview scales the 1080p scene up.
+            readonly property real renderScale: Window.window && panel.width > 0 && panel.height > 0 ? Math.max(1, Screen.devicePixelRatio *
+                Math.min(Window.window.width / panel.width, Window.window.height / panel.height)) : 1
+            layer.textureSize: Qt.size(Math.ceil(width * renderScale), Math.ceil(height * renderScale))
+            layer.effect: SettingsListEdges {
+                viewport: Qt.size(listWindow.width, listWindow.height)
+                hiddenAbove: panel.scrollOffset
+                hiddenBelow: panel.maxScroll - panel.scrollOffset
+                fadeLeft: listWindow.fadeLeft
+                leftCenter: listWindow.fadeCenter - panel.offsetX - listWindow.x
             }
             Item {
                 id: track
                 width: parent.width
-                readonly property int lastIndex: panel.page.rows.length - 1
-                readonly property real contentHeight: lastIndex < 0 ? 0 : panel.rowOffsets[lastIndex] + panel.rowHeight
-                y: 16 - Math.max(0, Math.min((panel.rowOffsets[panel.rowIndex] || 0) - 580, contentHeight + 34 - parent.height))
-                Behavior on y {
-                    enabled: panel.interactive && !panel.populating
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
-                }
+                y: panel.topInset - panel.scrollOffset
                 Repeater {
                     model: panel.page.rows.length
                     delegate: Loader {

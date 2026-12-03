@@ -55,9 +55,9 @@ Item {
         first.clear();
         second.clear();
     }
-    function present(id, model, selected, dir) {
+    function present(id, model, selected, dir, savedOffset) {
         if (id === currentPanel.pageId || !dir || !currentPanel.pageId) {
-            currentPanel.populate(id, model, selected);
+            currentPanel.populate(id, model, selected, savedOffset);
             return;
         }
         heldIndex = -1;
@@ -75,14 +75,14 @@ Item {
         }
         slide.fromPhase = titleMix;
         slide.startedAt = now;
-        otherPanel.populate(id, model, selected);
+        otherPanel.populate(id, model, selected, savedOffset);
         currentSlot = nextSlot;
         if (titleMix === (nextSlot === arrivalSlot ? 1 : 0)) otherPanel.clear();
         else slide.start();
     }
     function selectRow(n) {
         if (index !== n) heldIndex = -1;
-        currentPanel.rowIndex = n;
+        currentPanel.selectRow(n);
     }
     function holdRow() {
         if (opened && !transitioning && !currentPanel.selection.readOnly) heldIndex = index;

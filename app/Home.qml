@@ -1119,7 +1119,9 @@ Item {
             level.returnPage = '';
         }
         level.index = pg.rows.length ? Math.max(0, Math.min(level.index, pg.rows.length - 1)) : -1;
-        settingsView.present(level.page, pg, level.index, direction || 0);
+        if (direction > 0 && settings.stack.length > 1)
+            settings.stack[settings.stack.length - 2].scrollOffset = settingsView.currentPanel.scrollDestination;
+        settingsView.present(level.page, pg, level.index, direction || 0, level.scrollOffset);
     }
     function openSettings() { openPage('top'); }
     function openPage(id) {

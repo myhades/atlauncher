@@ -174,7 +174,8 @@ assert.equal(restarts, 2);
 // Changing the locale refreshes the settings model synchronously, while the picker is still open.
 for (const n of ['settingsKey','refreshSettings']) vm.runInContext(fn(n),c);
 c.settingsView = {
-    present(id,model,index) { Object.assign(this,{id,page:model,index}); },
+    currentPanel: {scrollDestination: 0},
+    present(id,model,index,dir,savedOffset) { Object.assign(this,{id,page:model,index,savedOffset}); },
     selectRow(index) { this.index = index; }
 };
 c.applyLocale = () => {
@@ -184,6 +185,7 @@ c.applyLocale = () => {
 c.settings.stack = [{page:'preferences',index:2}];
 c.prefs.uiLanguage = 'en';
 c.applyLocale();
+c.settingsView.currentPanel.scrollDestination = 46;
 const ok = () => c.settingsKey(Qt.Key_Return,false);
 ok();
 const labels = () => Array.from(c.settingsView.page.rows,row => row.label);
@@ -198,6 +200,7 @@ assert.deepEqual(labels(),before);
 assert.deepEqual(Array.from(c.settingsView.page.rows,row => row.checked),before.map((_,i) => i === german));
 c.settingsKey(Qt.Key_Back,true);
 assert.equal(c.settingsView.id,'preferences');
+assert.equal(c.settingsView.savedOffset,46);
 assert.equal(c.settingsView.index,2);
 ok();
 assert.equal(c.settingsView.index,1);
