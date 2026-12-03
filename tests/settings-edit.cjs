@@ -13,6 +13,7 @@ c.sceneFor=index=>({appId:c.apps[index].id, key:c.apps[index].id});
 Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;
+c.navigationFeedback={settingsStep(){}};
 vm.runInContext(fn('updateIconResources'),c);
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
 function qmlLibrary(file, imports={}) {

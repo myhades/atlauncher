@@ -31,6 +31,10 @@ Loader {
     onSelectionChanged: Qt.callLater(settle)
     Component.onCompleted: Qt.callLater(settle)
 
+    function settingsStep(forward) {
+        if (!silent && player) player.play(forward ? 'navigation_push' : 'navigation_pop', 1, 1);
+    }
+
     function focusSound(cue, x) {
         var now = Date.now(), interval = now - lastFocus;
         if (interval >= 0 && interval < 45) return;

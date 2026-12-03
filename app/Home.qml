@@ -298,6 +298,8 @@ Item {
     function launchTarget(name, payload, earlierResult) {
         call('luna://com.webos.applicationManager/launch', payload, function (r) {
             if (!r || r.returnValue !== true) reportFailure(Ui.text('Unable to Open “%1”', name), r, earlierResult);
+            else if (payload.id === 'com.palm.app.settings' || payload.id === 'com.webos.app.quicksettings')
+                navigationFeedback.settingsStep(true);
         });
     }
     function openTvSettings() {
@@ -1163,6 +1165,7 @@ Item {
     }
     function openSettings() { openPage('top'); }
     function openPage(id) {
+        if (!settings.open) navigationFeedback.settingsStep(true);
         settingsView.reset();
         settings.stack = [{ page: id, index: 0 }];
         settingsFade.animated = true;
@@ -1172,6 +1175,7 @@ Item {
     }
     function closeSettings(instant) {
         if (!settings.open) return;
+        if (!instant) navigationFeedback.settingsStep(false);
         settingsFade.animated = !instant;
         settings.open = false;
         render();
@@ -1185,7 +1189,11 @@ Item {
         }
         var level = settings.stack[settings.stack.length - 1], n = settingsView.page.rows.length;
         if (back) {
-            if (settings.stack.length > 1) { settings.stack = settings.stack.slice(0, -1); refreshSettings(-1); } else closeSettings();
+            if (settings.stack.length > 1) {
+                settings.stack = settings.stack.slice(0, -1);
+                refreshSettings(-1);
+                navigationFeedback.settingsStep(false);
+            } else closeSettings();
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             var to = level.index + (key === Qt.Key_Up ? -1 : 1);
             if (to >= 0 && to < n) { level.index = to; settingsView.selectRow(to); }
@@ -1196,6 +1204,7 @@ Item {
                 if (level.page === 'apps' || level.page === 'lg-apps') level.returnPage = info.page;
                 settings.stack = settings.stack.concat([{ page: info.page, index: 0 }]);
                 refreshSettings(1);
+                navigationFeedback.settingsStep(true);
                 if (info.page === 'apps' || info.page.indexOf('app:') === 0) refreshRunning();
             }
             else if (info.choices) {
@@ -1203,6 +1212,7 @@ Item {
                     parentPage: level.page, parentIndex: level.index, choiceOrder: info.choices.slice(),
                     index: Math.max(0, info.choices.indexOf(info.current)) }]);
                 refreshSettings(1);
+                navigationFeedback.settingsStep(true);
             }
             else if (info.pick) {
                 if (info.checked) return true;

@@ -6,6 +6,8 @@ const main=fs.readFileSync(require('path').join(__dirname,'../app/main.qml'),'ut
 assert(!/luna:\s*luna\s*(?:\n|$)/.test(main),'Home.luna must not bind to itself');
 assert(/id:\s*lunaClient/.test(main)&&/luna:\s*lunaClient/.test(main));
 let launched;
+const settingsSounds=[];
+c.navigationFeedback={settingsStep:forward=>settingsSounds.push(forward)};
 c.luna={call(uri,payload,done){launched={uri,payload};if(done)done({returnValue:true});}};
 c.Store={set(){}};
 c.Ui={text:(key,name)=>key.replace('%1',name),appName:app=>app.name};
@@ -75,6 +77,7 @@ c.prefs.settingsDestination = 'Quick Settings';
 c.launch({id: 'settings'});
 assert.equal(launched.uri, 'luna://com.webos.applicationManager/launch');
 assert.equal(launched.payload.id, 'com.webos.app.quicksettings');
+assert.deepEqual(settingsSounds,[true,true]);
 c.prefs.settingsDestination = 'Launcher Settings';
 c.launch({id: 'settings'});
 assert.equal(launched.local, true);
