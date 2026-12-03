@@ -1,5 +1,4 @@
 import QtQuick 2.9
-import QtGraphicalEffects 1.0
 import "."
 import "ShelfMotion.js" as Motion
 
@@ -151,8 +150,7 @@ Item {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: -1
             anchors.verticalCenterOffset: -8
-            visible: Style.sfPro
-            text: visible ? '\uf8ff' : ''
+            text: '\uf8ff'
             color: view.baseColor
             // Rasterize the locally installed outline at 4K density before scaling it to the box.
             font.family: Style.font; font.pixelSize: 512; scale: 0.36
@@ -160,16 +158,6 @@ Item {
             layer.enabled: visible
             layer.smooth: true
             layer.mipmap: true
-        }
-        Image {
-            visible: !Style.sfPro
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -12
-            width: 122; height: 148
-            source: visible ? 'icons/settings-apple-mark.png' : ''
-            fillMode: Image.PreserveAspectFit; smooth: true
-            layer.enabled: visible
-            layer.effect: ColorOverlay { color: view.baseColor }
         }
     }
     SettingsAppArtwork {

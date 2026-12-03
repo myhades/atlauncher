@@ -177,7 +177,7 @@ Popular shows need your own free API key: create one at
 echo YOUR_API_KEY | ssh root@TV_IP 'mkdir -p /var/lib/atlauncher && cat > /var/lib/atlauncher/tmdb.key'
 ```
 
-Reopen ATLauncher. Without a key, each app's splash is shown. You can also turn it off under **Settings → Apps → Top Shelf**.
+Reopen ATLauncher. Without a key, the Top Shelf displays application artwork. You can also turn it off under **Settings → Apps → Top Shelf**.
 While a show is open full-screen, a small credit reads "Uses the TMDB API · not endorsed or certified by TMDB".
 
 ### Region, language and clock settings
@@ -260,7 +260,7 @@ Build locally (needs Node for LG's `ares-package`, fetched with `npx`):
 
 ```sh
 scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png
-scripts/render-assets.py    # re-render the Lucide glyphs and app icon (needs Chrome)
+scripts/render-assets.py    # re-render the launcher icon (needs Chrome)
 ```
 
 ATLauncher targets the TV's Qt 5.12: no `required` properties, `?.` or `??`. Imports stay at Qt 5.9 versions

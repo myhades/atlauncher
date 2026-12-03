@@ -26,16 +26,16 @@ var APP_STORE_ID = 'com.webos.app.discovery';
 
 // Presentation defaults and initial Dock order. webOS determines the group of each installed app.
 var KNOWN = [
-    { id: 'netflix', name: 'Netflix', shelf: 'art/netflix.png', tmdb: 8, style: 'carousel' },
+    { id: 'netflix', name: 'Netflix', tmdb: 8, style: 'carousel' },
     // TMDB lists Prime Video as 9 in the US and 119 elsewhere: either one.
-    { id: 'amazon', name: 'Prime Video', shelf: 'art/amazon.png', tmdb: '9|119', style: 'row' },
-    { id: 'com.disney.disneyplus-prod', name: 'Disney+', shelf: 'art/com.disney.disneyplus-prod.png', tmdb: 337, style: 'carousel' },
+    { id: 'amazon', name: 'Prime Video', tmdb: '9|119', style: 'row' },
+    { id: 'com.disney.disneyplus-prod', name: 'Disney+', tmdb: 337, style: 'carousel' },
     { id: 'hulu', name: 'Hulu', shelf: 'art/hulu.png', tmdb: 15, style: 'row' },
-    { id: 'com.apple.appletv', name: 'Apple TV', shelf: 'art/com.apple.appletv.png', tmdb: 350, style: 'carousel' },
-    { id: 'youtube.leanback.v4', name: 'YouTube', shelf: 'art/youtube.leanback.v4.png' },
+    { id: 'com.apple.appletv', name: 'Apple TV', tmdb: 350, style: 'carousel' },
+    { id: 'youtube.leanback.v4', name: 'YouTube' },
     { id: 'com.wbd.stream', name: 'Max', shelf: 'art/com.wbd.stream.jpg' },
     { id: 'com.peacock.tv', name: 'Peacock', shelf: 'art/com.peacock.tv.jpg' },
-    { id: 'com.apple.applemusic', name: 'Music', shelf: 'art/com.apple.applemusic.png' },
+    { id: 'com.apple.applemusic', name: 'Music' },
     { id: 'com.microsoft.xbox', name: 'Xbox', shelf: 'art/com.microsoft.xbox.png' },
     { id: APP_STORE_ID, name: 'App Store' },
     { id: 'org.webosbrew.hbchannel', name: 'Homebrew' },
@@ -83,7 +83,7 @@ function withArt(base, info, opts) {
     if (artwork && artwork.tile) {
         app.tile = artworkUrl(artwork.tile);
         app.tileSource = 'Built-in';
-    } else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) {
+    } else if (opts.storeIcons && info.storeTile) {
         app.tile = dataUrl(info.storeTile);
         app.tileSource = 'App Store';
     } else if (app.tile) {

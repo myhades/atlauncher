@@ -246,7 +246,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: row.info.checked === true; width: visible ? 39 : 0
                                 horizontalAlignment: Text.AlignRight
-                                text: Style.symbol('checkmark') || '\u2713'
+                                text: Style.symbol('checkmark')
                                 font.family: Style.font; font.pixelSize: 35; font.weight: Font.DemiBold
                                 color: row.accessoryInk
                             }

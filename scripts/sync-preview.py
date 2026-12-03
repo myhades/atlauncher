@@ -68,7 +68,7 @@ def sync(host, identity):
         model = json.loads((data / "snapshot.json").read_text("utf-8"))
         apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
         for app in apps:
-            for key in ("tileIcon", "tileBg", "storeTile", "storeIcon"):
+            for key in ("tileIcon", "tileBg", "storeTile"):
                 if app.get(key) and not (data / app[key]).is_file():
                     raise FileNotFoundError(app[key])
         items = model["state"].get("tmdb", {}).get("items", {})

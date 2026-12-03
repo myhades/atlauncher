@@ -99,14 +99,7 @@ def main():
     engine.rootContext().setContextProperty("previewNavigationSounds", sounds)
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
     host = Host(snapshot["id"])
-    collection = ROOT / "assets/fonts/PingFang.ttc"
-    families = []
-    if collection.is_file():
-        font_id = QFontDatabase.addApplicationFont(str(collection))
-        families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
-    engine.rootContext().setContextProperty("launcherFonts", {
-        "fullChinese": {"PingFang SC", "PingFang TC"}.issubset(families),
-    })
+    QFontDatabase.addApplicationFont(str(ROOT / "assets/fonts/PingFang.ttc"))
     engine.rootContext().setContextProperty("tvSnapshot", snapshot)
     engine.rootContext().setContextProperty("previewHost", host)
     engine.quit.connect(app.quit)

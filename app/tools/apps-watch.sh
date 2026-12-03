@@ -2,7 +2,7 @@
 # Keeps ATLauncher's app list current: follows SAM's listApps subscription and writes a compact copy to
 # /var/lib/atlauncher/apps.json whenever an app is installed, removed or updated. Each visible app's own icon and splash
 # (including system apps and the hidden inputs and AirPlay) are copied into appicons/. App Store icons fetched by storeicons.py are
-# added as storeTile / storeIcon. Started by atlauncher.sh (root).
+# added as storeTile. Started by atlauncher.sh (root).
 DATA=/var/lib/atlauncher
 OUT=$DATA/apps.json
 
@@ -49,9 +49,8 @@ for a in apps:
         entry["tileBg"] = copy(a, ("splashBackground", "bgImage"), a["id"] + "-bg")
         keep.update(os.path.basename(p) for p in (entry["tileIcon"], entry["tileBg"]) if p)
     s = store.get(a["id"]) or {}
-    for k, field in (("tile", "storeTile"), ("icon", "storeIcon")):
-        if s.get(k) and os.path.isfile(os.path.join(data, s[k])):
-            entry[field] = s[k]
+    if s.get("tile") and os.path.isfile(os.path.join(data, s["tile"])):
+        entry["storeTile"] = s["tile"]
     out.append(entry)
 for f in os.listdir(icons):  # uninstalled apps
     if f not in keep:

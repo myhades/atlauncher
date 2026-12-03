@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render ATLauncher's bundled images with headless Chrome: Lucide icons (ISC, assets/lucide) recoloured to PNG glyphs,
-and the app icon (other tiles use the apps' own icons from the TV or the App
-Store). Usage: scripts/render-assets.py"""
-import os, subprocess, tempfile, pathlib, re
+"""Render the launcher icons with headless Chrome on macOS."""
+import pathlib
+import subprocess
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP, LUCIDE = ROOT / 'app', ROOT / 'assets' / 'lucide'
+APP = ROOT / 'app'
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 TMP = pathlib.Path(tempfile.mkdtemp())
 
@@ -15,31 +15,6 @@ def shot(html, w, h, out):
     subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
                     '--default-background-color=00000000', f'--window-size={w},{h}', f'--screenshot={out}', page.as_uri()],
                    check=True, stderr=subprocess.DEVNULL)
-
-def icon_svg(name, color, stroke=2):
-    svg = (LUCIDE / f'{name}.svg').read_text()
-    svg = svg.replace('currentColor', color)
-    svg = re.sub(r'stroke-width="[^"]*"', f'stroke-width="{stroke}"', svg)
-    svg = re.sub(r'\s(width|height)="[^"]*"', '', svg, count=2)
-    return re.sub(r'<svg', '<svg style="width:100%;height:100%;display:block"', svg, count=1)
-
-def glyph(name, out, size, color, frac=0.82, stroke=2):
-    pad = size * (1 - frac) / 2
-    shot(f'<html><body style="margin:0;background:transparent"><div style="position:absolute;left:{pad}px;top:{pad}px;'
-         f'width:{size - 2 * pad}px;height:{size - 2 * pad}px">{icon_svg(name, color, stroke)}</div></body></html>', size, size, out)
-
-dark, red = '#2c2c30', '#ff453a'
-# Settings pictures (shown 300 px on a light glass square) and the app menu.
-for f, n in [('apps', 'layout-grid'), ('shelf', 'tv'), ('look', 'contrast'), ('tv', 'sliders-horizontal'),
-             ('system', 'settings'), ('move', 'move'), ('restart', 'rotate-cw'), ('info', 'info')]:
-    glyph(n, APP / 'glyphs' / f'{f}.png', 420, dark, 0.72, 1.6)
-for f, n, c in [('menu-quit', 'circle-x', '#ffffff'), ('menu-quit-focus', 'circle-x', '#1c1c1e'),
-                ('menu-system', 'settings', '#ffffff'), ('menu-system-focus', 'settings', '#1c1c1e'),
-                ('menu-edit', 'tv', '#ffffff'), ('menu-edit-focus', 'tv', '#1c1c1e'),
-                ('menu-delete', 'circle-minus', red), ('menu-delete-focus', 'circle-minus', red)]:
-    glyph(n, APP / 'glyphs' / f'{f}.png', 96, c, 0.86, 2)
-glyph('chevron-up', APP / 'glyphs' / 'chevron-up.png', 92, '#ffffff', 0.9, 2.4)
-glyph('user', APP / 'glyphs' / 'user.png', 64, '#ffffff', 0.7, 2)
 
 # App icon: a frosted Dock holding three tiles, on a deep blue-to-black ground (square, as webOS draws it).
 def app_icon(out, size):

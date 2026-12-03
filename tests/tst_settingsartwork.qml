@@ -36,7 +36,7 @@ Item {
             expect('Built-in');
             options.layers = null;
             expect('App Store');
-            options.storeOff = [base.id];
+            options.storeIcons = false;
             expect('System Icon');
             delete info.tileIcon;
             expect('Built-in'); // Launcher-generated name tile.

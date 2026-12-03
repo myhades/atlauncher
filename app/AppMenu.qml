@@ -172,7 +172,6 @@ Item {
                                 width: 40; height: 40
                                 visible: !!rowItem.info.glyph && rowItem.info.glyph !== 'edit' && rowItem.info.glyph !== 'delete'
                                 name: rowItem.info.glyph ? 'menu-' + rowItem.info.glyph : ''
-                                focusVariant: rowItem.focused
                                 color: rowItem.info.red ? (rowItem.focused ? 'white' : '#ff2039') : rowItem.focused ? '#1c1c1e' : 'white'
                             }
                             Item {

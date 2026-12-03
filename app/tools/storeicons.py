@@ -139,7 +139,7 @@ def main():
     if index.get('_version') != INDEX_VERSION or index.get('_country', 'us') != COUNTRY:
         # Look up fresh matches, retaining usable art if a replacement cannot be fetched.
         index = {k: dict(e, ts=0) for k, e in index.items()
-                 if isinstance(e, dict) and (e.get('tile') or e.get('icon'))}
+                 if isinstance(e, dict) and e.get('tile')}
         index.update(_version=INDEX_VERSION, _country=COUNTRY)
     # --refetch <app id> downloads one app's icon again. Update Icon Resources uses '*' for all
     # cached App Store icons; apps without one keep their weekly retry.
@@ -147,7 +147,7 @@ def main():
     if manual:
         if sys.argv[2] == '*':
             for app_id, e in index.items():
-                if isinstance(e, dict) and (e.get('tile') or e.get('icon') or e.get('error')):
+                if isinstance(e, dict) and (e.get('tile') or e.get('error')):
                     e['ts'] = 0
         elif isinstance(index.get(sys.argv[2]), dict):
             index[sys.argv[2]]['ts'] = 0
@@ -164,7 +164,7 @@ def main():
         old = index.get(app_id) or {}
         age_days = (now - old.get('ts', 0)) / 86400
         if old and (wanted is None or old.get('storeId') == wanted) and \
-                age_days < (HIT_DAYS if (old.get('tile') or old.get('icon')) else MISS_DAYS):
+                age_days < (HIT_DAYS if old.get('tile') else MISS_DAYS):
             continue
         entry = {'ts': now, 'storeId': None}
         try:
@@ -172,13 +172,13 @@ def main():
             entry['storeId'] = store_id
             if store_id:
                 entry.update(fetch(store_id, app_id))
-            if (old.get('tile') or old.get('icon')) and not (entry.get('tile') or entry.get('icon')):
+            if old.get('tile') and not entry.get('tile'):
                 raise ValueError('No replacement artwork available')
         except Exception as e:
             failed = True
             entry['error'] = str(e)[:120]
             # The App Store couldn't be reached: keep the icon the app has, and try again in a week.
-            if old.get('tile') or old.get('icon'):
+            if old.get('tile'):
                 entry = dict(old, ts=now - (HIT_DAYS - MISS_DAYS) * 86400, error=entry['error'])
         index[app_id] = entry
         changed = True
@@ -188,9 +188,8 @@ def main():
             json.dump(index, f, indent=1)
         os.replace(INDEX + '.tmp', INDEX)
     # The published inventory may still point to the previous tile until apps-watch rewrites it.
-    used = {os.path.basename(e[k]) for e in index.values() if isinstance(e, dict)
-            for k in ('tile', 'icon') if e.get(k)}
-    used.update(os.path.basename(a[k]) for a in apps for k in ('storeTile', 'storeIcon') if a.get(k))
+    used = {os.path.basename(e['tile']) for e in index.values() if isinstance(e, dict) and e.get('tile')}
+    used.update(os.path.basename(a['storeTile']) for a in apps if a.get('storeTile'))
     for f in os.listdir(OUT):
         if f.endswith('.png') and f not in used:
             os.remove(os.path.join(OUT, f))

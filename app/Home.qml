@@ -731,7 +731,7 @@ Item {
         var focusId = apps[selected] && apps[selected].id, shelfId = apps[shelfApp] && apps[shelfApp].id;
         var st = storeState();
         var hadSeen = !!st.seen;
-        var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
+        var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false,
             iconRevision: iconResourceRevision,
             sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders,
             artworkRoot: iconPackRoot.toString(), layers: prefs.layeredArtwork === false ? null : layerCatalog });
