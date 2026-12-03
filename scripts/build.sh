@@ -12,6 +12,8 @@ rm -rf "$DIST"; mkdir -p "$STAGE"
 
 # Stage the app and its bundled assets. Exclude the desktop entry point and local overrides.
 cp -R "$ROOT/app/." "$STAGE/"
+mkdir -p "$STAGE/assets"
+cp -R "$ROOT/assets/icon-packs" "$STAGE/assets/"
 rm -f "$STAGE/preview.qml" "$STAGE/tmdb.key"
 rm -rf "$STAGE/userfonts"
 find "$STAGE" -name __pycache__ -type d -prune -exec rm -r {} +
@@ -22,7 +24,6 @@ IPK=$(cd "$DIST" && ls *.ipk)
 rm -rf "$STAGE"
 (cd "$DIST" && shasum -a 256 "$IPK" > sha256sums)
 cp "$ROOT/docs/app-icon-large.png" "$DIST/app-icon-large.png"
-(cd "$ROOT/extras" && tar czf "$DIST/atlauncher-aerial-picks.tar.gz" aerial)
 
 URL=https://github.com/$REPO/releases/download/v$VERSION
 python3 - "$DIST" "$IPK" "$ID" "$VERSION" "$URL" "$REPO" <<'PY'

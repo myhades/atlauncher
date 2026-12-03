@@ -65,6 +65,7 @@ Window {
                 tvRegion: win.snapshot && win.snapshot.region || 'US'
                 tvTimeFormat: win.snapshot && win.snapshot.timeFormat || 'HH12'
                 watchInventory: false
+                iconPackRoot: Qt.resolvedUrl('../assets/icon-packs/')
                 loadPreviewIcons: win.snapshot ? function () { return previewHost.readIcons(); } : null
                 installed: win.snapshot ? win.snapshot.installed : null
                 shelfOverrides: win.snapshot && win.snapshot.shelfOverrides || ({})

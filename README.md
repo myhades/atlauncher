@@ -236,24 +236,6 @@ ATLauncher. It is applied once per `id` (change the `id` to apply it again):
 { "id": "my-layout-1", "order": ["netflix", "youtube.leanback.v4", "hulu"], "hidden": ["some.app.id"] }
 ```
 
-## Recommended screensaver
-
-ATLauncher pairs well with [Aerial Screensaver](https://repo.webosbrew.org/apps/org.aabytt.webos.custom-screensaver-aerial)
-by aabytt ([source](https://github.com/aabytt/custom-screensaver-aerial)), which replaces LG's screensaver with
-Apple TV-style aerial footage. Install it from Homebrew Channel, open it once and choose **Apply**.
-
-ATLauncher's picks keep just 12 of its videos, played in 4K HEVC: San Francisco Evening; Sonoma Horizon, Evening,
-Clouds and from Above; Sequoia Sunrise, Morning and Night; Tahoe Day, Morning, Evening and Night. They are in
-`atlauncher-aerial-picks.tar.gz` with each release (and [extras/aerial](extras/aerial) here). On the TV:
-
-```sh
-cd /tmp && tar xzf atlauncher-aerial-picks.tar.gz && sh aerial/apply-picks.sh
-sh /tmp/aerial/apply-picks.sh restore     # back to the add-on's full list
-```
-
-The add-on's own files are backed up to `/var/lib/atlauncher/aerial-backup` first. Updating the add-on resets its list;
-run `apply-picks.sh` again afterwards. No video is included with ATLauncher: the add-on streams them.
-
 ## Fonts and navigation sounds
 
 The TV package includes SF Pro Display, Simplified and Traditional Chinese UI fonts, the 1280 × 768 Settings tile, and five navigation sounds. The desktop preview also loads the full PingFang collection for poster titles.
@@ -277,7 +259,7 @@ Arrows move, Return is OK (hold for the app menu), Esc is Back. For TMDB in the 
 Build locally (needs Node for LG's `ares-package`, fetched with `npx`):
 
 ```sh
-scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png, aerial picks
+scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png
 scripts/render-assets.py    # re-render the Lucide glyphs and app icon (needs Chrome)
 ```
 
@@ -294,7 +276,7 @@ git tag v1.0.1 && git push origin v1.0.1
 ```
 
 The **Release** workflow builds the IPK and publishes a GitHub release with it, `repo.json` (for Homebrew Channel),
-`sha256sums`, `description.html`, the icon and the Aerial picks.
+`sha256sums`, `description.html`, the icon.
 
 ## Privacy
 

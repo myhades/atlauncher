@@ -1,6 +1,6 @@
 .pragma library
 /* Apps ATLauncher knows (display names, TMDB providers, the Top Shelf style), and the Home Screen arrangement rules.
-   artwork.json lists the bundled tiles and brand layers. The TV inventory supplies cached App Store and webOS icons.
+   The icon pack index lists the bundled tiles and brand layers. The TV inventory supplies cached App Store and webOS icons.
    The first six apps form the Dock; only Dock apps show TMDB shows. */
 
 var COLS = 6;
@@ -78,9 +78,10 @@ function withArt(base, info, opts) {
     if (!app.name) app.name = info.title || app.id;
     // Built-in files can be replaced in place. Refresh their Qt image-cache keys on request.
     var revision = opts.iconRevision ? '?rev=' + opts.iconRevision : '';
+    function artworkUrl(path) { return (opts.artworkRoot || '') + path + revision; }
     var artwork = opts.layers && opts.layers[base.id];
     if (artwork && artwork.tile) {
-        app.tile = artwork.tile + revision;
+        app.tile = artworkUrl(artwork.tile);
         app.tileSource = 'Built-in';
     } else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) {
         app.tile = dataUrl(info.storeTile);
@@ -92,8 +93,8 @@ function withArt(base, info, opts) {
     if (!app.tile && info.tileIcon) app.icon = dataUrl(info.tileIcon);
     app.color = info.iconColor || app.color || '#3a3c46';
     if (artwork && artwork.planes) {
-        app.planes = artwork.planes.map(function (path) { return path + revision; });
-        if (artwork.mark) app.brand = { colors: artwork.colors, mark: artwork.mark + revision };
+        app.planes = artwork.planes.map(artworkUrl);
+        if (artwork.mark) app.brand = { colors: artwork.colors, mark: artworkUrl(artwork.mark) };
     }
     // The supplied Settings tile can also be used when its original planes are unavailable.
     if (app.id === SETTINGS_ID && opts.layers && !app.brand)

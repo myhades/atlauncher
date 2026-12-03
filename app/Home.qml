@@ -451,6 +451,7 @@ Item {
     onTmdbKeyChanged: if (tmdbKey && apps[shelfApp] && apps[shelfApp].tmdb && !revealTimer.running) reveal(shelfApp)
 
     property var layerCatalog: ({})
+    property url iconPackRoot: Qt.resolvedUrl('assets/icon-packs/')
     property int iconResourceRevision: 0
     property int shelfDirection: 0
     function readLayerCatalog(done) {
@@ -464,7 +465,7 @@ Item {
             if (settings.open) refreshSettings();
             if (done) done(true);
         };
-        request.open('GET', Qt.resolvedUrl('artwork.json'));
+        request.open('GET', iconPackRoot + 'index.json');
         try { request.send(); } catch (e) { if (done) done(false); }
     }
     function staticItem(app) {
@@ -732,7 +733,8 @@ Item {
         var hadSeen = !!st.seen;
         var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
             iconRevision: iconResourceRevision,
-            sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders, layers: prefs.layeredArtwork === false ? null : layerCatalog });
+            sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders,
+            artworkRoot: iconPackRoot.toString(), layers: prefs.layeredArtwork === false ? null : layerCatalog });
         if (installed && (st.seen || hadSeen)) Store.set('seen', st.seen);
         apps = r.apps;
         candidates = r.candidates;

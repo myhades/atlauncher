@@ -28,7 +28,7 @@ def build():
     if not npx:
         raise SystemExit("Install Node.js with npm to build the IPK.")
     files = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "app"], cwd=ROOT
+        ["git", "ls-files", "-z", "--", "app", "assets/icon-packs"], cwd=ROOT
     ).decode().split("\0")
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "app"
@@ -36,7 +36,7 @@ def build():
             path = ROOT / name
             if not path.exists():
                 continue
-            rel = path.relative_to(APP)
+            rel = path.relative_to(APP) if path.is_relative_to(APP) else path.relative_to(ROOT)
             if rel.name == "preview.qml" or rel.suffix == ".key" or "userfonts" in rel.parts:
                 continue
             dest = stage / rel

@@ -41,5 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --title "ATLauncher ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest \
-            dist/*.ipk dist/repo.json dist/sha256sums dist/description.html dist/app-icon-large.png \
-            dist/atlauncher-aerial-picks.tar.gz
+            dist/*.ipk dist/repo.json dist/sha256sums dist/description.html dist/app-icon-large.png

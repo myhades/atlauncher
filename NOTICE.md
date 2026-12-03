@@ -23,6 +23,6 @@ Qt and QtQuick are provided by the TV's firmware and are not distributed with AT
 | Navigation sounds | The five supplied focus and navigation recordings are bundled in `app/sounds/`. |
 | Typefaces | SF Pro Display, PingFang SC/TC subsets and Shelf UI SC/TC are in `app/fonts/`. The full desktop PingFang collection is in `assets/fonts/`. |
 | Settings device illustration and default profile avatar | `app/icons/settings-apple-mark.png` is the Apple mark used in the device illustration. `app/icons/profile-avatar.png` is a user-supplied image. Both are tracked separately from the Lucide artwork. This repository has no recorded redistribution license for either PNG. |
-| Application artwork | `app/artwork.json` identifies the project tiles in `app/icons/` and their layers in `app/layers/`. Application logos identify their respective services. |
+| Application artwork | [The icon pack index](assets/icon-packs/index.json) lists the tile, layers and brand mark for each application. Each app's files live under `assets/icon-packs/<app-id>/`. Application logos identify their respective services. |
 | Film metadata badges | The eight supplied badge images are in `app/media-badges/`. |
 | Preview data | Device snapshots, downloaded artwork, and comparison posters stay in `.preview/`. |
