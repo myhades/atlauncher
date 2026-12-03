@@ -93,7 +93,7 @@ assert.equal(rename.input.title,'Rename Input');assert.equal(rename.input.text,'
 rename.input.save('');assert.deepEqual(c.sourceChange,['hdmi','name','']);
 const englishText=c.Ui.text;
 c.Ui.text=(key,name)=>c.Messages.format('zh-Hans',key,name);
-assert.equal(c.pageFor('sources').rows[0].note,'Console未连接。');
+assert.equal(c.pageFor('sources').rows[0].note,'“Console”未连接。');
 for(const [mode,label] of [['Automatic','自动'],['On','显示'],['Off','隐藏']]){
     c.sourcePref=()=>({mode});
     const row=c.pageFor('source:hdmi').rows[0];
@@ -101,7 +101,7 @@ for(const [mode,label] of [['Automatic','自动'],['On','显示'],['Off','隐藏
     assert.equal(c.choicePage(row).rows.find(option=>option.checked).label,label);
 }
 c.sources[0].connected=true;c.sourcePref=()=>({});
-assert.equal(c.pageFor('sources').rows[0].note,'HDMI 1已连接。');
+assert.equal(c.pageFor('sources').rows[0].note,'“HDMI 1”已连接。');
 c.Ui.text=englishText;
 assert.equal(c.pageFor('about').rows[0].value,'2.1');
 for(const asHome of [false,true]){

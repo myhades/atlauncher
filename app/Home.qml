@@ -1022,7 +1022,7 @@ Item {
         if (id === 'sources') return { title: Ui.text('Input Sources'), rows: sources.map(function (d) {
             var pref = sourcePref(d.id), name = pref.name || d.label;
             return { label: name, value: sourceVisibilityLabel(pref.mode), page: 'source:' + d.id,
-                     glyph: 'tv', note: Ui.text(d.connected ? '%1 is connected.' : '%1 is disconnected.', name) };
+                     glyph: 'tv', note: Ui.text(d.connected ? '“%1” is connected.' : '“%1” is disconnected.', name) };
         }) };
         if (id.indexOf('source:') === 0) {
             var sourceId = id.slice(7), d = sources.filter(function (item) { return item.id === sourceId; })[0];
