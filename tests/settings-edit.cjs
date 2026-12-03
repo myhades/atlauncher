@@ -83,9 +83,18 @@ const following=c.choicePage(c.pageFor('preferences').rows[2]).rows;
 assert(following[0].checked);assert.equal(following[1].label,'English');assert(!following[1].checked);
 c.sources=[{id:'hdmi',label:'HDMI 1'}];c.sourcePref=()=>({name:'Console'});
 c.changeSource=(id,key,value)=>{c.sourceChange=[id,key,value];};
-const rename=c.pageFor('source:hdmi').rows[0];
+const [visibility,rename]=c.pageFor('source:hdmi').rows;
+assert.equal(visibility.label,'Visibility');assert.deepEqual(Array.from(visibility.choices),['Automatic','On','Off']);
+visibility.choose('Off');assert.deepEqual(c.sourceChange,['hdmi','mode','Off']);
+assert.equal(rename.note,'Leave blank to use the system name.');
 assert.equal(rename.input.title,'Rename Input');assert.equal(rename.input.text,'Console');
 rename.input.save('');assert.deepEqual(c.sourceChange,['hdmi','name','']);
+const englishText=c.Ui.text;
+c.Ui.text=(key,name)=>c.Messages.format('zh-Hans',key,name);
+assert.equal(c.pageFor('sources').rows[0].note,'Console未连接。');
+c.sources[0].connected=true;c.sourcePref=()=>({});
+assert.equal(c.pageFor('sources').rows[0].note,'HDMI 1已连接。');
+c.Ui.text=englishText;
 assert.equal(c.pageFor('about').rows[0].value,'2.1');
 for(const asHome of [false,true]){
     c.asHome=asHome;
@@ -112,7 +121,8 @@ Object.assign(c,{iconResourceRevision:0,watchInventory:true,readLayerCatalog(){c
     call(uri,payload){c.refetched=payload.settings.refetch;},toast(){}});
 appRows[0].act();
 assert.equal(c.iconResourceRevision,1);assert(c.layersRead);assert.match(c.refetched,/^\*:\d+$/);
-c.candidates=[
+c.Cat.SETTINGS_ID='atlauncher.settings';
+c.candidates=[{id:c.Cat.SETTINGS_ID,name:'Settings'},
     {id:'z',name:'Zed'}, {id:'b',name:'白色'}, {id:'hidden',name:'AAA'},
     {id:'s2',name:'香港',systemEntry:true}, {id:'s1',name:'爱奇艺',systemEntry:true},
     {id:'s3',name:'Audio',systemEntry:true}, {id:'a',name:'Äpp'}
@@ -121,12 +131,13 @@ c.storeState=()=>({hidden:['hidden','s1']});
 const listed=id=>Array.from(c.pageFor(id).rows.filter(row=>row.appArtwork));
 assert.deepEqual(listed('apps').map(r=>r.appArtwork.id),['a','b','z','hidden']);
 assert.deepEqual(listed('lg-apps').map(r=>r.appArtwork.id),['s3','s2','s1']);
+assert.deepEqual(listed('lg-apps').map(r=>r.value),['On','On','Off']);
 assert([...listed('apps'),...listed('lg-apps'),c.pageFor('apps').rows.at(-1)].every(r=>!r.note));
 vm.runInContext(fn('appPage'),c);
 c.runningIds=[];c.deletable=()=>true;
 const detail=c.pageFor('app:a').rows;
 assert.deepEqual(Array.from(detail,r=>r.label),['Visibility','Icon Source','Delete App']);
-assert.equal(detail[0].value,'Shown');assert.equal(typeof detail[0].act,'function');
+assert.equal(detail[0].value,'On');assert.equal(typeof detail[0].act,'function');
 assert(!detail[0].note && !detail[1].note && detail[1].readOnly && !detail[1].act && !detail[1].page);
 assert.equal(c.Messages.format('zh-Hans',detail[2].note,'Äpp'),'从电视上删除“Äpp”及其数据。');
 c.candidates=[];

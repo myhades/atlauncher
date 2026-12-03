@@ -96,5 +96,23 @@ Item {
             art.requested = null;
             tryCompare(art, 'presence', 0);
         }
+        function test_deviceIllustrationCutsAcrossAnActiveBlend() {
+            art.requested = null;
+            focusApp('first');
+            tryCompare(this, 'displayed', 'first');
+            compare(art.presence, 1);
+            focusApp('next');
+            tryVerify(function () { return art.mix > 0; });
+            art.requested = null;
+            compare(art.presence, 0);
+            compare(art.mix, 0);
+            compare(art.incoming.app, null);
+            focusApp('third');
+            verify(!art.presence || displayed === 'third');
+            tryCompare(this, 'displayed', 'third');
+            compare(art.presence, 1);
+            compare(art.mix, 0);
+            art.requested = null;
+        }
     }
 }

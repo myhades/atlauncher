@@ -10,8 +10,7 @@ Item {
     readonly property var shown: firstShown ? first : second
     readonly property var incoming: firstShown ? second : first
     property real mix: 0
-    property real presence: 0
-    Behavior on presence { NumberAnimation { duration: 280; easing.type: Easing.InOutSine } }
+    property int presence: 0
 
     // Clip the blended artwork once so the antialiased corners keep the same coverage during a swap.
     layer.enabled: presence > 0
@@ -35,8 +34,17 @@ Item {
     onRequestedKeyChanged: {
         dwell.stop();
         settledKey = '';
-        if (requestedKey) dwell.restart();
-        else presence = 0;
+        if (!requestedKey) {
+            fade.stop();
+            mix = 0;
+            presence = 0;
+            incoming.app = null;
+        } else if (presence) {
+            dwell.restart();
+        } else {
+            settledKey = requestedKey;
+            updateArtwork();
+        }
     }
     Timer {
         id: dwell
@@ -52,7 +60,7 @@ Item {
             return;
         }
         if (!incoming.ready) return;
-        if (!shown.app || opacity === 0) finishSwap();
+        if (!presence) finishSwap();
         else fade.begin();
         presence = 1;
     }
