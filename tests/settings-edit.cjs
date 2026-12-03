@@ -13,6 +13,7 @@ c.sceneFor=index=>({appId:c.apps[index].id, key:c.apps[index].id});
 Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
 c.candidates=[];c.isHidden=()=>false;c.onTv=true;
+c.iconRefresh={busy:false,begin(){this.busy=true;}};
 c.navigationFeedback={settingsStep(){}};
 vm.runInContext(fn('updateIconResources'),c);
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
@@ -126,10 +127,9 @@ c.updateApps=()=>{};
 appRows[1].act();appRows[2].act();
 assert.equal(c.prefs.storeIcons,false);assert.equal(c.prefs.layeredArtwork,false);
 assert(!appRows.some(r=>r.label==='Edit Apps'));
-Object.assign(c,{iconResourceRevision:0,watchInventory:true,readLayerCatalog(){c.layersRead=true;},
-    call(uri,payload){c.refetched=payload.settings.refetch;},toast(){}});
 appRows[0].act();
-assert.equal(c.iconResourceRevision,1);assert(c.layersRead);assert.match(c.refetched,/^\*:\d+$/);
+assert(c.pageFor('apps').rows[0].busy && c.pageFor('apps').rows[0].readOnly);
+c.iconRefresh.busy=false;
 c.Cat.SETTINGS_ID='atlauncher.settings';
 c.candidates=[{id:c.Cat.SETTINGS_ID,name:'Settings'},
     {id:'z',name:'Zed'}, {id:'b',name:'白色'}, {id:'hidden',name:'AAA'},

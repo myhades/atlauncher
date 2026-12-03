@@ -7,13 +7,14 @@
 DATA=/var/lib/atlauncher
 OUT=$DATA/apps.json
 
-write() {
-  luna-send -n 1 luna://com.webos.applicationManager/listApps '{}' 2>/dev/null | python3 -c '
+write() (
+  flock 7 || exit 1
+  timeout 20 luna-send -n 1 luna://com.webos.applicationManager/listApps '{}' 2>/dev/null | python3 -c '
 import json, os, shutil, sys, time
 data = sys.argv[1]
 icons = os.path.join(data, "appicons")
 os.makedirs(icons, exist_ok=True)
-apps = json.load(sys.stdin).get("apps", [])
+apps = json.load(sys.stdin)["apps"]
 keys = ("id", "title", "iconColor", "folderPath", "visible", "systemApp")
 
 def copy(app, fields, name):
@@ -67,7 +68,7 @@ for f in os.listdir(icons):  # uninstalled apps
         os.remove(os.path.join(icons, f))
 print(json.dumps({"ts": int(time.time() * 1000), "apps": out}, separators=(",", ":")))
 ' "$DATA" > "$OUT.tmp" 2>/dev/null && [ -s "$OUT.tmp" ] && mv -f "$OUT.tmp" "$OUT"
-}
+) 7>/tmp/atlauncher-inventory.lock
 
 # App Store icons in the background (one run at a time); new icons rewrite the list.
 store() {
@@ -78,16 +79,36 @@ store() {
 # Settings > Apps > Update Icon Resources sends "*:<time>"; older launchers can also request "<app id>:<time>".
 # Requests use settingsservice, category atlauncher. The last one handled is kept
 # in refetch.done, so renewing the subscription (which repeats the current value) doesn't refetch again.
+refetch_status() {
+  printf '%s %s\n' "$1" "$2" > "$DATA/refetch.status.tmp" && mv -f "$DATA/refetch.status.tmp" "$DATA/refetch.status"
+}
+
+refetch_icons() (
+  flock -w 90 8 || exit 1
+  timeout 600 python3 "$DATA/storeicons.py" --refetch "${1%%:*}"
+  case $? in
+    0) exit 0 ;;
+    3) write ;;
+    4) write && exit 4; exit 1 ;;
+    *) exit 1 ;;
+  esac
+) 8>/tmp/atlauncher-store.lock
+
+handle_refetch() {
+  [ -n "$1" ] && [ "$1" != "$(cat "$DATA/refetch.done" 2>/dev/null)" ] || return
+  refetch_status "$1" running || return
+  refetch_icons "$1"
+  case $? in 0) state=updated ;; 4) state=partial ;; *) state=failed ;; esac
+  refetch_status "$1" "$state" && printf '%s\n' "$1" > "$DATA/refetch.done"
+}
+
 refetch_watch() {
   while :; do
     timeout 300 luna-send -i luna://com.webos.settingsservice/getSystemSettings \
       '{"app_id":"com.ratelimits.atlauncher","category":"atlauncher","keys":["refetch"],"subscribe":true}' 2>/dev/null |
     while read -r line; do
       req=$(echo "$line" | sed -n 's/.*"refetch": *"\([^"]*\)".*/\1/p')
-      [ -n "$req" ] || continue
-      [ "$req" = "$(cat "$DATA/refetch.done" 2>/dev/null)" ] && continue
-      echo "$req" > "$DATA/refetch.done"
-      ( flock 8; python3 "$DATA/storeicons.py" --refetch "${req%%:*}"; [ $? -eq 3 ] && write ) 8>/tmp/atlauncher-store.lock
+      handle_refetch "$req"
     done
     sleep 1
   done

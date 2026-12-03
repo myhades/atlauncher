@@ -65,6 +65,7 @@ Window {
                 tvRegion: win.snapshot && win.snapshot.region || 'US'
                 tvTimeFormat: win.snapshot && win.snapshot.timeFormat || 'HH12'
                 watchInventory: false
+                loadPreviewIcons: win.snapshot ? function () { return previewHost.readIcons(); } : null
                 installed: win.snapshot ? win.snapshot.installed : null
                 layerCatalog: win.snapshot ? win.snapshot.layers : ({})
                 shelfOverrides: win.snapshot && win.snapshot.shelfOverrides || ({})

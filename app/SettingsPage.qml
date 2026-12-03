@@ -204,12 +204,13 @@ Item {
                         Row {
                             x: 31 - row.outset * 0.75; width: row.width - 2 * x; height: row.height
                             Column {
-                                width: parent.width - valueText.width - arrow.width - check.width
+                                width: parent.width - valueText.width - arrow.width - check.width - spinner.width
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     width: parent.width; text: row.info.label || ''; elide: Text.ElideRight
                                     font.family: Style.face(text); font.weight: panel.page.twoLineRows ? Font.DemiBold : Font.Medium; font.pixelSize: 38
                                     color: row.highlighted ? 'black' : panel.host.labelColor
+                                    opacity: row.info.busy ? 0.2 : 1
                                 }
                                 Text {
                                     width: parent.width; text: row.info.detail || ''; visible: !!text; elide: Text.ElideRight
@@ -248,6 +249,30 @@ Item {
                                 text: Style.symbol('checkmark') || '\u2713'
                                 font.family: Style.font; font.pixelSize: 35; font.weight: Font.DemiBold
                                 color: row.accessoryInk
+                            }
+                            Loader {
+                                id: spinner
+                                anchors.verticalCenter: parent.verticalCenter
+                                active: !!row.info.busy; visible: active
+                                width: active ? 36 : 0; height: 36
+                                sourceComponent: Item {
+                                    id: wheel
+                                    property int phase: 0
+                                    Timer { interval: 100; running: wheel.visible; repeat: true; onTriggered: wheel.phase = (wheel.phase + 1) % 8 }
+                                    Repeater {
+                                        model: 8
+                                        Item {
+                                            anchors.fill: parent
+                                            rotation: index * 45
+                                            Rectangle {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 5; height: 12; radius: 2.5; antialiasing: true
+                                                color: row.highlighted || panel.host.light ? 'black' : 'white'
+                                                opacity: Math.max(.19, .60 - .10 * ((wheel.phase - index + 8) % 8))
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         MouseArea {

@@ -41,13 +41,6 @@ def load_snapshot():
                         raise ValueError("Invalid relative media path")
                     # Image.source is a Qt URL; use the same spelling for cache-ready checks.
                     item[field] = QUrl.fromLocalFile(str(CACHE / media_path)).toString()
-    apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
-    # Local artwork under review takes precedence across snapshot refreshes.
-    overrides = CACHE / "custom/icons"
-    for app in apps:
-        icon = overrides / (app["id"] + ".png")
-        if icon.is_file():
-            app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
     shelves = CACHE / "custom/shelves/index.json"
     for badges in (CACHE / "custom/media-badges", data / "custom/media-badges"):
         if badges.is_dir():
@@ -61,6 +54,19 @@ def load_snapshot():
                     if film.get(field):
                         asset = (shelves.parent / film[field]).resolve(strict=True)
                         film[field] = QUrl.fromLocalFile(str(asset)).toString()
+    model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(),
+                 dataPath=data.as_uri().removeprefix("file://"), **icon_resources(data))
+    return model
+
+
+def icon_resources(data):
+    apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
+    # Local artwork under review takes precedence across snapshot refreshes.
+    overrides = CACHE / "custom/icons"
+    for app in apps:
+        icon = overrides / (app["id"] + ".png")
+        if icon.is_file():
+            app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
     layer_index = data / "custom/layers/index.json"
     layers = json.loads(layer_index.read_text("utf-8")) if layer_index.is_file() else {}
     local_index = CACHE / "custom/layers/index.json"
@@ -72,12 +78,21 @@ def load_snapshot():
             if entry.get("mark"):
                 local["mark"] = os.path.relpath(CACHE / entry["mark"], data).replace(os.sep, "/")
             layers[app_id] = local
-    model.update(id=name, mediaRoot=QUrl.fromLocalFile(str(CACHE / "media")).toString(), dataPath=data.as_uri().removeprefix("file://"),
-                 installed={app["id"]: app for app in apps}, layers=layers)
-    return model
+    return {"installed": {app["id"]: app for app in apps}, "layers": layers}
 
 
 class Host(QObject):
+    def __init__(self, snapshot_id):
+        super().__init__()
+        self.snapshot_dir = CACHE / "snapshots" / snapshot_id
+
+    @pyqtSlot(result="QVariantMap")
+    def readIcons(self):
+        try:
+            return icon_resources(self.snapshot_dir)
+        except (OSError, ValueError, KeyError, TypeError):
+            return {}
+
     @pyqtSlot(str)
     def reload(self, focus):
         window = QGuiApplication.focusWindow()
@@ -104,7 +119,7 @@ def main():
     app.aboutToQuit.connect(sounds.close)
     engine.rootContext().setContextProperty("previewNavigationSounds", sounds)
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))
-    host = Host()
+    host = Host(snapshot["id"])
     fonts = CACHE / "snapshots" / snapshot["id"] / "fonts"
     collection = CACHE / "fonts/PingFang.ttc"
     families = []

@@ -461,18 +461,23 @@ Item {
     property var layerCatalog: ({})
     property int iconResourceRevision: 0
     property int shelfDirection: 0
-    function readLayerCatalog() {
+    function readLayerCatalog(done) {
         if (!onTv || !watchInventory) return;  // The preview supplies its merged catalog with the inventory.
         var revision = iconResourceRevision;
         var request = new XMLHttpRequest();
         request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE || !request.responseText || revision !== iconResourceRevision) return;
-            try { layerCatalog = JSON.parse(request.responseText); } catch (e) { return; }
-            updateApps();
-            if (settings.open) refreshSettings();
+            if (request.readyState !== XMLHttpRequest.DONE || revision !== iconResourceRevision) return;
+            // A custom layer catalog is optional. Bundled icons also work without one.
+            if (request.responseText) {
+                try { layerCatalog = JSON.parse(request.responseText); }
+                catch (e) { if (done) done(false); return; }
+                updateApps();
+                if (settings.open) refreshSettings();
+            }
+            if (done) done(true);
         };
         request.open('GET', Cat.dataUrl('custom/layers/index.json'));
-        request.send();
+        try { request.send(); } catch (e) { if (done) done(false); }
     }
     function staticItem(app) {
         var shelf = app.shelf || ['#3a3c46', '#0b0c0f'];
@@ -1043,7 +1048,8 @@ Item {
         if (id === 'apps') {
             var rows = [];
             if (onTv) rows.push({ group: Ui.text('Icon Sources'), label: Ui.text('Update Icon Resources'), glyph: 'apps',
-                note: Ui.text('Refresh App Store icons and the project’s built-in icons.'), act: updateIconResources });
+                note: Ui.text('Refresh App Store icons and the project’s built-in icons.'), busy: iconRefresh.busy,
+                readOnly: iconRefresh.busy, act: updateIconResources });
             rows.push(
                 { group: onTv ? '' : Ui.text('Icon Sources'), label: Ui.text('App Store'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
                   note: Ui.text('Use icons from the App Store.'),
@@ -1086,18 +1092,54 @@ Item {
             if (settings.open) refreshSettings();
         });
     }
-    function updateIconResources() {
-        ++iconResourceRevision;
-        readLayerCatalog();
-        updateApps();
-        refreshSettings();
-        if (watchInventory) {
-            call('luna://com.webos.settingsservice/setSystemSettings',
-                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: '*:' + Date.now() } }, function (r) {
-                     if (r && r.returnValue === true) toast(Ui.text('Updating icon resources…'));
-                     else reportFailure(Ui.text('Unable to Update Icons'), r);
-                 });
-        } else toast(Ui.text('Updating icon resources…'));
+    property var loadPreviewIcons: null
+    function updateIconResources() { iconRefresh.begin(); }
+    Timer {
+        id: previewIconLoad
+        // Give the local preview one worker poll, as on TV, before reading its snapshot.
+        interval: iconRefresh.interval
+        onTriggered: {
+            var token = iconRefresh.requestId;
+            var local = home.loadPreviewIcons && home.loadPreviewIcons();
+            if (local && local.installed && local.layers) {
+                home.layerCatalog = local.layers;
+                home.receiveInventory(local.installed);
+                iconRefresh.finish(token, 'preview');
+            } else iconRefresh.finish(token, 'failed');
+        }
+    }
+    IconRefresh {
+        id: iconRefresh
+        statusFile: Cat.dataUrl('refetch.status')
+        monitorWorker: home.watchInventory
+        onBusyChanged: if (settings.open) home.refreshSettings()
+        onRequested: {
+            ++home.iconResourceRevision;
+            if (!monitorWorker) {
+                previewIconLoad.start();
+                return;
+            }
+            home.readLayerCatalog(function (ok) {
+                if (requestId !== token) return;
+                if (!ok) { finish(token, 'failed'); return; }
+                home.call('luna://com.webos.settingsservice/setSystemSettings',
+                          {app_id: Cat.OWN_ID, category: 'atlauncher', settings: {refetch: token}}, function (r) {
+                    if (!r || r.returnValue !== true) finish(token, 'failed', r);
+                });
+            });
+        }
+        onCompleted: {
+            if (outcome === 'updated' || outcome === 'partial') { home.readApps(); home.updateApps(); }
+            if (outcome === 'preview' || outcome === 'updated') {
+                confirmDialog.alert(Ui.text('Icon Resources Updated'), outcome === 'preview'
+                    ? Ui.text('The icons in this preview have been reloaded.') : Ui.text('Your app icons are up to date.'));
+            } else {
+                var message = outcome === 'timeout' ? Ui.text('The icon update couldn’t be confirmed.')
+                    : outcome === 'partial' ? Ui.text('Some icons couldn’t be updated. Try again later.')
+                    : home.serviceErrorDetail(result) || Ui.text('Try again later.');
+                confirmDialog.alert(Ui.text('Unable to Update Icons'), message);
+            }
+        }
     }
     function askQuit(app, afterMenu) {
         confirmDialog.prepare(Ui.text('Quit “%1”?', Ui.appName(app)),

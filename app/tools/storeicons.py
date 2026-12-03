@@ -113,9 +113,6 @@ def save(url, app_id, kind):
     if not data.startswith(b'\x89PNG'):
         raise ValueError('not a PNG')
     name = f'{app_id}-{kind}-{hashlib.sha1(data).hexdigest()[:10]}.png'
-    for old in os.listdir(OUT):
-        if old.startswith(f'{app_id}-{kind}') and old != name and re.fullmatch(r'%s-%s(-[0-9a-f]{10})?\.png' % (re.escape(app_id), kind), old):
-            os.remove(os.path.join(OUT, old))
     path = os.path.join(OUT, name)
     with open(path + '.tmp', 'wb') as f:
         f.write(data)
@@ -129,8 +126,8 @@ def main():
     COUNTRY = tv_country()
     try:
         apps = json.load(open(os.path.join(DATA, 'apps.json')))['apps']
-    except Exception:
-        return
+    except (OSError, ValueError, KeyError):
+        return 1
     try:
         overrides = json.load(open(os.path.join(DATA, 'store-ids.json')))
     except Exception:
@@ -140,17 +137,21 @@ def main():
     except Exception:
         index = {}
     if index.get('_version') != INDEX_VERSION or index.get('_country', 'us') != COUNTRY:
-        index = {'_version': INDEX_VERSION, '_country': COUNTRY}
+        # Look up fresh matches, retaining usable art if a replacement cannot be fetched.
+        index = {k: dict(e, ts=0) for k, e in index.items()
+                 if isinstance(e, dict) and (e.get('tile') or e.get('icon'))}
+        index.update(_version=INDEX_VERSION, _country=COUNTRY)
     # --refetch <app id> downloads one app's icon again. Update Icon Resources uses '*' for all
     # cached App Store icons; apps without one keep their weekly retry.
-    if len(sys.argv) > 2 and sys.argv[1] == '--refetch':
+    manual = len(sys.argv) > 2 and sys.argv[1] == '--refetch'
+    if manual:
         if sys.argv[2] == '*':
             for app_id, e in index.items():
-                if isinstance(e, dict) and (e.get('tile') or e.get('icon')):
+                if isinstance(e, dict) and (e.get('tile') or e.get('icon') or e.get('error')):
                     e['ts'] = 0
-        else:
-            index.pop(sys.argv[2], None)
-    now, changed = time.time(), False
+        elif isinstance(index.get(sys.argv[2]), dict):
+            index[sys.argv[2]]['ts'] = 0
+    now, changed, failed = time.time(), False, False
     for a in apps:
         app_id = a.get('id', '')
         if not a.get('visible') or a.get('systemApp') or SKIP.match(app_id):
@@ -171,7 +172,10 @@ def main():
             entry['storeId'] = store_id
             if store_id:
                 entry.update(fetch(store_id, app_id))
+            if (old.get('tile') or old.get('icon')) and not (entry.get('tile') or entry.get('icon')):
+                raise ValueError('No replacement artwork available')
         except Exception as e:
+            failed = True
             entry['error'] = str(e)[:120]
             # The App Store couldn't be reached: keep the icon the app has, and try again in a week.
             if old.get('tile') or old.get('icon'):
@@ -179,17 +183,21 @@ def main():
         index[app_id] = entry
         changed = True
         time.sleep(1)
-    # Pictures no app refers to any more (a replaced or dropped icon).
-    used = {os.path.basename(e.get('tile') or e.get('icon') or '') for e in index.values() if isinstance(e, dict)}
-    for f in os.listdir(OUT):
-        if f.endswith('.png') and f not in used:
-            os.remove(os.path.join(OUT, f))
     if changed:
         with open(INDEX + '.tmp', 'w') as f:
             json.dump(index, f, indent=1)
         os.replace(INDEX + '.tmp', INDEX)
-    sys.exit(3 if changed else 0)   # 3: apps.json should be rewritten to carry the new icons
+    # The published inventory may still point to the previous tile until apps-watch rewrites it.
+    used = {os.path.basename(e[k]) for e in index.values() if isinstance(e, dict)
+            for k in ('tile', 'icon') if e.get(k)}
+    used.update(os.path.basename(a[k]) for a in apps for k in ('storeTile', 'storeIcon') if a.get(k))
+    for f in os.listdir(OUT):
+        if f.endswith('.png') and f not in used:
+            os.remove(os.path.join(OUT, f))
+    if manual and failed:
+        return 4  # Publish any successful updates and report the partial failure to Settings.
+    return 3 if changed else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
