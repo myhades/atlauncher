@@ -2186,6 +2186,7 @@ Item {
         id: settingsView
         appearance: home.prefs.appearance || 'Automatic'
         opened: settings.open
+        suspendFocus: confirmDialog.active
         reveal: settingsFade.progress
         pointerEnabled: home.pointerEnabled
         onDeferredKeyReady: if (settings.open && !confirmDialog.active && !nameDialog.visible)
@@ -2197,7 +2198,7 @@ Item {
 
     ConfirmDialog {
         id: confirmDialog
-        lightAppearance: settings.open && settingsView.light
+        lightAppearance: settingsView.light
         onActiveChanged: if (!active && !notices.length && !settings.open) {
             home.restoringMenuFocus = true;
             menuFocusDelay.restart();

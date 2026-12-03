@@ -10,6 +10,7 @@ Item {
     height: 1080
 
     property bool opened: false
+    property bool suspendFocus: false
     property real reveal: 0
     property string appearance: 'Automatic'
     property int localHour: new Date().getHours()

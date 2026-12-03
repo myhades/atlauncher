@@ -12,7 +12,8 @@ Item {
     property int rowIndex: 0
     property bool departingFromPress: false
     readonly property bool current: slot === host.currentSlot
-    readonly property bool interactive: current && host.opened && !host.transitioning
+    readonly property bool focusVisible: !host.suspendFocus && (!current || (host.opened && !host.transitioning))
+    readonly property bool interactive: current && focusVisible
     readonly property real position: current ? 1 - host.progress : -host.progress
     readonly property real offsetX: 200 * host.direction * position
     readonly property real listLeft: 1060
@@ -165,7 +166,7 @@ Item {
                         id: row
                         readonly property int itemIndex: parent ? parent.modelIndex : -1
                         readonly property var info: panel.page.rows[itemIndex] || ({})
-                        readonly property bool highlighted: itemIndex === panel.rowIndex && (!panel.current || panel.interactive)
+                        readonly property bool highlighted: itemIndex === panel.rowIndex && panel.focusVisible
                         readonly property color accessoryInk: highlighted ? panel.host.focusedSecondary : panel.host.secondaryColor
                         readonly property bool pressed: highlighted && !info.readOnly && (panel.current ?
                             pointer.pressed || panel.host.heldIndex === itemIndex : panel.departingFromPress)
