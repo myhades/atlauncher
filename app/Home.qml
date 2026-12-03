@@ -1099,11 +1099,16 @@ Item {
                  });
         } else toast(Ui.text('Updating icon resources…'));
     }
+    function askQuit(app, afterMenu) {
+        confirmDialog.prepare(Ui.text('Quit “%1”?', Ui.appName(app)),
+                              Ui.text('Unsaved changes may be lost.'), Ui.text('Quit'), 'destructive',
+                              function () { quitApp(app); });
+        if (!afterMenu) confirmDialog.present(false);
+    }
     function quitApp(app) {
         var name = Ui.appName(app);
         call('luna://com.webos.applicationManager/closeByAppId', { id: app.id }, function (r) {
-            if (r && r.returnValue === true) toast(Ui.text('%1 quit.', name));
-            else reportFailure(Ui.text('Unable to Quit “%1”', name), r);
+            if (!r || r.returnValue !== true) reportFailure(Ui.text('Unable to Quit “%1”', name), r);
             if (settings.open) refreshRunning();
         });
     }
@@ -1117,7 +1122,7 @@ Item {
             { label: Ui.text('Icon Source'), readOnly: true, value: function () { return Ui.text(settingsView.iconSourceFor(id)); } }
         ];
         if (runningIds.indexOf(app.id) >= 0 && !app.builtin) rows.push({ label: Ui.text('Quit App'), note: Ui.text('%1 is running. Press OK to quit it.', Ui.appName(app)),
-            act: function () { quitApp(app); } });
+            act: function () { askQuit(app, false); } });
         if (deletable(app)) rows.push({ label: Ui.text('Delete App'),
             note: Ui.text('Delete “%1” and its data from this TV.', Ui.appName(app)),
             act: function () { askDelete(app, false); } });
@@ -1525,14 +1530,11 @@ Item {
         } else if (row.id === 'launcher') {
             closeMenu();
             openSettings();
-        } else if (row.id === 'quit') {
-            closeMenu();
-            quitApp(app);
         } else if (row.id === 'edit') {
             closeMenu();
             if (folderGrid.shown) folderGrid.startEditing(); else startEditing();
-        } else if (row.id === 'delete') {
-            askDelete(app, true);
+        } else if (row.id === 'delete' || row.id === 'quit') {
+            if (row.id === 'quit') askQuit(app, true); else askDelete(app, true);
             closeMenu();
             if (!appMenu.visible) confirmDialog.present(true);
         } else closeMenu();
