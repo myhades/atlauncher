@@ -157,27 +157,10 @@ Item {
     Item {
         id: art
         anchors.fill: parent
-        Item {
+        IconPlanes {
             id: planes
             anchors.fill: parent
-            Repeater {
-                id: planeImages
-                model: tile.app.planes || []
-                delegate: Image {
-                    width: planes.width; height: planes.height
-                    source: modelData; sourceSize: Qt.size(500, 300)
-                    asynchronous: true; smooth: true
-                    onStatusChanged: planes.revision++
-                }
-            }
-            property int revision: 0
-            function ready() {
-                var observed = revision;
-                if (!planeImages.count) return false;
-                for (var i = 0; i < planeImages.count; i++)
-                    if (!planeImages.itemAt(i) || planeImages.itemAt(i).status !== Image.Ready) return false;
-                return true;
-            }
+            sources: tile.app.planes || []
         }
         ShaderEffectSource {
             id: planeTexture
@@ -187,7 +170,7 @@ Item {
         // Curated tile art.
         RoundedImage {
             id: curated
-            alternateTexture: planes.ready() ? planeTexture : null
+            alternateTexture: planes.ready ? planeTexture : null
             anchors.fill: parent
             visible: !!tile.app.tile && !tile.symbolTile
             source: tile.app.tile || ''

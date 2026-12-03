@@ -21,7 +21,7 @@ budget webOS 25 set. It can take over the Home button, so it *is* the TV's Home 
 - **Top Shelf** shows recommendations from [TMDB](https://www.themoviedb.org) when focus settles on Netflix,
   Prime Video, Disney+, Hulu or Apple TV. Artwork appears as it becomes available in a full-screen carousel or a "Top Shows" row.
 - **App menu**: hold OK on an app for Quit App (while it runs), Edit Home Screen and Delete App.
-- **Settings**: per app, show or hide it, turn its App Store icon on or off, quit or delete it; rearrange apps; Top
+- **Settings**: per app, show or hide it, check its icon source, quit or delete it; rearrange apps; Top
   Shelf, Dock and icon options; LG's quick settings; and a way back to LG Home.
 - **Remote**: Home returns to the app you were on (press again for the first app); the Input key opens ATLauncher's
   inputs row; the Settings key opens ATLauncher's Settings on the Home screen and LG's quick settings in apps and on
@@ -211,7 +211,7 @@ are bundled) and refreshed monthly. Apps without an Apple TV version keep their 
 Medium size. Popular apps use exact App Store ids; others are matched by
 name, accepting only a close match.
 
-In **Settings → Apps → *app***, **App Store Icon** turns it off for that app; turning it back on downloads it again.
+In **Settings → Apps → *app***, **Icon Source** shows the artwork currently displayed (App Store, Built-in, Custom, or System Icon).
 To fix a wrong match, or never look an app up, add it to `/var/lib/atlauncher/store-ids.json` (the App Store id is the
 number in its `apps.apple.com` link):
 

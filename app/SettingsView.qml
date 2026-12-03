@@ -85,7 +85,11 @@ Item {
         currentPanel.rowIndex = n;
     }
     function holdRow() {
-        if (opened && !transitioning) heldIndex = index;
+        if (opened && !transitioning && !currentPanel.selection.readOnly) heldIndex = index;
+    }
+    function iconSourceFor(id) {
+        var shown = appArt.shown;
+        return shown.app && shown.app.id === id ? shown.iconSource : '';
     }
     function releaseRow() {
         var activate = opened && heldIndex >= 0 && heldIndex === index;

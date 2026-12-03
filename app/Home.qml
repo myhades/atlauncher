@@ -448,6 +448,7 @@ Item {
             if (request.readyState !== XMLHttpRequest.DONE || !request.responseText) return;
             try { layerCatalog = JSON.parse(request.responseText); } catch (e) { return; }
             updateApps();
+            if (settings.open) refreshSettings();
         };
         request.open('GET', Cat.dataUrl('custom/layers/index.json'));
         request.send();
@@ -754,6 +755,7 @@ Item {
             r.apps.forEach(function (a) { map[a.id] = a; });
             appsText = text;
             receiveInventory(map);
+            if (settings.open) refreshSettings();
         };
         xhr.open('GET', 'file://' + Cat.DATA_DIR + '/apps.json');
         try { xhr.send(); } catch (e) {}
@@ -1020,11 +1022,8 @@ Item {
                   note: Ui.text('Use built-in layered icons and brand assets.'),
                   act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
                 { group: Ui.text('Top Shelf'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
-                  note: tmdbKey ? Ui.text('Show TMDB recommendations for streaming apps. Ready artwork appears as soon as you settle on an app.') + ' ' + tmdbNotice
-                                : Ui.text('To show recommendations, put your TMDB API key in %1.', Cat.DATA_DIR + '/tmdb.key'),
                   act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
                 { label: Ui.text('Poster Number'), value: String(localeOptions().posterNumber), glyph: 'shelf',
-                  note: Ui.text('Number of recommendations per streaming app (1–10).'),
                   choices: [1,2,3,4,5,6,7,8,9,10], current: localeOptions().posterNumber,
                   choose: function (v) {
                       setPref('posterNumber', v);
@@ -1050,7 +1049,6 @@ Item {
         ] };
     }
 
-    // Settings > Apps > <app>: Home Screen (shown / hidden), App Store Icon, Quit App (while it runs), Delete App.
     property var runningIds: []
     function refreshRunning() {
         call('luna://com.webos.applicationManager/running', {}, function (r) {
@@ -1067,22 +1065,11 @@ Item {
     function appPage(id) {
         var app = candidates.filter(function (a) { return a.id === id; })[0];
         if (!app) return { title: Ui.text('Apps'), rows: [] };
-        var hidden = isHidden(app.id), storeOff = (prefs.storeOff || []).indexOf(app.id) >= 0;
+        var hidden = isHidden(app.id);
         var rows = [
-            { label: Ui.text('Home Screen'), value: Ui.text(hidden ? 'Hidden' : 'Shown'),
-                  note: hidden ? Ui.text('Not on the Home Screen. Press OK to show it.') : Ui.text('On the Home Screen. Press OK to hide it.'),
-                  act: function () { setHidden(app.id, !hidden); updateApps(); refreshSettings(); } },
-            { label: Ui.text('App Store Icon'), value: Ui.text(!app.storeTile ? 'Not available' : storeOff ? 'Off' : 'On'),
-                  note: !app.storeTile ? Ui.text('This app has no Apple TV version on the App Store, so it keeps its own icon.')
-                      : storeOff ? Ui.text('Using the app\u2019s own icon. Press OK to use its Apple TV icon from the App Store.')
-                                 : Ui.text('Using its Apple TV icon from the App Store. Press OK to use the app\u2019s own icon.'),
-                  act: function () {
-                      if (!app.storeTile) return;
-                      var list = (prefs.storeOff || []).filter(function (x) { return x !== app.id; });
-                      if (!storeOff) list.push(app.id);
-                      else requestRefetch(app.id);   // turned back on: download it again from the App Store
-                      setPref('storeOff', list); updateApps(); refreshSettings();
-                  } }
+            { label: Ui.text('Visibility'), value: Ui.text(hidden ? 'Hidden' : 'Shown'),
+              act: function () { setHidden(app.id, !hidden); updateApps(); refreshSettings(); } },
+            { label: Ui.text('Icon Source'), readOnly: true, value: function () { return Ui.text(settingsView.iconSourceFor(id)); } }
         ];
         if (runningIds.indexOf(app.id) >= 0 && !app.builtin) rows.push({ label: Ui.text('Quit App'), note: Ui.text('%1 is running. Press OK to quit it.', Ui.appName(app)),
             act: function () {
@@ -1092,7 +1079,7 @@ Item {
                 });
             } });
         if (deletable(app)) rows.push({ label: Ui.text('Delete App'),
-            note: Ui.text('Delete %1 and its data from this TV.', Ui.appName(app)),
+            note: Ui.text('Delete “%1” and its data from this TV.', Ui.appName(app)),
             act: function () { askDelete(app, false); } });
         return { title: Ui.appName(app), appArtwork: app, hideNotes: !!app.systemEntry, rows: rows };
     }

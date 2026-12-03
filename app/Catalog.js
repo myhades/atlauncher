@@ -84,11 +84,15 @@ function withArt(base, info, opts) {
     info = info || {};
     opts = opts || {};
     if (!app.name) app.name = info.title || app.id;
-    // Tile: your custom art, else (App Store Icons on, and not turned off for this app) its Apple TV tile, else its
-    // own LG icon. `storeTile` says whether an Apple TV tile exists (Settings > Apps shows it).
-    app.storeTile = !!info.storeTile;
-    if (info.customIcon) app.tile = dataUrl(info.customIcon);
-    else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) app.tile = dataUrl(info.storeTile);
+    if (info.customIcon) {
+        app.tile = dataUrl(info.customIcon);
+        app.tileSource = 'Custom';
+    } else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) {
+        app.tile = dataUrl(info.storeTile);
+        app.tileSource = 'App Store';
+    } else if (app.tile) {
+        app.tileSource = 'Built-in';
+    }
     if (!app.tile && info.tileIcon) app.icon = dataUrl(info.tileIcon);
     app.color = info.iconColor || app.color || '#3a3c46';
     var layers = opts.layers && (opts.layers[base.id] || (base.id === SETTINGS_ID && opts.layers[OWN_ID]));

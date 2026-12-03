@@ -1,6 +1,7 @@
 import QtQuick 2.9
 import QtTest 1.2
 import "../app" as Launcher
+import "../app/Catalog.js" as Catalog
 
 Item {
     width: 640; height: 240
@@ -11,12 +12,34 @@ Item {
         source: "../app/icon.png"
     }
     TestCase {
+        id: testCase
         name: "SettingsAppArtwork"
         when: windowShown
         readonly property string displayed: art.shown.app ? art.shown.app.id : ''
+        readonly property string displayedSource: art.shown.iconSource
 
         function focusApp(id) {
             art.requested = {id: id, name: id, tile: Qt.resolvedUrl("../app/icons/atlauncher.settings.png")};
+        }
+        function test_resolvedIconSource() {
+            Catalog.DATA_DIR = Qt.resolvedUrl('../app').toString().replace(/^file:\/\//, '');
+            var base = {id: 'player'};
+            var info = {tileIcon: 'icon.png', storeTile: 'icon-large.png', customIcon: 'icon.png'};
+            var options = {storeIcons: true, layers: {player: {planes: ['icon.png', 'icon-large.png']}}};
+            function expect(source) {
+                art.requested = Catalog.withArt(base, info, options);
+                tryCompare(testCase, 'displayed', base.id);
+                tryCompare(testCase, 'displayedSource', source);
+            }
+            expect('Built-in');
+            options.layers.player.planes[1] = 'missing-plane.png';
+            expect('Custom');
+            delete info.customIcon;
+            expect('App Store');
+            options.storeOff = [base.id];
+            expect('System Icon');
+            delete info.tileIcon;
+            expect('Built-in'); // Launcher-generated name tile.
         }
         function test_plainEdgesThroughCrossfade() {
             // Use the same flat grey pixels for both sources so any edge change is added by the renderer.

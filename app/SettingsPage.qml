@@ -134,7 +134,7 @@ Item {
                         readonly property var info: panel.page.rows[itemIndex] || ({})
                         readonly property bool highlighted: itemIndex === panel.rowIndex && (!panel.current || panel.interactive)
                         readonly property color accessoryInk: highlighted ? panel.host.focusedSecondary : panel.host.secondaryColor
-                        readonly property bool pressed: highlighted && (panel.current ?
+                        readonly property bool pressed: highlighted && !info.readOnly && (panel.current ?
                             pointer.pressed || panel.host.heldIndex === itemIndex : panel.departingFromPress)
                         property real outset: highlighted ? (pressed ? 1 : 4) : 0
                         Behavior on outset {
@@ -183,7 +183,8 @@ Item {
                             Text {
                                 id: valueText
                                 anchors.verticalCenter: parent.verticalCenter; leftPadding: 24; rightPadding: arrow.visible ? 30 : 0
-                                text: row.info.value || ''; visible: !!text
+                                text: typeof row.info.value === 'function' ? row.info.value() : row.info.value || ''
+                                visible: !!text
                                 width: text ? Math.min(Math.ceil(valueMetrics.advanceWidth) + leftPadding + rightPadding, parent.width * 0.54) : 0
                                 horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                                 font.family: Style.face(text); font.weight: Font.Normal; font.pixelSize: 38; font.letterSpacing: 0.5
@@ -224,7 +225,7 @@ Item {
                                 panel.host.hovered(row.itemIndex);
                             }
                             onPressed: panel.host.hovered(row.itemIndex)
-                            onClicked: panel.host.clicked(row.itemIndex)
+                            onClicked: if (!row.info.readOnly) panel.host.clicked(row.itemIndex)
                         }
                     }
                 }

@@ -3,7 +3,7 @@ import QtQuick 2.9
 Item {
     id: art
     property var requested: null
-    function key(app) { return app ? JSON.stringify([app.id, app.tile, app.icon, app.color, app.name]) : ''; }
+    function key(app) { return app ? JSON.stringify([app.id, app.tile, app.tileSource, app.planes, app.icon, app.color, app.name]) : ''; }
     readonly property string requestedKey: key(requested)
     property string settledKey: ''
     property bool firstShown: true
