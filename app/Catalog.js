@@ -1,10 +1,6 @@
 .pragma library
 /* Apps ATLauncher knows (display names, TMDB providers, the Top Shelf style), and the Home Screen arrangement rules.
-   An app's tile is its Apple TV icon from the App Store (storeicons.py, optional) or its own webOS icon (IconTile; the
-   TV's own icons for its inputs, Internet, App Store and AirPlay) and its Top Shelf is the bundled splash in art/ for
-   the popular apps, else its own splash, both copied from the TV by tools/apps-watch.sh into DATA_DIR. Your own art in
-   DATA_DIR/custom/icons (500x300 tiles) and DATA_DIR/custom/art (1920x1080 splashes), named <app id>.png|jpg, is
-   used first.
+   artwork.json lists the bundled tiles and brand layers. The TV inventory supplies cached App Store and webOS icons.
    The first six apps form the Dock; only Dock apps show TMDB shows. */
 
 var COLS = 6;
@@ -82,9 +78,10 @@ function withArt(base, info, opts) {
     if (!app.name) app.name = info.title || app.id;
     // Built-in files can be replaced in place. Refresh their Qt image-cache keys on request.
     var revision = opts.iconRevision ? '?rev=' + opts.iconRevision : '';
-    if (info.customIcon) {
-        app.tile = dataUrl(info.customIcon);
-        app.tileSource = 'Custom';
+    var artwork = opts.layers && opts.layers[base.id];
+    if (artwork && artwork.tile) {
+        app.tile = artwork.tile + revision;
+        app.tileSource = 'Built-in';
     } else if (opts.storeIcons && info.storeTile && (opts.storeOff || []).indexOf(app.id) < 0) {
         app.tile = dataUrl(info.storeTile);
         app.tileSource = 'App Store';
@@ -94,19 +91,15 @@ function withArt(base, info, opts) {
     }
     if (!app.tile && info.tileIcon) app.icon = dataUrl(info.tileIcon);
     app.color = info.iconColor || app.color || '#3a3c46';
-    var layers = opts.layers && (opts.layers[base.id] || (base.id === SETTINGS_ID && opts.layers[OWN_ID]));
-    if (info.customIcon && layers && Array.isArray(layers.planes) && layers.planes.length >= 2) {
-        app.planes = layers.planes.map(function (path) { return dataUrl(path) + revision; });
-        if (layers.mark && Array.isArray(layers.colors) && layers.colors.length === 2)
-            app.brand = { colors: layers.colors, mark: dataUrl(layers.mark) + revision };
+    if (artwork && artwork.planes) {
+        app.planes = artwork.planes.map(function (path) { return path + revision; });
+        if (artwork.mark) app.brand = { colors: artwork.colors, mark: artwork.mark + revision };
     }
     // The supplied Settings tile can also be used when its original planes are unavailable.
     if (app.id === SETTINGS_ID && opts.layers && !app.brand)
         app.brand = { colors: ['#202020', '#101011'],
                       mark: app.tile, flatMark: true };
-    app.customShelf = !!info.customArt;
-    if (info.customArt) app.shelf = dataUrl(info.customArt);
-    else if (!app.shelf && info.tileBg) app.shelf = dataUrl(info.tileBg);
+    if (!app.shelf && info.tileBg) app.shelf = dataUrl(info.tileBg);
     if (!app.shelf) app.shelf = [app.color, '#0b0c0f'];
     return app;
 }
@@ -121,9 +114,6 @@ function arrange(installed, store, ownIds, opts) {
     KNOWN.forEach(function (a) {
         var info = installed && installed[a.id];
         if (!a.builtin && installed && (!info || (info.visible === false && a.id !== APP_STORE_ID))) return;
-        if (a.id === SETTINGS_ID && installed && installed[OWN_ID]) {
-            info = { customIcon: installed[OWN_ID].customIcon };
-        }
         var tile = withArt(a, info, opts);
         pool.push(tile);
     });

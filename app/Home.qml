@@ -73,7 +73,6 @@ Item {
     property string style: 'none'       // none | carousel | row (what the Top Shelf shows now)
     property var tmdbItems: ({})
     property var shelfOverrides: ({})
-    property string badgeRoot: onTv ? Cat.dataUrl('custom/media-badges/') : ''
     property string revealedId: ''
     property bool tmdbAsked: false
     property bool cacheFresh: false
@@ -451,26 +450,21 @@ Item {
     }
     onTmdbKeyChanged: if (tmdbKey && apps[shelfApp] && apps[shelfApp].tmdb && !revealTimer.running) reveal(shelfApp)
 
-    // Without TMDB: your custom art, else the app's own splash, else its colours (resolved by Catalog.withArt).
     property var layerCatalog: ({})
     property int iconResourceRevision: 0
     property int shelfDirection: 0
     function readLayerCatalog(done) {
-        if (!onTv || !watchInventory) return;  // The preview supplies its merged catalog with the inventory.
         var revision = iconResourceRevision;
         var request = new XMLHttpRequest();
         request.onreadystatechange = function () {
             if (request.readyState !== XMLHttpRequest.DONE || revision !== iconResourceRevision) return;
-            // A custom layer catalog is optional. Bundled icons also work without one.
-            if (request.responseText) {
-                try { layerCatalog = JSON.parse(request.responseText); }
-                catch (e) { if (done) done(false); return; }
-                updateApps();
-                if (settings.open) refreshSettings();
-            }
+            try { layerCatalog = JSON.parse(request.responseText); }
+            catch (e) { if (done) done(false); return; }
+            updateApps();
+            if (settings.open) refreshSettings();
             if (done) done(true);
         };
-        request.open('GET', Cat.dataUrl('custom/layers/index.json'));
+        request.open('GET', Qt.resolvedUrl('artwork.json'));
         try { request.send(); } catch (e) { if (done) done(false); }
     }
     function staticItem(app) {
@@ -495,7 +489,7 @@ Item {
             result.key = app.id + '|icon|' + app.shelfIcon + '|' + app.color;
             result.shelfIcon = app.shelfIcon;
             result.iconColor = app.color;
-        } else if (app.brand && (forDrag || (index < cols && mode !== 'grid')) && !app.customShelf) {
+        } else if (app.brand && (forDrag || (index < cols && mode !== 'grid'))) {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;
             result.flatMark = !!app.brand.flatMark;
@@ -1095,8 +1089,7 @@ Item {
         onTriggered: {
             var token = iconRefresh.requestId;
             var local = home.loadPreviewIcons && home.loadPreviewIcons();
-            if (local && local.installed && local.layers) {
-                home.layerCatalog = local.layers;
+            if (local && local.installed) {
                 home.receiveInventory(local.installed);
                 iconRefresh.finish(token, 'preview');
             } else iconRefresh.finish(token, 'failed');
@@ -1109,13 +1102,13 @@ Item {
         onBusyChanged: if (settings.open) home.refreshSettings()
         onRequested: {
             ++home.iconResourceRevision;
-            if (!monitorWorker) {
-                previewIconLoad.start();
-                return;
-            }
             home.readLayerCatalog(function (ok) {
                 if (requestId !== token) return;
                 if (!ok) { finish(token, 'failed'); return; }
+                if (!monitorWorker) {
+                    previewIconLoad.start();
+                    return;
+                }
                 home.call('luna://com.webos.settingsservice/setSystemSettings',
                           {app_id: Cat.OWN_ID, category: 'atlauncher', settings: {refetch: token}}, function (r) {
                     if (!r || r.returnValue !== true) finish(token, 'failed', r);

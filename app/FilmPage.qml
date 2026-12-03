@@ -105,8 +105,8 @@ PosterViewport {
                         opacity: 0.50
                         Image {
                             id: picture; anchors.fill: parent
-                            source: page.homeView.badgeRoot && /^(hd|4k|hdr|dolby-vision|dolby-atmos|cc|sdh|ad)$/.test(badge.key)
-                                    ? page.homeView.badgeRoot + badge.key + '.png' : ''
+                            source: /^(hd|4k|hdr|dolby-vision|dolby-atmos|cc|sdh|ad)$/.test(badge.key)
+                                    ? 'media-badges/' + badge.key + '.png' : ''
                             smooth: true; mipmap: true
                         }
                         Text {

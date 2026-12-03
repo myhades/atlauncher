@@ -1,8 +1,7 @@
 #!/bin/sh
 # Keeps ATLauncher's app list current: follows SAM's listApps subscription and writes a compact copy to
 # /var/lib/atlauncher/apps.json whenever an app is installed, removed or updated. Each visible app's own icon and splash
-# (LG's system apps included, and the hidden inputs and AirPlay that ATLauncher shows) are copied into appicons/; your own art in custom/icons and custom/art
-# (<app id>.png|jpg) is listed too and used first, and App Store icons fetched by storeicons.py (storeicons/) are
+# (including system apps and the hidden inputs and AirPlay) are copied into appicons/. App Store icons fetched by storeicons.py are
 # added as storeTile / storeIcon. Started by atlauncher.sh (root).
 DATA=/var/lib/atlauncher
 OUT=$DATA/apps.json
@@ -34,13 +33,6 @@ def copy(app, fields, name):
         return os.path.relpath(dst, data)
     return None
 
-def custom(kind, app_id):
-    for ext in (".png", ".jpg", ".jpeg"):
-        p = os.path.join("custom", kind, app_id + ext)
-        if os.path.isfile(os.path.join(data, p)):
-            return p
-    return None
-
 try:
     store = json.load(open(os.path.join(data, "storeicons", "index.json")))
 except Exception:
@@ -56,8 +48,6 @@ for a in apps:
         entry["tileIcon"] = copy(a, ("extraLargeIcon", "largeIcon", "mediumLargeIcon", "icon"), a["id"])
         entry["tileBg"] = copy(a, ("splashBackground", "bgImage"), a["id"] + "-bg")
         keep.update(os.path.basename(p) for p in (entry["tileIcon"], entry["tileBg"]) if p)
-    entry["customIcon"] = custom("icons", a["id"])
-    entry["customArt"] = custom("art", a["id"])
     s = store.get(a["id"]) or {}
     for k, field in (("tile", "storeTile"), ("icon", "storeIcon")):
         if s.get(k) and os.path.isfile(os.path.join(data, s[k])):

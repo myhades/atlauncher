@@ -50,7 +50,7 @@ def check(directory):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fonts", type=Path, default=ROOT / ".preview/fonts")
+    parser.add_argument("--fonts", type=Path, default=ROOT / "app/fonts")
     args = parser.parse_args()
     app = QGuiApplication([])
     check(args.fonts)

@@ -24,8 +24,8 @@ Item {
         function test_resolvedIconSource() {
             Catalog.DATA_DIR = Qt.resolvedUrl('../app').toString().replace(/^file:\/\//, '');
             var base = {id: 'player'};
-            var info = {tileIcon: 'icon.png', storeTile: 'icon-large.png', customIcon: 'icon.png'};
-            var options = {storeIcons: true, iconRevision: 1, layers: {player: {planes: ['icon.png', 'icon-large.png']}}};
+            var info = {tileIcon: 'icon.png', storeTile: 'icon-large.png'};
+            var options = {storeIcons: true, iconRevision: 1, layers: {player: {tile: 'icon.png', planes: ['icon.png', 'icon-large.png']}}};
             function expect(source) {
                 art.requested = Catalog.withArt(base, info, options);
                 tryCompare(testCase, 'displayed', base.id);
@@ -33,8 +33,8 @@ Item {
             }
             expect('Built-in');
             options.layers.player.planes[1] = 'missing-plane.png';
-            expect('Custom');
-            delete info.customIcon;
+            expect('Built-in');
+            options.layers = null;
             expect('App Store');
             options.storeOff = [base.id];
             expect('System Icon');

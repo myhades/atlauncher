@@ -1,10 +1,10 @@
 # LG development checkout
 
-Development on this fork takes place on `main`. It includes Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default). The [asset inventory](../NOTICE.md#asset-inventory-for-this-fork) lists the bundled and locally supplied artwork and audio.
+Development on this fork takes place on `main`. It includes Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default). The [asset inventory](../NOTICE.md#asset-inventory-for-this-fork) lists the project artwork, fonts and audio.
 
 ## Preview on Windows
 
-Open `preview.cmd` from the repository root. It runs the working tree's QML using a private copy of the TV's layout, settings, artwork, fonts and cached recommendations. The fullscreen preview fits a 16:9 picture up to 2560 × 1440 physical pixels. Use the arrow keys to move, Enter to select, hold Enter for the app menu and Esc to go back. F5 reloads your edits and returns to the focused app. F11 switches between fullscreen and a window.
+Open `preview.cmd` from the repository root. It runs the working tree's QML using the project's assets and a snapshot of the TV's layout, settings, app inventory and cached recommendations. The fullscreen preview fits a 16:9 picture up to 2560 × 1440 physical pixels. Use the arrow keys to move, Enter to select, hold Enter for the app menu and Esc to go back. F5 reloads your edits and returns to the focused app. F11 switches between fullscreen and a window.
 
 Initial setup requires Python 3.12+, uv and the Git setting `atlauncher.tv` (for example, `git config --local atlauncher.tv root@YOUR_TV`). To refresh the snapshot:
 
@@ -16,7 +16,7 @@ Sync reads the TV and downloads the images referenced by its recommendation cach
 
 ### Navigation sounds
 
-The TV uses the five stereo WAV files in `app/sounds/`. The desktop preview uses the same recordings and can override individual cues with files in `.preview/custom/sounds/`.
+The TV and desktop preview both read the five stereo WAV files from `app/sounds/`.
 
 ### Runtime files
 

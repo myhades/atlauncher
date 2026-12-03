@@ -5,7 +5,7 @@ set -eu
 APP=/media/developer/apps/usr/palm/applications/com.ratelimits.atlauncher
 DATA=/var/lib/atlauncher
 HOOK=/var/lib/webosbrew/init.d/61-atlauncher-apps
-mkdir -p "$DATA/custom/icons" "$DATA/custom/art" /var/lib/webosbrew/init.d
+mkdir -p "$DATA" /var/lib/webosbrew/init.d
 cp "$APP/tools/apps-watch.sh" "$DATA/apps-watch.sh"
 cp "$APP/tools/storeicons.py" "$DATA/storeicons.py"
 cat > "$HOOK" <<'EOF'

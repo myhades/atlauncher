@@ -72,7 +72,6 @@ var entries = {
     "Icon Sources": ["Symbolquellen", "图标来源", "圖示來源"],
     "App Store": ["App Store", "App Store", "App Store"],
     "Built-in": ["Integriert", "内建", "內建"],
-    "Custom": ["Benutzerdefiniert", "自定义", "自訂"],
     "System Icon": ["Systemsymbol", "系统图标", "系統圖示"],
     "Light": ["Hell", "浅色", "淺色"],
     "Dark": ["Dunkel", "深色", "深色"],

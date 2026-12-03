@@ -42,10 +42,6 @@ def load_snapshot():
                     # Image.source is a Qt URL; use the same spelling for cache-ready checks.
                     item[field] = QUrl.fromLocalFile(str(CACHE / media_path)).toString()
     shelves = CACHE / "custom/shelves/index.json"
-    for badges in (CACHE / "custom/media-badges", data / "custom/media-badges"):
-        if badges.is_dir():
-            model["badgeRoot"] = QUrl.fromLocalFile(str(badges)).toString() + "/"
-            break
     if shelves.is_file():
         model["shelfOverrides"] = json.loads(shelves.read_text("utf-8"))
         for films in model["shelfOverrides"].values():
@@ -61,24 +57,7 @@ def load_snapshot():
 
 def icon_resources(data):
     apps = json.loads((data / "apps.json").read_text("utf-8"))["apps"]
-    # Local artwork under review takes precedence across snapshot refreshes.
-    overrides = CACHE / "custom/icons"
-    for app in apps:
-        icon = overrides / (app["id"] + ".png")
-        if icon.is_file():
-            app["customIcon"] = os.path.relpath(icon, data).replace(os.sep, "/")
-    layer_index = data / "custom/layers/index.json"
-    layers = json.loads(layer_index.read_text("utf-8")) if layer_index.is_file() else {}
-    local_index = CACHE / "custom/layers/index.json"
-    if local_index.is_file():
-        for app_id, entry in json.loads(local_index.read_text("utf-8")).items():
-            # Both indexes use TV data-root paths. Catalog resolves them against the snapshot.
-            local = entry.copy()
-            local["planes"] = [os.path.relpath(CACHE / p, data).replace(os.sep, "/") for p in entry["planes"]]
-            if entry.get("mark"):
-                local["mark"] = os.path.relpath(CACHE / entry["mark"], data).replace(os.sep, "/")
-            layers[app_id] = local
-    return {"installed": {app["id"]: app for app in apps}, "layers": layers}
+    return {"installed": {app["id"]: app for app in apps}}
 
 
 class Host(QObject):
@@ -115,7 +94,7 @@ def main():
     app.setOrganizationName("ATLauncher")
     app.setApplicationName("Desktop Preview")
     engine = QQmlApplicationEngine()
-    sounds = NavigationSounds([CACHE / "custom/sounds", CACHE / "snapshots" / snapshot["id"] / "custom/sounds", ROOT / "app/sounds"])
+    sounds = NavigationSounds(ROOT / "app/sounds")
     app.aboutToQuit.connect(sounds.close)
     engine.rootContext().setContextProperty("previewNavigationSounds", sounds)
     engine.setOfflineStoragePath(str(CACHE / "local-state" / snapshot["id"]))

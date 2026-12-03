@@ -57,7 +57,6 @@ starts, so before replacing LG Home, make sure you can reach the TV's root shell
 - App Store icons are matched by name for apps outside the built-in list and can pick the wrong app; fix it in
   `store-ids.json` (see [App Store icons](#app-store-icons)). Seasonal App Store icons (Halloween art, etc.) appear
   as Apple ships them.
-- Some LG apps ship a plain grey splash; add your own in [Custom art](#custom-art).
 - The Magic Remote pointer is kept hidden only for the Home, Settings and Input keys.
 
 **Reporting a bug**
@@ -203,15 +202,9 @@ Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 
 **Settings → Apps → Icon Sources → Update Icon Resources** reloads the installed built-in artwork and asks the TV to refresh its downloaded App Store icons.
 
-**Apps → Icon Sources → Built-in** controls the installed layered artwork and brand transitions for supported apps.
+**Apps → Icon Sources → Built-in** enables the project's tiles and layered artwork for supported apps. **App Store** enables downloaded icons for apps without an active built-in tile. The TV caches these icons in `/var/lib/atlauncher/storeicons/` and refreshes them monthly. Other apps use their webOS icon at Medium size.
 
-With **Settings → Apps → Icon Sources → App Store** on (the default), the TV looks each app up on Apple's App Store and
-uses its Apple TV icon as the tile. Icons are downloaded once by the TV into `/var/lib/atlauncher/storeicons/` (none
-are bundled) and refreshed monthly. Apps without an Apple TV version keep their own webOS icon, drawn at
-Medium size. Popular apps use exact App Store ids; others are matched by
-name, accepting only a close match.
-
-In **Settings → Apps → *app***, **Icon Source** shows the artwork currently displayed (App Store, Built-in, Custom, or System Icon).
+In **Settings → Apps → *app***, **Icon Source** shows Built-in, App Store, or System Icon.
 To fix a wrong match, or never look an app up, add it to `/var/lib/atlauncher/store-ids.json` (the App Store id is the
 number in its `apps.apple.com` link):
 
@@ -226,17 +219,6 @@ To keep LG Home as default while trying ATLauncher as an ordinary app, copy
 It installs the app-list and App Store icon helpers under `/var/lib/atlauncher`
 and starts their watcher now and at boot, without enabling the Home takeover.
 Run it again after updating ATLauncher to refresh the copied helpers.
-
-## Custom art
-
-Your own pictures on the TV, named by app id, are used before anything else:
-
-| Folder | Size | Used for |
-| ------ | ---- | -------- |
-| `/var/lib/atlauncher/custom/icons/<app id>.png` | 500×300 | the app's tile |
-| `/var/lib/atlauncher/custom/art/<app id>.png` (or `.jpg`) | 1920×1080 | the app's Top Shelf splash |
-
-App ids are listed in `/var/lib/atlauncher/apps.json`. Changes appear within about five minutes, or after a restart.
 
 ## Arranging apps on screen
 

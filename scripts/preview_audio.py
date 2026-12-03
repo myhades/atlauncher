@@ -11,13 +11,13 @@ from navigation_sounds import CUES
 
 
 class NavigationSounds(QObject):
-    def __init__(self, directories):
+    def __init__(self, directory):
         super().__init__()
         self.requests = queue.Queue(maxsize=8)
         self.closing = threading.Event()
         self.audible = threading.Event()
         self.audible.set()
-        self.worker = threading.Thread(target=self._run, args=(directories,), daemon=True)
+        self.worker = threading.Thread(target=self._run, args=(directory,), daemon=True)
         self.worker.start()
 
     @pyqtSlot(str, float, float)
@@ -40,16 +40,11 @@ class NavigationSounds(QObject):
             self.audible.clear()
         self.play("", 0, 0)
 
-    def _run(self, directories):
+    def _run(self, directory):
         os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
         from pygame import mixer, error
         try:
-            paths = {}
-            for directory in reversed(directories):
-                paths.update({cue: directory / (cue + ".wav") for cue in CUES
-                              if (directory / (cue + ".wav")).is_file()})
-            if not paths:
-                return
+            paths = {cue: directory / (cue + ".wav") for cue in CUES}
             samples = {}
             while not self.closing.is_set():
                 if self.audible.is_set() and not mixer.get_init():

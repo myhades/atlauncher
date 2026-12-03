@@ -1,11 +1,11 @@
-"""Import a local navigation sound pack for the desktop preview."""
+"""Convert navigation recordings to the project's stereo WAV files."""
 import argparse
 from pathlib import Path
 import subprocess
 import tempfile
 from zipfile import ZipFile
 
-DEST = Path(__file__).resolve().parents[1] / ".preview/custom/sounds"
+DEST = Path(__file__).resolve().parents[1] / "app/sounds"
 CUES = ("focus_change_app_icon", "focus_change_small", "focus_change_large",
         "navigation_push", "navigation_pop")
 
