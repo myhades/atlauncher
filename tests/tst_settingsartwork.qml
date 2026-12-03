@@ -25,7 +25,7 @@ Item {
             Catalog.DATA_DIR = Qt.resolvedUrl('../app').toString().replace(/^file:\/\//, '');
             var base = {id: 'player'};
             var info = {tileIcon: 'icon.png', storeTile: 'icon-large.png', customIcon: 'icon.png'};
-            var options = {storeIcons: true, layers: {player: {planes: ['icon.png', 'icon-large.png']}}};
+            var options = {storeIcons: true, iconRevision: 1, layers: {player: {planes: ['icon.png', 'icon-large.png']}}};
             function expect(source) {
                 art.requested = Catalog.withArt(base, info, options);
                 tryCompare(testCase, 'displayed', base.id);

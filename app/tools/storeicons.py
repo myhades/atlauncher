@@ -141,9 +141,8 @@ def main():
         index = {}
     if index.get('_version') != INDEX_VERSION or index.get('_country', 'us') != COUNTRY:
         index = {'_version': INDEX_VERSION, '_country': COUNTRY}
-    # --refetch <app id>: download that app's icon again (Settings > Apps > <app> > App Store Icon turned back on).
-    # --refetch '*': every app that has an App Store icon (Settings > Apps > Icon Sources > Update App Store Icons); apps without
-    # one keep their weekly retry.
+    # --refetch <app id> downloads one app's icon again. Update Icon Resources uses '*' for all
+    # cached App Store icons; apps without one keep their weekly retry.
     if len(sys.argv) > 2 and sys.argv[1] == '--refetch':
         if sys.argv[2] == '*':
             for app_id, e in index.items():

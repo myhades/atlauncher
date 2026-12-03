@@ -12,7 +12,8 @@ c.dragScene=null;
 c.sceneFor=index=>({appId:c.apps[index].id, key:c.apps[index].id});
 Object.defineProperty(c,'editing',{get(){return !!this.dragScene;}});
 vm.createContext(c);for(const n of ['startVisualEdit','chooseEditApp','startEditing','finishEditing','moveGrabbedApp','editKey','keyDown','pageFor'])vm.runInContext(fn(n),c);
-c.candidates=[];c.isHidden=()=>false;c.onTv=true;c.requestRefetch=id=>{c.refetched=id};
+c.candidates=[];c.isHidden=()=>false;c.onTv=true;
+vm.runInContext(fn('updateIconResources'),c);
 Object.assign(c,{prefs:{},initial:'',version:'2.1',asHome:false,tmdbNotice:'',openTvSettings(){},restartIntoLgHome(){}});
 function qmlLibrary(file, imports={}) {
     const context=vm.createContext(imports);
@@ -100,14 +101,17 @@ const desktopRows=c.pageFor('apps').rows;
 assert.equal(desktopRows[0].group,'Icon Sources');assert.equal(desktopRows[0].label,'App Store');
 c.onTv=true;
 const appRows=c.pageFor('apps').rows;
-assert.deepEqual(Array.from(appRows,r=>r.label),['Update App Store Icons','App Store','Built-in','Movies and Shows','Poster Number','Swipe Up Hint']);
-assert.deepEqual(Array.from(appRows.filter(r=>r.group),r=>[r.group,r.label]),[['Icon Sources','Update App Store Icons'],['Top Shelf','Movies and Shows']]);
+assert.deepEqual(Array.from(appRows,r=>r.label),['Update Icon Resources','App Store','Built-in','Movies and Shows','Poster Number','Swipe Up Hint']);
+assert.deepEqual(Array.from(appRows.filter(r=>r.group),r=>[r.group,r.label]),[['Icon Sources','Update Icon Resources'],['Top Shelf','Movies and Shows']]);
 assert(appRows.filter(r => ['Movies and Shows','Poster Number'].includes(r.label)).every(r => !r.note));
 c.updateApps=()=>{};
 appRows[1].act();appRows[2].act();
 assert.equal(c.prefs.storeIcons,false);assert.equal(c.prefs.layeredArtwork,false);
 assert(!appRows.some(r=>r.label==='Edit Apps'));
-const upd=appRows[0];assert.equal(upd.label,'Update App Store Icons');upd.act();assert.equal(c.refetched,'*');
+Object.assign(c,{iconResourceRevision:0,watchInventory:true,readLayerCatalog(){c.layersRead=true;},
+    call(uri,payload){c.refetched=payload.settings.refetch;},toast(){}});
+appRows[0].act();
+assert.equal(c.iconResourceRevision,1);assert(c.layersRead);assert.match(c.refetched,/^\*:\d+$/);
 c.candidates=[
     {id:'z',name:'Zed'}, {id:'b',name:'白色'}, {id:'hidden',name:'AAA'},
     {id:'s2',name:'香港',systemEntry:true}, {id:'s1',name:'爱奇艺',systemEntry:true},

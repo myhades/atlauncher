@@ -75,7 +75,7 @@ store() {
   ( flock -n 8 || exit 0; python3 "$DATA/storeicons.py"; [ $? -eq 3 ] && write ) 8>/tmp/atlauncher-store.lock &
 }
 
-# Settings > Apps > Update App Store Icons sends "*:<time>"; older launchers can also request "<app id>:<time>".
+# Settings > Apps > Update Icon Resources sends "*:<time>"; older launchers can also request "<app id>:<time>".
 # Requests use settingsservice, category atlauncher. The last one handled is kept
 # in refetch.done, so renewing the subscription (which repeats the current value) doesn't refetch again.
 refetch_watch() {

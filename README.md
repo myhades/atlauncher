@@ -201,7 +201,7 @@ Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
 
 ## App Store icons
 
-**Settings → Apps → Icon Sources → Update App Store Icons** refreshes the TV’s downloaded App Store icons.
+**Settings → Apps → Icon Sources → Update Icon Resources** reloads the installed built-in artwork and asks the TV to refresh its downloaded App Store icons.
 
 **Apps → Icon Sources → Built-in** controls the installed layered artwork and brand transitions for supported apps.
 

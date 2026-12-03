@@ -84,6 +84,8 @@ function withArt(base, info, opts) {
     info = info || {};
     opts = opts || {};
     if (!app.name) app.name = info.title || app.id;
+    // Built-in files can be replaced in place. Refresh their Qt image-cache keys on request.
+    var revision = opts.iconRevision ? '?rev=' + opts.iconRevision : '';
     if (info.customIcon) {
         app.tile = dataUrl(info.customIcon);
         app.tileSource = 'Custom';
@@ -91,15 +93,16 @@ function withArt(base, info, opts) {
         app.tile = dataUrl(info.storeTile);
         app.tileSource = 'App Store';
     } else if (app.tile) {
+        app.tile += revision;
         app.tileSource = 'Built-in';
     }
     if (!app.tile && info.tileIcon) app.icon = dataUrl(info.tileIcon);
     app.color = info.iconColor || app.color || '#3a3c46';
     var layers = opts.layers && (opts.layers[base.id] || (base.id === SETTINGS_ID && opts.layers[OWN_ID]));
     if (info.customIcon && layers && Array.isArray(layers.planes) && layers.planes.length >= 2) {
-        app.planes = layers.planes.map(dataUrl);
+        app.planes = layers.planes.map(function (path) { return dataUrl(path) + revision; });
         if (layers.mark && Array.isArray(layers.colors) && layers.colors.length === 2)
-            app.brand = { colors: layers.colors, mark: dataUrl(layers.mark) };
+            app.brand = { colors: layers.colors, mark: dataUrl(layers.mark) + revision };
     }
     // The supplied Settings tile can also be used when its original planes are unavailable.
     if (app.id === SETTINGS_ID && opts.layers && !app.brand)

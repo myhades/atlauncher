@@ -440,12 +440,14 @@ Item {
 
     // Without TMDB: your custom art, else the app's own splash, else its colours (resolved by Catalog.withArt).
     property var layerCatalog: ({})
+    property int iconResourceRevision: 0
     property int shelfDirection: 0
     function readLayerCatalog() {
         if (!onTv || !watchInventory) return;  // The preview supplies its merged catalog with the inventory.
+        var revision = iconResourceRevision;
         var request = new XMLHttpRequest();
         request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE || !request.responseText) return;
+            if (request.readyState !== XMLHttpRequest.DONE || !request.responseText || revision !== iconResourceRevision) return;
             try { layerCatalog = JSON.parse(request.responseText); } catch (e) { return; }
             updateApps();
             if (settings.open) refreshSettings();
@@ -708,6 +710,7 @@ Item {
         var st = storeState();
         var hadSeen = !!st.seen;
         var r = Cat.arrange(installed, st, [appId, Cat.OWN_ID], { storeIcons: prefs.storeIcons !== false, storeOff: prefs.storeOff || [],
+            iconRevision: iconResourceRevision,
             sources: sources, sourcePrefs: prefs.sources, folders: prefs.folders, layers: prefs.layeredArtwork === false ? null : layerCatalog });
         if (installed && (st.seen || hadSeen)) Store.set('seen', st.seen);
         apps = r.apps;
@@ -1011,15 +1014,14 @@ Item {
         if (id === 'lg-apps') return { title: Ui.text('More System Apps'), rows: settingsAppRows(true) };
         if (id === 'apps') {
             var rows = [];
-            if (onTv) rows.push({ group: Ui.text('Icon Sources'), label: Ui.text('Update App Store Icons'), glyph: 'apps',
-                note: Ui.text('Downloads every app\u2019s Apple TV icon again from the App Store (only apps that have one), in the background.'),
-                act: function () { requestRefetch('*'); } });
+            if (onTv) rows.push({ group: Ui.text('Icon Sources'), label: Ui.text('Update Icon Resources'), glyph: 'apps',
+                note: Ui.text('Refresh App Store icons and the project’s built-in icons.'), act: updateIconResources });
             rows.push(
                 { group: onTv ? '' : Ui.text('Icon Sources'), label: Ui.text('App Store'), value: onOff(prefs.storeIcons !== false), glyph: 'apps',
-                  note: Ui.text('Use Apple TV icons from the App Store.'),
+                  note: Ui.text('Use icons from the App Store.'),
                   act: function () { setPref('storeIcons', prefs.storeIcons === false); updateApps(); refreshSettings(); } },
                 { label: Ui.text('Built-in'), value: onOff(prefs.layeredArtwork !== false), glyph: 'look',
-                  note: Ui.text('Use built-in layered icons and brand assets.'),
+                  note: Ui.text('Use the project’s built-in icons.'),
                   act: function () { setPref('layeredArtwork', prefs.layeredArtwork === false); updateApps(); refreshSettings(); } },
                 { group: Ui.text('Top Shelf'), label: Ui.text('Movies and Shows'), value: tmdbKey ? onOff(!prefs.tmdbOff) : Ui.text('No API key'), glyph: 'shelf',
                   act: function () { setPref('tmdbOff', !prefs.tmdbOff); armReveal(); render(true); refreshSettings(); } },
@@ -1056,11 +1058,15 @@ Item {
             if (settings.open) refreshSettings();
         });
     }
-    // Ask the TV side (apps-watch.sh, which subscribes to this setting) to download an app's App Store icon again.
-    function requestRefetch(id) {
-        call('luna://com.webos.settingsservice/setSystemSettings',
-             { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: id + ':' + Date.now() } });
-        toast(id === '*' ? Ui.text('Updating App Store icons\u2026 They change as each one downloads.') : Ui.text('Downloading its Apple TV icon again\u2026'));
+    function updateIconResources() {
+        ++iconResourceRevision;
+        readLayerCatalog();
+        updateApps();
+        refreshSettings();
+        if (watchInventory)
+            call('luna://com.webos.settingsservice/setSystemSettings',
+                 { app_id: Cat.OWN_ID, category: 'atlauncher', settings: { refetch: '*:' + Date.now() } });
+        toast(Ui.text('Updating icon resources…'));
     }
     function appPage(id) {
         var app = candidates.filter(function (a) { return a.id === id; })[0];
