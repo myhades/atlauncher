@@ -78,7 +78,6 @@ Item {
     property bool tmdbAsked: false
     property bool cacheFresh: false
     property var prefs: ({})
-    readonly property real iconScale: 1.0   // Native app icons occupy one tile height (Medium).
     property var shownScene: null
     property bool pointerLive: false
     property bool pointerEnabled: true   // Magic Remote hover (off in scripted previews)
@@ -2016,7 +2015,6 @@ Item {
                 inGrid: r > 0
                 focused: index === home.focusIndex
                 editing: home.editing
-                iconScale: home.iconScale
                 suppressLabel: home.restoringMenuFocus
                 readonly property bool ownsMenu: focused && !!home.menuApp && home.menuApp.id === app.id
                 menuSelected: ownsMenu && appMenu.shown
@@ -2100,7 +2098,6 @@ Item {
             leavingId: home.pendingMove && home.pendingMove.source === folderId ? home.pendingMove.id : ''
             arrivingId: home.arrivingMove && home.arrivingMove.target === folderId ? home.arrivingMove.id : ''
             folder: homeTile ? homeTile.app : null
-            iconScale: home.iconScale
             backgroundItem: homeScene
             onLaunchMember: { shown = false; home.launch(member); }
             onRenameRequested: home.renameFolder(folder)

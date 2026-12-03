@@ -1,26 +1,19 @@
 import QtQuick 2.9
 import "TileLighting.js" as Lighting
 
-/* A tile for an app without its own 5:3 art: the app's webOS icon (usually square, with its own background and lots
-   of padding) drawn `iconScale` times the tile's height, centred, on a background taken from the icon's own edge
-   pixels, so the logo sits on one continuous surface (falling back to `color` where the icon's edge is transparent).
-   At 1.67 (Fill) a square icon covers the tile, which is closest to curated tile art. Rounded corners and the tvOS
-   rim lighting are the same as RoundedImage's, all in one pass. */
+// Without 5:3 artwork, centre the native icon at one tile height (Medium).
+// Its edge colour fills the sides, with the app colour as fallback for transparent edges.
 ShaderEffect {
     id: root
     property alias source: img.source
     property alias loadAsync: img.asynchronous
     property alias status: img.status
     property color color: '#3a3c46'
-    property real iconScale: 1.67
     property real radius: 28
     property real lit: 0
     property variant tex: img
     property size px: Qt.size(width, height)
-    // Icon size on the tile, in px, keeping the icon's aspect.
-    property size iconPx: img.implicitHeight > 0
-        ? Qt.size(height * iconScale * img.implicitWidth / img.implicitHeight, height * iconScale)
-        : Qt.size(height * iconScale, height * iconScale)
+    readonly property size iconPx: Qt.size(img.implicitHeight > 0 ? height * img.implicitWidth / img.implicitHeight : height, height)
 
     Image {
         id: img

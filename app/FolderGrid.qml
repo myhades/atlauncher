@@ -17,7 +17,6 @@ Item {
     property string leavingId: ''
     property string arrivingId: ''
     readonly property Item panelItem: panel
-    property real iconScale: 1.67
     property bool shown: false
     property string menuMember: ''
     property bool inputBlocked: false
@@ -406,7 +405,6 @@ Item {
                             departing: !!grid.fadingRemovals[aid] || grid.leavingId === aid
                             enabled: !departing
                             appearOnInsert: grid.arrivingId === aid
-                            iconScale: grid.iconScale
                             focused: grid.canNavigate && !grid.suspendFocus && !viewport.drag.active && grid.selected === slot.memberIndex
                             editing: grid.editingId !== '' && grid.editingId === app.id
                             menuSelected: grid.menuMember === app.id

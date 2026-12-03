@@ -26,9 +26,6 @@ Item {
     NumberAnimation { id: appear; target: tile; property: "arrival"; from: 0; to: 1; duration: 210; easing.type: Easing.OutQuad }
     property Component folderContent
     readonly property Item folderView: folderLoader.item
-    // Size of an app's own icon on its tile, in tile heights.
-    property real iconScale: 1.67
-
 
     readonly property real lift: inGrid ? -4 : 0
     // A built-in tile drawn with an SF Symbol (Settings' gear) when SF Pro is installed, instead of its picture.
@@ -213,13 +210,12 @@ Item {
                 lit: tile.focusLight
             }
         }
-        // The app's own icon, scaled up on its own edge colour (IconTile; size from Settings > Appearance).
+        // Native webOS artwork for apps without a banner.
         IconTile {
             anchors.fill: parent
             visible: !tile.app.tile && !tile.app.gap && !!tile.app.icon
             source: tile.app.icon || ''
             color: tile.app.color || '#3a3c46'
-            iconScale: tile.iconScale
             radius: 28
             lit: tile.focusLight
         }
