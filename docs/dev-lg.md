@@ -1,14 +1,14 @@
 # LG development checkout
 
-Development on this fork takes place on `main`. It includes Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default). The [asset inventory](../NOTICE.md#asset-inventory-for-this-fork) lists the project artwork, fonts and audio.
+Development takes place on `main`. It includes Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default). The [asset inventory](../NOTICE.md#project-assets) lists the project artwork, fonts and audio.
 
 ## Preview on Windows
 
-Open `preview.cmd` from the repository root. It runs the working tree's QML using the project's assets and a snapshot of the TV's layout, settings, app inventory and cached recommendations. The fullscreen preview fits a 16:9 picture up to 2560 × 1440 physical pixels. Use the arrow keys to move, Enter to select, hold Enter for the app menu and Esc to go back. F5 reloads your edits and returns to the focused app. F11 switches between fullscreen and a window.
+Open `tools/preview/preview.cmd` from the repository root. It runs the working tree's QML using the project's assets and a snapshot of the TV's layout, settings, app inventory and cached recommendations. The fullscreen preview fits a 16:9 picture up to 2560 × 1440 physical pixels. Use the arrow keys to move, Enter to select, hold Enter for the app menu and Esc to go back. F5 reloads your edits and returns to the focused app. F11 switches between fullscreen and a window.
 
 Initial setup requires Python 3.12+, uv and the Git setting `atlauncher.tv` (for example, `git config --local atlauncher.tv root@YOUR_TV`). To refresh the snapshot:
 
-    python scripts/sync-preview.py
+    python tools/preview/sync-preview.py
 
 Sync reads the TV and downloads the images referenced by its recommendation cache. After the first setup, the preview runs offline. Local layout and settings changes persist within each snapshot. A new sync starts from the TV's current settings. Private data under .preview stays outside Git and the IPK.
 
@@ -16,7 +16,7 @@ Sync reads the TV and downloads the images referenced by its recommendation cach
 
 ### Navigation sounds
 
-The TV and desktop preview both read the five stereo WAV files from `app/sounds/`.
+The TV and desktop preview both read the five stereo WAV files from `assets/sounds/`.
 
 ### Runtime files
 
@@ -24,22 +24,22 @@ The preview and TV use SDL2_mixer on a worker thread, with one stereo output and
 
 Faster focus changes have a quieter onset, and focus position controls stereo balance. The local gain curve ranges from −5 dB for intervals up to 65 ms to the authored level at 420 ms. Events closer than 45 ms are coalesced by discarding the extra onset. Navigation cues use the authored stereo balance. Apple documents the speed and location behavior in [Focus Interaction in tvOS 11, slide 40](https://devstreaming-cdn.apple.com/videos/wwdc/2017/224sn8vw625k1e86/224/224_focus_interaction_in_tvos_11.pdf#page=40).
 
-The bundled `app/audio/libnavigationaudio.so` targets the LG's 32-bit ARM soft-float Qt 5.12 runtime. To rebuild with a matching target SDK, run its qmake on `native/navigation-audio/navigationaudio.pro` and run make in the project directory. It dynamically links the firmware's SDL2, SDL2_mixer and Qt. Deploying `NavigationSoundBank.qml` also stages the corresponding plugin binary and its qmldir.
+The bundled `app/platform/webos/audio/libnavigationaudio.so` targets the LG's 32-bit ARM soft-float Qt 5.12 runtime. To rebuild with a matching target SDK, run its qmake on `native/navigation-audio/navigationaudio.pro` and run make in the project directory. It dynamically links the firmware's SDL2, SDL2_mixer and Qt. Deploying `NavigationSoundBank.qml` also stages the corresponding plugin binary and its qmldir.
 
 Use the LG for hardware performance, remote input and webOS service actions. Deploy the changed runtime files together, for example:
 
-    python scripts/dev.py deploy Backdrop.qml SceneLayer.qml
+    python tools/device/dev.py deploy app/shelf/Backdrop.qml app/shelf/SceneLayer.qml
 
 The command backs up the replaced files under /var/lib/atlauncher/backups/qml-*, reopens ATLauncher and checks the foreground application.
 
 ## Build an installable package
 
-    python scripts/dev.py build
+    python tools/device/dev.py build
 
 Requires Python, Git, Node.js and npm on the laptop. The first build downloads the pinned LG CLI. Output is in dist/. Use git add for new app assets before packaging. Local keys, preview.qml and on-TV settings are excluded. The package uses the installed application's ID and version. Installing a full IPK can replace its QML service registration. For animation edits use the deploy command above.
 
 ## Interface language
 
-General → Language & Region → Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf uses the launcher language and the region selected under General. Its display settings are grouped under Apps. Translate launcher strings in `app/Messages.js` and keep application IDs, names and user-entered text as data.
+General → Language & Region → Language follows the TV by default. English, German, Simplified Chinese and Traditional Chinese are available. Top Shelf uses the launcher language and the region selected under General. Its display settings are grouped under Apps. Translate launcher strings in `app/data/Messages.js` and keep application IDs, names and user-entered text as data.
 
-The TV uses the Chinese UI fonts in `app/fonts/`. The desktop preview registers `assets/fonts/PingFang.ttc` for multilingual poster titles.
+The TV uses the Chinese UI fonts in `assets/fonts/`. The desktop preview registers `assets/fonts/PingFang.ttc` for multilingual poster titles.

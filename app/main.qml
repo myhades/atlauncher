@@ -1,6 +1,7 @@
 import QtQuick 2.9
+import "home"
+import "platform/webos"
 import Eos.Window 0.1
-import WebOSServices 1.0
 import WebOS.Global 1.0
 
 /* ATLauncher on the TV: run by LG's qml-runner, which sets `appId` and `params` (the launch parameters) for this
@@ -40,42 +41,7 @@ WebOSWindow {
     }
 
 
-    // luna.call(uri, payload, done): uri is luna://<service>/<method>.
-    Service {
-        id: service
-        appId: win.appId
-        property var pending: ({})
-        function finish(token, result) {
-            var cb = pending[token];
-            if (!cb) return;
-            delete pending[token];
-            cb(result);
-        }
-        onResponse: {
-            var r = null;
-            try { r = JSON.parse(payload); } catch (e) {}
-            finish(token, r);
-        }
-        onError: finish(token, { returnValue: false, errorCode: errorCode, errorText: errorText })
-    }
-    QtObject {
-        id: lunaClient
-        function call(uri, payload, done) {
-            var m = /^(luna:\/\/[^\/]+)(\/.*)$/.exec(uri);
-            if (!m) return;
-            var token;
-            try { token = service.call(m[1], m[2], JSON.stringify(payload || {})); }
-            catch (e) {
-                if (done) done({ returnValue: false, errorText: String(e) });
-                return;
-            }
-            if (!token) {
-                if (done) done({ returnValue: false, errorText: 'webOS service registration failed (token 0)' });
-                return;
-            }
-            if (done) service.pending[token] = done;
-        }
-    }
+    LunaClient { id: lunaClient; applicationId: win.appId }
 
     // Test mode ({"bench": 1}): walk the Dock (150 ms a move) for 12 s, then show the frame rate.
     property var gaps: []

@@ -61,10 +61,10 @@ starts, so before replacing LG Home, make sure you can reach the TV's root shell
 
 **Reporting a bug**
 
-Open an [issue](https://github.com/ratelimits/atlauncher/issues) with your TV model and webOS version, what you did,
+Open an [issue](https://github.com/myhades/atlauncher/issues) with your TV model and webOS version, what you did,
 and `/var/lib/atlauncher/boot.log`. For icon problems, include `/var/lib/atlauncher/storeicons/index.json`.
 
-## Compatibility
+## Compatibility reports from upstream
 
 | TV | Model identifier | webOS | Takeover |
 | -- | ---------------- | ----- | -------- |
@@ -86,16 +86,16 @@ and LG's `qml-runner` (present on webOS 25; other versions are untested). Report
 
 ### Homebrew Channel
 
-Add this repository in Homebrew Channel's settings:
+For a published release, add this repository in Homebrew Channel's settings:
 
 ```text
-https://github.com/ratelimits/atlauncher/releases/latest/download/repo.json
+https://github.com/myhades/atlauncher/releases/latest/download/repo.json
 ```
 
 ### SSH
 
 Download `com.ratelimits.atlauncher_<version>_all.ipk` from the
-[latest release](https://github.com/ratelimits/atlauncher/releases/latest). On your computer, replace `TV_IP`:
+[latest release](https://github.com/myhades/atlauncher/releases/latest). On your computer, replace `TV_IP`:
 
 ```sh
 scp -O com.ratelimits.atlauncher_1.0.5_all.ipk root@TV_IP:/tmp/atlauncher.ipk
@@ -117,13 +117,13 @@ then run `sh /var/lib/atlauncher/atlauncher.sh relink` if ATLauncher is your Hom
 
 If a developer installation reports `webOS service registration failed (token 0)`,
 the installer may have created only a legacy executable role for `main.qml`. Copy
-`scripts/setup-qml-permissions.py` to the TV and run it as root with Python 3.
+`tools/device/setup-qml-permissions.py` to the TV and run it as root with Python 3.
 It preserves the existing manifest and permissions, adds an application-ID role
 with public API access, and reloads this app's manifest. Backups are saved under
 `/var/lib/atlauncher/backups/`; a failed update restores the original files. Reopen
 ATLauncher afterwards. An app update can replace the manifest, requiring the repair again.
 
-Regression check: `python3 tests/qml-permissions.py`.
+Regression check: `python3 tests/platform/qml-permissions.py`.
 
 ## Replacing LG Home
 
@@ -134,7 +134,7 @@ Regression check: `python3 tests/qml-permissions.py`.
 In the TV's root shell:
 
 ```sh
-sh /media/developer/apps/usr/palm/applications/com.ratelimits.atlauncher/tools/atlauncher.sh enable
+sh /media/developer/apps/usr/palm/applications/com.ratelimits.atlauncher/app/platform/webos/atlauncher.sh enable
 ```
 
 This mounts ATLauncher over LG Home's folder (LG's files stay untouched underneath), maps the Home, Settings and Input
@@ -196,7 +196,7 @@ Under **General → Appearance**, choose **Light**, **Dark**, or **Automatic** f
 ATLauncher currently approximates daytime with a fixed 07:00–19:00 interval on the device clock.
 Apple TV uses location and time zone to determine local sunrise and sunset for Automatic appearance.
 
-Regression checks: `node tests/clock.cjs` and `node tests/locale.cjs`.
+Regression checks: `node tests/home/clock.cjs` and `node tests/data/locale.cjs`.
 
 ## App Store icons
 
@@ -215,7 +215,7 @@ number in its `apps.apple.com` link):
 ### App list and icons without replacing LG Home
 
 To keep LG Home as default while trying ATLauncher as an ordinary app, copy
-`scripts/setup-standalone.sh` to the TV and run it as root after installing the IPK.
+`tools/device/setup-standalone.sh` to the TV and run it as root after installing the IPK.
 It installs the app-list and App Store icon helpers under `/var/lib/atlauncher`
 and starts their watcher now and at boot, without enabling the Home takeover.
 Run it again after updating ATLauncher to refresh the copied helpers.
@@ -225,7 +225,7 @@ Run it again after updating ATLauncher to refresh the copied helpers.
 Hold OK on an app and choose **Edit Home Screen**. Move the app with the arrows
 and press OK to place it.
 
-Regression check: `node tests/settings-edit.cjs`.
+Regression check: `node tests/settings/settings-edit.cjs`.
 
 ## Moving your arrangement
 
@@ -242,25 +242,31 @@ The TV package includes SF Pro Display, Simplified and Traditional Chinese UI fo
 
 ## Development
 
+The webOS entry point is in `app/main.qml`. The home screen, Top Shelf, folders, settings, shared UI and data models have their own directories under `app/`. webOS integration lives in `app/platform/webos/`.
+
+The preview and TV share the artwork in `assets/ui/`, the fonts in `assets/fonts/` and the recordings in `assets/sounds/`. The [icon pack manifest](assets/icon-packs/index.json) defines the pack ID, schema version and artwork for each webOS app. Each app owns one directory under `assets/icon-packs/`.
+
 ### App launch regression checks
 
-Run `node tests/service-errors.cjs` and `node tests/app-launch.cjs` for the service
+Run `node tests/platform/service-errors.cjs` and `node tests/home/app-launch.cjs` for the service
 adapter error paths, callback completion and Home's launch dispatch.
 
-The desktop preview needs Qt 5 (`brew install qt@5`):
+On Windows, open [tools/preview/preview.cmd](tools/preview/preview.cmd). See the [offline preview instructions](docs/dev-lg.md#preview-on-windows) for setup.
+
+The standalone desktop preview needs Qt 5 (`brew install qt@5`):
 
 ```sh
-QML_XHR_ALLOW_FILE_READ=1 /opt/homebrew/opt/qt@5/bin/qmlscene app/preview.qml
+QML_XHR_ALLOW_FILE_READ=1 /opt/homebrew/opt/qt@5/bin/qmlscene tools/preview/preview.qml
 ```
 
 Arrows move, Return is OK (hold for the app menu), Esc is Back. For TMDB in the preview, put your key in
-`app/tmdb.key` (ignored by git). Scripted runs: `--steps="keys:Right,Up wait:800 shot:/tmp/a.png"`.
+`.preview/tmdb.key` (ignored by git). Scripted runs: `--steps="keys:Right,Up wait:800 shot:/tmp/a.png"`.
 
 Build locally (needs Node for LG's `ares-package`, fetched with `npx`):
 
 ```sh
-scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png
-scripts/render-assets.py    # re-render the launcher icon (needs Chrome)
+tools/release/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png
+tools/artwork/render-assets.py    # re-render the launcher icon (needs Chrome)
 ```
 
 ATLauncher targets the TV's Qt 5.12: no `required` properties, `?.` or `??`. Imports stay at Qt 5.9 versions

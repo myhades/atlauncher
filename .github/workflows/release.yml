@@ -28,7 +28,7 @@ jobs:
           fi
 
       - name: Build
-        run: REPO="$GITHUB_REPOSITORY" sh scripts/build.sh
+        run: REPO="$GITHUB_REPOSITORY" sh tools/release/build.sh
 
       - name: Release notes from CHANGELOG.md
         run: |

@@ -3,10 +3,10 @@
   "version": "1.0.5",
   "vendor": "ratelimits",
   "type": "qml",
-  "main": "main.qml",
+  "main": "app/main.qml",
   "title": "ATLauncher",
-  "icon": "icon.png",
-  "largeIcon": "icon-large.png",
+  "icon": "assets/ui/launcher/icon.png",
+  "largeIcon": "assets/ui/launcher/icon-large.png",
   "noSplashOnLaunch": true,
   "handlesRelaunch": true,
   "appCategory": ["home"]
