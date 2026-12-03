@@ -314,7 +314,7 @@ Build locally (needs Node for LG's `ares-package`, fetched with `npx`):
 
 ```sh
 scripts/build.sh            # dist/: IPK, sha256sums, repo.json, description.html, app-icon-large.png, aerial picks
-scripts/render-assets.py    # re-render the Lucide glyphs, Settings tile, AirPlay splash and app icon (needs Chrome)
+scripts/render-assets.py    # re-render the Lucide glyphs, Settings tile and app icon (needs Chrome)
 ```
 
 ATLauncher targets the TV's Qt 5.12: no `required` properties, `?.` or `??`. Imports stay at Qt 5.9 versions

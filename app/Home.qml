@@ -473,6 +473,10 @@ Item {
                 result.logo = item.logo;
                 result.pageIndex = page % items.length;
             }
+        } else if (app.shelfIcon) {
+            result.key = app.id + '|icon|' + app.shelfIcon + '|' + app.color;
+            result.shelfIcon = app.shelfIcon;
+            result.iconColor = app.color;
         } else if (app.brand && (forDrag || (index < cols && mode !== 'grid')) && !app.customShelf) {
             result.key = 'brand|' + app.id;
             result.mark = app.brand.mark;

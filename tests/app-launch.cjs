@@ -14,6 +14,24 @@ assert.equal(launched.uri,'luna://com.webos.applicationManager/launch');
 assert.equal(launched.payload.id,'netflix');
 console.log('PASS: unambiguous QML service binding and launch dispatch');
 
+const catalog=vm.createContext({});
+vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../app/Catalog.js'),'utf8').replace('.pragma library',''),catalog);
+const airplayInfo={title:'AirPlay',visible:false,systemApp:true,tileIcon:'appicons/airplay.png'};
+function airplayLayout(state, folders=[]) {
+    return catalog.arrange({airplay:airplayInfo},state,[],{folders});
+}
+assert.equal(catalog.knownApp('airplay'),null);
+assert(!catalog.arrange({}, {}, [], {}).candidates.some(app=>app.id==='airplay'));
+const fresh=airplayLayout({});
+const receiver=fresh.candidates.find(app=>app.id==='airplay');
+assert(receiver.systemEntry && !fresh.apps.some(app=>app.id==='airplay'));
+assert.equal(receiver.shelfIcon,catalog.dataUrl(airplayInfo.tileIcon));
+assert(airplayLayout({order:['airplay']}).apps.some(app=>app.id==='airplay'));
+assert(!airplayLayout({order:['airplay'],hidden:['airplay']}).apps.some(app=>app.id==='airplay'));
+assert(airplayLayout({},[{id:'folder',name:'TV',members:['airplay']}]).apps.some(app=>app.folder && app.members[0].id==='airplay'));
+c.launch(receiver);
+assert.equal(launched.uri,'luna://airplay.service/showAirplayPage');
+
 c.onTv = true;
 c.prefs = {};
 vm.runInContext(fn('openTvSettings'), c);

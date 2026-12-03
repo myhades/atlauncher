@@ -99,6 +99,8 @@ Item {
         target.progress = 0;
         target.visible = true;
         target.z = 0;
+        target.iconColor = scene.iconColor || '#3a3c46';
+        target.shelfIcon = scene.shelfIcon || '';
         target.gradient = scene.gradient || null;
         target.src = scene.src || '';
         pending = scene;

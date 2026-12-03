@@ -31,6 +31,9 @@ Item {
     }
     NumberAnimation { id: slide; target: picture; property: "dockOffset"; to: 0; duration: Motion.slideMs; easing.type: Easing.OutExpo }
     property string src: ''
+    property string shelfIcon: ''
+    property color iconColor: '#3a3c46'
+    readonly property Item artwork: shelfIcon && iconBackdrop.item ? iconBackdrop.item : sharpImg
     property var gradient: null
     property color topColor: gradient ? gradient[0] : '#000'
     property color bottomColor: gradient ? gradient[1] : '#000'
@@ -39,17 +42,28 @@ Item {
     // Decoded size of the art (test: 3840x2160).
     property size artSize: Qt.size(1920, 1080)
 
-    readonly property bool ready: gradient ? true : sharpImg.status === Image.Ready
-    readonly property bool failed: !gradient && sharpImg.status === Image.Error
+    readonly property bool ready: shelfIcon ? !!iconBackdrop.item && (iconBackdrop.item.status === Image.Ready ||
+                                               iconBackdrop.item.status === Image.Error) : !!gradient || sharpImg.status === Image.Ready
+    readonly property bool failed: !shelfIcon && !gradient && sharpImg.status === Image.Error
     // Apply a wall's tint and blur before blending it with the other scene.
     readonly property bool wall: !!scene && scene.style === 'row'
     readonly property real drawerFrost: wall ? 0 : backdrop.gridFrost
     readonly property real brightness: wall ? 0.48 : 1 - (gradient ? 0.48 : 0.36) * backdrop.gridShade
-    readonly property variant sharp: wall ? frost : gradient ? gradTex : posterFrost.item ? posterFrost.item.currentTexture : sharpImg
+    readonly property variant sharp: wall ? frost : gradient ? gradTex : posterFrost.item ? posterFrost.item.currentTexture : artwork
     readonly property variant frost: gradient ? gradTex : posterFrost.item ? posterFrost.item.texture : wallFrost
     readonly property variant thumbnail: gradient ? gradTex : smallTex
 
     // Sharp art.
+    Loader {
+        id: iconBackdrop
+        anchors.fill: parent; visible: false
+        active: !!picture.shelfIcon
+        sourceComponent: IconTile {
+            source: picture.shelfIcon; color: picture.iconColor; decorate: false
+            iconHeight: 400; iconCenterY: 375
+            layer.enabled: true
+        }
+    }
     Image {
         id: sharpImg
         anchors.fill: parent
@@ -77,7 +91,7 @@ Item {
     // The hint samples a thumbnail; full-screen poster frost starts from the original art.
     ShaderEffectSource {
         id: smallTex
-        sourceItem: sharpImg
+        sourceItem: picture.artwork
         textureSize: picture.wall ? Qt.size(192, 108) : Qt.size(128, 72)
         hideSource: true
         visible: false
@@ -86,8 +100,8 @@ Item {
     Loader {
         id: posterFrost
         anchors.fill: parent; visible: false
-        active: !!picture.src && !picture.gradient && !picture.wall
-        sourceComponent: DrawerBlur { scene: sharpImg; original: sharpImg; amount: picture.drawerFrost }
+        active: (!!picture.src || !!picture.shelfIcon) && !picture.gradient && !picture.wall
+        sourceComponent: DrawerBlur { scene: picture.artwork; original: picture.artwork; amount: picture.drawerFrost }
     }
     FastBlur {
         id: wallBlur

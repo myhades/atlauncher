@@ -15,7 +15,9 @@ ShaderEffect {
     property real lit: 0
     property variant tex: img
     property size px: Qt.size(width, height)
-    readonly property size iconPx: Qt.size(img.implicitHeight > 0 ? height * img.implicitWidth / img.implicitHeight : height, height)
+    property real iconHeight: height
+    property real iconCenterY: height / 2
+    readonly property size iconPx: Qt.size(img.implicitHeight > 0 ? iconHeight * img.implicitWidth / img.implicitHeight : iconHeight, iconHeight)
 
     Image {
         id: img
@@ -33,6 +35,7 @@ ShaderEffect {
         uniform lowp vec4 color;
         uniform highp vec2 px;
         uniform highp vec2 iconPx;
+        uniform highp float iconCenterY;
         uniform highp float radius;
         uniform lowp float lit;
         uniform bool decorate;
@@ -40,7 +43,7 @@ ShaderEffect {
         " + Lighting.shader + "
         void main() {
             highp vec2 p = qt_TexCoord0 * px;
-            highp vec2 c = px * 0.5;
+            highp vec2 c = vec2(px.x * 0.5, iconCenterY);
             // Ground: the icon's own edge colour (average of its four edge midpoints), else the brand colour.
             lowp vec4 e = (texture2D(tex, vec2(0.02, 0.5)) + texture2D(tex, vec2(0.98, 0.5)) +
                            texture2D(tex, vec2(0.5, 0.02)) + texture2D(tex, vec2(0.5, 0.98))) * 0.25;

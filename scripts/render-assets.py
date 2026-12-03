@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render ATLauncher's bundled images with headless Chrome: Lucide icons (ISC, assets/lucide) recoloured to PNG glyphs,
-the Settings tile, AirPlay's splash, and the app icon (other tiles use the apps' own icons from the TV or the App
+the Settings tile and the app icon (other tiles use the apps' own icons from the TV or the App
 Store). Usage: scripts/render-assets.py"""
 import os, subprocess, tempfile, pathlib, re
 
@@ -51,9 +51,6 @@ glyph('user', APP / 'glyphs' / 'user.png', 64, '#ffffff', 0.7, 2)
 
 # ATLauncher's own tiles.
 tile(APP / 'icons' / 'atlauncher.settings.png', 'linear-gradient(160deg,#8e8e93 0%,#3a3a3e 100%)', 'settings')
-# AirPlay's Top Shelf splash (LG's AirPlay page grey), from the same Lucide icon.
-shot(f'<html><body style="margin:0;width:1920px;height:1080px;background:#252525;display:flex;align-items:center;justify-content:center">'
-     f'<div style="width:300px;height:300px">{icon_svg("airplay", "#ffffff", 1.5)}</div></body></html>', 1920, 1080, APP / 'art' / 'airplay.png')
 
 # App icon: a frosted Dock holding three tiles, on a deep blue-to-black ground (square, as webOS draws it).
 def app_icon(out, size):

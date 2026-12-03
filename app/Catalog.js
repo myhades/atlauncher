@@ -41,10 +41,6 @@ var KNOWN = [
     { id: 'com.microsoft.xbox', name: 'Xbox', shelf: 'art/com.microsoft.xbox.png' },
     { id: 'com.webos.app.discovery', name: 'App Store' },
     { id: 'com.webos.app.browser', name: 'Internet' },
-    // LG's AirPlay & HomeKit screen, a hidden system app. Launching it alone only starts the receiver;
-    // airplay.service/showAirplayPage brings up its AirPlay page.
-    { id: 'airplay', name: 'AirPlay', shelf: 'art/airplay.png', builtin: true,
-      open: 'luna://airplay.service/showAirplayPage' },
     { id: 'org.webosbrew.hbchannel', name: 'Homebrew' },
     // Built into ATLauncher, not a webOS app: opens the Settings screen.
     // With SF Pro installed its tile is drawn with the SF Symbol `glyph` (gear) instead of the picture.
@@ -135,10 +131,22 @@ function arrange(installed, store, ownIds, opts) {
         store.seen = store.seen || {};
         Object.keys(installed).forEach(function (id) {
             var info = installed[id];
-            if (sourceIds.indexOf(id) >= 0 || id === ESCAPE_ID || !info.visible || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
-            if (!store.seen[id]) store.seen[id] = info.systemApp ? 'hidden' : 'shown';
+            var airplay = id === 'airplay';
+            if (sourceIds.indexOf(id) >= 0 || id === ESCAPE_ID || (!info.visible && !airplay) || ownIds.indexOf(id) >= 0 || knownApp(id)) return;
             var base = byTitle(id, info.title);
-            base.systemEntry = !!info.systemApp;
+            base.systemEntry = airplay || !!info.systemApp;
+            if (airplay) {
+                // SAM's ordinary launch only starts the receiver. This endpoint opens its settings.
+                base.open = 'luna://airplay.service/showAirplayPage';
+                base.builtin = true;
+                if (info.tileIcon) base.shelfIcon = dataUrl(info.tileIcon);
+            }
+            if (!store.seen[id]) {
+                // Preserve placements saved before AirPlay moved into More System Apps.
+                var placed = airplay && ((store.order || []).indexOf(id) >= 0 ||
+                    (opts.folders || []).some(function (f) { return f.members.indexOf(id) >= 0; }));
+                store.seen[id] = base.systemEntry && !placed ? 'hidden' : 'shown';
+            }
             pool.push(withArt(base, info, opts));
         });
     }
