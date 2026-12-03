@@ -687,6 +687,11 @@ Item {
     }
     Timer { interval: 3000; repeat: true; running: home.onTv; onTriggered: home.readSources() }
     function sourcePref(id) { return (prefs.sources || {})[id] || {}; }
+    function visibilityLabel(shown) { return Ui.text(shown ? 'Shown' : 'Hidden'); }
+    function sourceVisibilityLabel(mode) {
+        if (mode === 'On' || mode === 'Off') return visibilityLabel(mode === 'On');
+        return Ui.text('Automatic');
+    }
     function changeSource(id, key, value) {
         var next = JSON.parse(JSON.stringify(prefs.sources || {}));
         if (!next[id]) next[id] = {};
@@ -924,7 +929,7 @@ Item {
         return candidates.filter(function (app) { return app.id !== Cat.SETTINGS_ID && !!app.systemEntry === system; }).map(function (app) {
             var name = Ui.appName(app);
             var hidden = !!Cat.isHidden(app.id, state);
-            return { label: name, appArtwork: app, page: 'app:' + app.id, value: onOff(!hidden),
+            return { label: name, appArtwork: app, page: 'app:' + app.id, value: visibilityLabel(!hidden),
                      hidden: hidden, sortKey: AppNameOrder.key(name) };
         }).sort(function (a, b) {
             return Number(a.hidden) - Number(b.hidden) || a.sortKey.localeCompare(b.sortKey) ||
@@ -999,7 +1004,7 @@ Item {
         ] };
         if (id === 'sources') return { title: Ui.text('Input Sources'), rows: sources.map(function (d) {
             var pref = sourcePref(d.id), name = pref.name || d.label;
-            return { label: name, value: Ui.text(pref.mode || 'Automatic'), page: 'source:' + d.id,
+            return { label: name, value: sourceVisibilityLabel(pref.mode), page: 'source:' + d.id,
                      glyph: 'tv', note: Ui.text(d.connected ? '%1 is connected.' : '%1 is disconnected.', name) };
         }) };
         if (id.indexOf('source:') === 0) {
@@ -1007,8 +1012,8 @@ Item {
             if (!d) return { title: Ui.text('Input Sources'), rows: [] };
             var pref = sourcePref(sourceId), mode = pref.mode || 'Automatic';
             return { title: pref.name || d.label, rows: [
-                { label: Ui.text('Visibility'), value: Ui.text(mode), glyph: 'tv', note: Ui.text('Automatic shows this input while a device is connected.'),
-                  choices: ['Automatic', 'On', 'Off'], current: mode,
+                { label: Ui.text('Visibility'), value: sourceVisibilityLabel(mode), glyph: 'tv', note: Ui.text('Automatic shows this input while a device is connected.'),
+                  choices: ['Automatic', 'On', 'Off'], current: mode, format: sourceVisibilityLabel,
                   choose: function (v) { changeSource(sourceId, 'mode', v); } },
                 { label: Ui.text('Rename'), value: pref.name || d.label, glyph: 'tv', note: Ui.text('Leave blank to use the system name.'),
                   input: { title: Ui.text('Rename Input'), text: pref.name || d.label, limit: 64,
@@ -1077,7 +1082,7 @@ Item {
         if (!app) return { title: Ui.text('Apps'), rows: [] };
         var hidden = isHidden(app.id);
         var rows = [
-            { label: Ui.text('Visibility'), value: onOff(!hidden),
+            { label: Ui.text('Visibility'), value: visibilityLabel(!hidden),
               act: function () { setHidden(app.id, !hidden); updateApps(); refreshSettings(); } },
             { label: Ui.text('Icon Source'), readOnly: true, value: function () { return Ui.text(settingsView.iconSourceFor(id)); } }
         ];
