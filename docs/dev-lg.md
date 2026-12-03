@@ -1,6 +1,6 @@
 # LG development checkout
 
-The dev-lg branch follows v1.0.5 with Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default).
+Development on this fork takes place on `main`. It includes Home Chooser registration and a configurable Top Shelf (one to ten posters per provider, four by default). The [asset inventory](../NOTICE.md#asset-inventory-for-this-fork) lists the bundled and locally supplied artwork and audio.
 
 ## Preview on Windows
 
